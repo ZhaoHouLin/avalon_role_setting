@@ -1,0 +1,34 @@
+const baseURL = process.env.NUXT_APP_BASE_URL || '/'
+const basePath = (path: string) => `${baseURL.endsWith('/') ? baseURL.slice(0, -1) : baseURL}${path}`
+
+export default defineNuxtConfig({
+  compatibilityDate: '2026-12-14',
+  devtools: { enabled: false },
+  app: {
+    baseURL,
+    head: {
+      title: '阿瓦隆｜祕密角色分配',
+      htmlAttrs: { lang: 'zh-Hant' },
+      meta: [
+        { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+        { name: 'theme-color', content: '#11120f' },
+        { name: 'description', content: '不用主持人，為阿瓦隆玩家隨機分配角色並私密揭示身分。' }
+      ]
+    },
+    pageTransition: { name: 'page', mode: 'out-in' }
+  },
+  nitro: {
+    prerender: {
+      routes: ['/5', '/6', '/7', '/8', '/9', '/10', '/fiveRoles', '/sixRoles', '/sevenRoles', '/eightRoles', '/nineRoles', '/tenRoles']
+    }
+  },
+  routeRules: {
+    '/fiveRoles': { redirect: basePath('/5') },
+    '/sixRoles': { redirect: basePath('/6') },
+    '/sevenRoles': { redirect: basePath('/7') },
+    '/eightRoles': { redirect: basePath('/8') },
+    '/nineRoles': { redirect: basePath('/9') },
+    '/tenRoles': { redirect: basePath('/10') }
+  },
+  css: ['~/assets/css/main.css']
+})

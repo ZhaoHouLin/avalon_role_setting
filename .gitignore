@@ -1,5 +1,7 @@
 .DS_Store
-node_modules
+/node_modules
+/.nuxt
+/.output
 /dist
 
 # local env files
