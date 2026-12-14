@@ -13,7 +13,7 @@
   --brass-light: #d1b273;
   --good: #456a50;
   --evil: #963f36;
-  --shadow: 0 24px 70px #352b1d16;
+  --shadow: 0 18px 48px #352b1d12;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Noto Sans TC', sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -22,143 +22,357 @@
 }
 
 * { box-sizing: border-box; }
-html { min-width: 320px; background: var(--paper); }
-body { min-width: 320px; min-height: 100vh; margin: 0; color: var(--ink); background: var(--paper); }
+html, body, #__nuxt { width: 100%; height: 100%; min-width: 320px; overflow: hidden; }
+html { background: var(--paper); }
+body { height: 100vh; height: 100dvh; margin: 0; color: var(--ink); background: var(--paper); }
 button, a { font: inherit; }
 a { color: inherit; text-decoration: none; }
-button:focus-visible, a:focus-visible { outline: 3px solid var(--brass); outline-offset: 4px; }
-.site-shell { min-height: 100vh; display: flex; flex-direction: column; background: radial-gradient(ellipse at 80% 8%, #fffdf74d, transparent 32%), var(--paper); }
-.topbar { min-height: 78px; padding: 0 clamp(22px, 6.8vw, 104px); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
-.brand { display: inline-flex; align-items: center; gap: 13px; }
-.brand-seal { display: block; width: 42px; height: 46px; object-fit: contain; }
-.brand-name { display: flex; align-items: baseline; gap: 10px; color: var(--night); font-family: 'Noto Serif TC', 'Songti TC', serif; font-size: 18px; font-weight: 700; letter-spacing: .08em; }
-.brand-name span { color: var(--muted); font-family: system-ui, sans-serif; font-size: 13px; font-weight: 500; letter-spacing: .08em; }
-.top-note { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; letter-spacing: .04em; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
+
+.site-shell {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 80% 8%, #fffdf74d, transparent 32%), var(--paper);
+}
+.topbar {
+  flex: 0 0 66px;
+  min-height: 66px;
+  padding: 0 clamp(20px, 6.8vw, 104px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: inline-flex; align-items: center; gap: 12px; }
+.brand-seal { display: block; width: 40px; height: 42px; object-fit: contain; }
+.brand-name {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  color: var(--night);
+  font-family: 'Noto Serif TC', 'Songti TC', serif;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: .07em;
+}
+.brand-name span { color: var(--muted); font-family: system-ui, sans-serif; font-size: 12px; font-weight: 500; letter-spacing: .06em; }
+.top-note { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; letter-spacing: .03em; }
 .status-dot, .privacy-dot { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: var(--good); }
-#main-content { flex: 1; display: flex; }
-.footer { width: 100%; min-height: 58px; padding: 14px clamp(22px, 6.8vw, 104px); display: flex; align-items: center; justify-content: space-between; gap: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; letter-spacing: .035em; }
-.landing { width: min(1120px, 100%); margin: auto; padding: 74px 32px 82px; display: grid; grid-template-columns: .88fr 1.12fr; align-items: center; gap: clamp(42px, 7.2vw, 96px); }
-.landing-copy { padding: 12px 0 22px; }
-.landing-copy h1 { margin: 0; color: var(--night); font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: clamp(47px, 5.5vw, 70px); line-height: 1.35; font-weight: 600; letter-spacing: .045em; text-wrap: pretty; }
+#main-content { flex: 1 1 auto; min-height: 0; display: flex; overflow: hidden; }
+.footer {
+  flex: 0 0 46px;
+  min-height: 46px;
+  padding: 0 clamp(20px, 6.8vw, 104px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: .025em;
+}
+
+/* Configure surface: one clear choice, no extra scroll below the fold. */
+.landing {
+  width: min(1120px, 100%);
+  height: 100%;
+  min-height: 0;
+  margin: auto;
+  padding: clamp(18px, 4vh, 34px) 32px;
+  display: grid;
+  grid-template-columns: .88fr 1.12fr;
+  align-items: center;
+  gap: clamp(34px, 6vw, 82px);
+}
+.landing-copy { min-width: 0; padding: 8px 0; }
+.landing-copy h1 {
+  margin: 0;
+  color: var(--night);
+  font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif;
+  font-size: clamp(44px, 5.2vw, 66px);
+  line-height: 1.28;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-wrap: pretty;
+}
 .landing-copy h1 em { color: var(--brass); font-style: normal; }
-.landing-description { margin: 25px 0 0; color: #58594f; font-size: 15px; line-height: 2.05; }
-.landing-footnote { margin-top: 42px; padding-top: 18px; display: flex; flex-wrap: wrap; gap: 9px 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
-.landing-footnote span + span::before { content: '·'; margin-right: 20px; color: var(--brass); }
-.setup-stage { position: relative; padding: clamp(28px, 4.3vw, 48px); overflow: hidden; border: 1px solid #cfc2a9; background: var(--paper-light); box-shadow: var(--shadow); }
-.setup-stage::before, .setup-stage::after { width: 22px; height: 22px; position: absolute; content: ''; border-color: var(--brass); border-style: solid; opacity: .75; }
-.setup-stage::before { top: 12px; left: 12px; border-width: 1px 0 0 1px; }
-.setup-stage::after { right: 12px; bottom: 12px; border-width: 0 1px 1px 0; }
-.stage-header { min-height: 79px; margin-bottom: 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.stage-step { margin: 0 0 9px; color: var(--brass); font-size: 13px; font-weight: 600; letter-spacing: .08em; }
+.landing-description { margin: 18px 0 0; color: #58594f; font-size: 14px; line-height: 1.8; }
+.landing-footnote { margin-top: 28px; padding-top: 14px; display: flex; flex-wrap: wrap; gap: 7px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.landing-footnote span + span::before { content: '·'; margin-right: 16px; color: var(--brass); }
+.setup-stage {
+  position: relative;
+  padding: clamp(24px, 3.4vw, 38px);
+  overflow: hidden;
+  border: 1px solid #cfc2a9;
+  background: var(--paper-light);
+  box-shadow: var(--shadow);
+}
+.setup-stage::before, .setup-stage::after { width: 19px; height: 19px; position: absolute; content: ''; border-color: var(--brass); border-style: solid; opacity: .75; }
+.setup-stage::before { top: 10px; left: 10px; border-width: 1px 0 0 1px; }
+.setup-stage::after { right: 10px; bottom: 10px; border-width: 0 1px 1px 0; }
+.stage-header { min-height: 66px; margin-bottom: 17px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.stage-step { margin: 0 0 6px; color: var(--brass); font-size: 12px; font-weight: 700; letter-spacing: .07em; }
 .stage-step span { margin: 0 4px; color: #9e927c; }
-.stage-header h2 { margin: 0; color: var(--night); font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: 23px; font-weight: 600; letter-spacing: .035em; }
-.table-stamp { width: 74px; height: 80px; object-fit: contain; opacity: .9; }
-.player-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.player-option { min-height: 104px; padding: 14px 17px; position: relative; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; border: 1px solid var(--line); background: #eff4ee; transition: border-color .18s ease, background-color .18s ease, transform .18s ease; }
+.stage-header h2 { margin: 0; color: var(--night); font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: 21px; font-weight: 600; letter-spacing: .025em; }
+.table-stamp { width: 60px; height: 64px; object-fit: contain; opacity: .92; }
+.player-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.player-option {
+  min-height: 82px;
+  padding: 11px 14px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  background: #eff4ee;
+  transition: border-color .18s ease, background-color .18s ease, transform .18s ease;
+}
 .player-option:hover { transform: translateY(-2px); border-color: var(--brass); background: #e4ece4; }
 .player-option:active { transform: translateY(0); }
-.player-count { color: var(--night); font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: 38px; line-height: 1; font-variant-numeric: lining-nums; }
-.player-label { margin-top: 7px; color: var(--muted); font-size: 13px; }
-.option-arrow { position: absolute; top: 13px; right: 15px; color: var(--brass); font-size: 18px; transition: transform .18s ease; }
+.player-count { color: var(--night); font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: 32px; line-height: 1; font-variant-numeric: lining-nums; }
+.player-label { margin-top: 5px; color: var(--muted); font-size: 12px; }
+.option-arrow { position: absolute; top: 9px; right: 11px; color: var(--brass); font-size: 16px; transition: transform .18s ease; }
 .player-option:hover .option-arrow { transform: translate(2px, -2px); }
-.stage-footer { margin-top: 27px; padding-top: 20px; display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--line); }
-.stage-footer p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.8; }
+.stage-footer { margin-top: 15px; padding-top: 12px; display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); }
+.stage-footer p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
 .stage-footer strong { color: var(--ink); font-weight: 600; }
-.seal-mini { width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: var(--brass); font-size: 18px; }
-.dealer-wrap { width: min(650px, 100%); margin: auto; padding: 33px 22px 50px; }
-.dealer-heading { min-height: 52px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.back-link { color: var(--muted); font-size: 14px; transition: color .18s ease; }
+.seal-mini { width: 28px; height: 28px; flex: 0 0 28px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: var(--brass); font-size: 16px; }
+
+/* Operate surface: the reveal card and table remain inside the viewport. */
+.dealer-wrap {
+  width: min(650px, 100%);
+  height: 100%;
+  min-height: 0;
+  margin: auto;
+  padding: 12px 22px 10px;
+  display: flex;
+  flex-direction: column;
+}
+.dealer-heading { flex: 0 0 34px; min-height: 34px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.back-link { color: var(--muted); font-size: 13px; transition: color .18s ease; }
 .back-link:hover { color: var(--night); }
-.game-tag, .role-seat { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.game-tag, .role-seat { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: .03em; }
 .game-tag span { color: var(--brass); }
-.dealer-card { min-height: 570px; padding: clamp(30px, 6vw, 55px) clamp(24px, 8vw, 68px) 34px; position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; border: 1px solid #cfc2a9; background: var(--paper-light); box-shadow: var(--shadow); }
-.dealer-card::before { inset: 9px; position: absolute; border: 1px solid #e4dac8; content: ''; pointer-events: none; }
-.dealer-card > * { z-index: 1; }
+.dealer-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 16px clamp(18px, 5vw, 34px) 12px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid #cfc2a9;
+  background: var(--paper-light);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+.dealer-card::before { inset: 8px; position: absolute; border: 1px solid #e4dac8; content: ''; pointer-events: none; }
+.dealer-card > * { z-index: 1; flex-shrink: 0; }
 .handoff-card { justify-content: center; border-color: #314b3e; background: var(--forest); color: var(--paper); }
 .handoff-card::before { border-color: #e4d3ad33; }
 .handoff-card .stage-step { color: var(--brass-light); }
-.handoff-card h1 { margin: 9px 0 0; color: var(--paper-light); font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: clamp(35px, 8vw, 48px); line-height: 1.45; font-weight: 600; letter-spacing: .04em; }
+.handoff-card h1 { margin: 6px 0 0; color: var(--paper-light); font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: clamp(29px, 6vw, 40px); line-height: 1.25; font-weight: 600; letter-spacing: .035em; }
 .handoff-card h1 em { color: var(--brass-light); font-style: normal; }
-.sealed-art { width: 150px; height: 163px; margin: 10px 0 14px; object-fit: contain; }
-.card-prompt { max-width: 390px; margin: 15px 0 0; color: var(--muted); font-size: 15px; line-height: 1.9; }
+.sealed-art { width: 92px; height: 100px; margin: 5px 0 7px; object-fit: contain; }
+.card-prompt { max-width: 390px; margin: 7px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
 .handoff-card .card-prompt { color: #e4dfd2; }
-.primary-button { width: 100%; max-width: 360px; min-height: 56px; margin-top: 30px; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--brass); background: var(--brass); color: #fffaf0; font-size: 15px; font-weight: 700; cursor: pointer; transition: background-color .18s ease, border-color .18s ease; }
+.primary-button {
+  width: 100%;
+  max-width: 360px;
+  min-height: 46px;
+  margin-top: 12px;
+  padding: 0 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 1px solid var(--brass);
+  background: var(--brass);
+  color: #fffaf0;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color .18s ease, border-color .18s ease;
+}
 .primary-button:hover { border-color: #906a32; background: #906a32; }
-.primary-button span { font-size: 20px; }
+.primary-button span { font-size: 18px; }
 .handoff-card .primary-button { border-color: var(--brass-light); background: var(--brass-light); color: var(--night); }
 .handoff-card .primary-button:hover { border-color: #dfc78f; background: #dfc78f; }
-.privacy-note { margin: 18px 0 0; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.privacy-note { margin: 8px 0 0; display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
 .handoff-card .privacy-note { color: #d6d4ca; }
 .handoff-card .privacy-dot { background: #a8c99d; box-shadow: 0 0 0 3px #a8c99d25; }
-.role-card { justify-content: flex-start; }
+.role-card { justify-content: center; }
 .role-card.evil { border-color: #c6aaa0; background: #fbf4eb; }
-.role-topline { width: 100%; min-height: 36px; margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; }
-.role-allegiance { padding: 7px 11px; border: 1px solid currentColor; color: var(--good); font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+.role-topline { width: 100%; min-height: 28px; margin-bottom: 2px; display: flex; justify-content: space-between; align-items: center; }
+.role-allegiance { padding: 5px 9px; border: 1px solid currentColor; color: var(--good); font-size: 11px; font-weight: 700; letter-spacing: .03em; }
 .role-allegiance.evil { color: var(--evil); }
-.revealed-art { width: 186px; height: 201px; margin: 0 auto 4px; object-fit: contain; }
-.role-caption { margin: 0 0 3px; color: var(--brass); font-size: 13px; font-weight: 600; letter-spacing: .1em; }
-.dealer-card .role-title { margin: 0; color: var(--night); font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: clamp(38px, 9vw, 52px); line-height: 1.35; font-weight: 600; letter-spacing: .045em; }
+.revealed-art { width: 132px; height: 144px; margin: 0 auto 1px; object-fit: contain; }
+.role-caption { margin: 0 0 1px; color: var(--brass); font-size: 11px; font-weight: 700; letter-spacing: .09em; }
+.dealer-card .role-title { margin: 0; color: var(--night); font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: clamp(32px, 6vw, 42px); line-height: 1.18; font-weight: 600; letter-spacing: .04em; }
 .role-card.evil .role-title { color: #71372f; }
-.role-description { max-width: 430px; margin: 10px 0 0; color: #57564e; font-size: 15px; line-height: 1.9; }
-.knowledge-box { width: 100%; max-width: 420px; margin-top: 20px; padding: 15px 18px; border: 1px solid #c3ad82; background: #e9efe6; text-align: left; }
-.knowledge-label { color: #775c31; font-size: 13px; font-weight: 700; letter-spacing: .06em; }
-.knowledge-box p { margin: 7px 0 0; color: var(--ink); font-size: 15px; line-height: 1.7; }
-.knowledge-muted { margin: 17px 0 0; color: var(--muted); font-size: 14px; }
-.role-card .primary-button { margin-top: 21px; }
-.role-card .privacy-note { margin-top: 13px; }
-.progress-track { height: 4px; margin-top: 19px; overflow: hidden; background: #ded5c4; }
+.role-description { max-width: 430px; margin: 5px 0 0; color: #57564e; font-size: 12px; line-height: 1.45; }
+.knowledge-box { width: 100%; max-width: 420px; margin-top: 8px; padding: 8px 12px; border: 1px solid #c3ad82; background: #e9efe6; text-align: left; }
+.knowledge-label { color: #775c31; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.knowledge-box p { margin: 4px 0 0; color: var(--ink); font-size: 12px; line-height: 1.4; }
+.knowledge-muted { margin: 7px 0 0; color: var(--muted); font-size: 12px; }
+.role-card .primary-button { margin-top: 8px; }
+.role-card .privacy-note { margin-top: 6px; }
+.progress-track { flex: 0 0 3px; height: 3px; margin-top: 8px; overflow: hidden; background: #ded5c4; }
 .progress-track span { height: 100%; display: block; background: var(--brass); transition: width .28s ease; }
-.progress-caption { margin: 10px 0 0; color: var(--muted); text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
-.seat-summary { justify-content: flex-start; }
-.seat-summary h1 { margin: 0; color: var(--night); font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: 42px; font-weight: 600; letter-spacing: .05em; }
-.summary-art { width: 92px; height: 98px; margin: -10px 0 2px; object-fit: contain; }
-.seat-list { width: 100%; max-width: 430px; margin-top: 23px; border-top: 1px solid var(--line); }
-.seat-row { min-height: 48px; padding: 4px 5px; display: grid; grid-template-columns: 31px 40px 1fr 1fr; align-items: center; gap: 10px; border-bottom: 1px solid #ddd3c1; text-align: left; font-size: 14px; }
-.seat-index { color: var(--brass); font-size: 12px; font-variant-numeric: tabular-nums; }
-.seat-art { width: 35px; height: 38px; object-fit: contain; }
+.progress-caption { flex: 0 0 auto; margin: 4px 0 0; color: var(--muted); text-align: right; font-size: 11px; font-variant-numeric: tabular-nums; }
+.seat-summary { padding: 10px 18px 9px; }
+.seat-summary .stage-step { margin-bottom: 0; }
+.summary-art { width: 48px; height: 50px; margin: 0 0 1px; object-fit: contain; }
+.seat-summary h1 { margin: 0; color: var(--night); font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: 28px; line-height: 1.1; font-weight: 600; letter-spacing: .04em; }
+.seat-summary .card-prompt { margin-top: 3px; font-size: 11px; line-height: 1.3; }
+.seat-list { width: 100%; max-width: 430px; min-height: 0; margin: 7px 0 0; display: flex; flex: 1 1 auto; flex-direction: column; justify-content: center; }
+.seat-row { min-height: 24px; max-height: 29px; padding: 1px 4px; display: grid; flex: 1 1 auto; grid-template-columns: 24px 28px 1fr 1fr; align-items: center; gap: 5px; border-top: 1px solid #e2d9c9; text-align: left; font-size: 11px; }
+.seat-row:last-child { border-bottom: 1px solid #e2d9c9; }
+.seat-index { color: var(--brass); font-size: 11px; font-variant-numeric: tabular-nums; }
+.seat-art { width: 25px; height: 25px; object-fit: contain; }
 .seat-label { color: var(--muted); }
-.seat-role { text-align: right; font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: 15px; font-weight: 700; }
+.seat-role { color: var(--muted); text-align: right; font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: 12px; font-weight: 700; }
 .seat-role.good { color: var(--good); }
 .seat-role.evil { color: var(--evil); }
-.seat-summary .primary-button { margin-top: 24px; }
-.text-button { margin-top: 16px; padding: 5px 8px; border: 0; background: none; color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.seat-summary .primary-button { min-height: 40px; margin-top: 6px; }
+.text-button { margin-top: 3px; padding: 3px 8px; border: 0; background: none; color: var(--muted); font-size: 11px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .text-button:hover { color: var(--night); }
 .page-enter-active, .page-leave-active { transition: opacity .16s ease, transform .16s ease; }
-.page-enter-from { opacity: 0; transform: translateY(7px); }
-.page-leave-to { opacity: 0; transform: translateY(-5px); }
+.page-enter-from { opacity: 0; transform: translateY(5px); }
+.page-leave-to { opacity: 0; transform: translateY(-4px); }
 
 @media (max-width: 800px) {
-  .topbar { min-height: 70px; padding-inline: 22px; }
-  .landing { width: min(620px, 100%); padding: 52px 23px 62px; grid-template-columns: 1fr; gap: 34px; }
+  .topbar { flex-basis: 58px; min-height: 58px; padding-inline: 18px; }
+  .brand { gap: 9px; }
+  .brand-seal { width: 36px; height: 38px; }
+  .brand-name { gap: 7px; font-size: 15px; }
+  .brand-name span, .top-note { font-size: 11px; }
+  .footer { flex-basis: 42px; min-height: 42px; padding-inline: 15px; gap: 8px; font-size: 11px; white-space: nowrap; }
+  .landing { width: min(620px, 100%); padding: 10px 18px; grid-template-columns: 1fr; align-content: center; gap: 10px; }
   .landing-copy { padding: 0; }
-  .landing-copy h1 { font-size: clamp(43px, 10vw, 61px); line-height: 1.28; }
-  .landing-description { margin-top: 17px; }
-  .landing-footnote { margin-top: 22px; padding-top: 12px; }
-  .setup-stage { padding: 30px 25px; }
-  .player-option { min-height: 91px; }
-  .dealer-wrap { padding-top: 22px; }
-  .dealer-card { min-height: min(640px, calc(100dvh - 160px)); }
-  .footer { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .landing-copy h1 { font-size: clamp(32px, 8.2vw, 42px); line-height: 1.12; }
+  .landing-description { margin-top: 6px; font-size: 12px; line-height: 1.45; }
+  .landing-footnote { display: none; }
+  .setup-stage { padding: 15px 17px; }
+  .stage-header { min-height: 46px; margin-bottom: 9px; }
+  .stage-step { margin-bottom: 3px; font-size: 11px; }
+  .stage-header h2 { font-size: 18px; }
+  .table-stamp { width: 43px; height: 46px; }
+  .player-grid { gap: 6px; }
+  .player-option { min-height: 60px; padding: 7px 9px; }
+  .player-count { font-size: 27px; }
+  .player-label { margin-top: 3px; font-size: 11px; }
+  .option-arrow { top: 6px; right: 8px; font-size: 13px; }
+  .stage-footer { margin-top: 9px; padding-top: 7px; gap: 8px; }
+  .stage-footer p { font-size: 11px; line-height: 1.4; }
+  .seal-mini { width: 23px; height: 23px; flex-basis: 23px; font-size: 13px; }
+  .dealer-wrap { padding: 8px 12px 8px; }
+  .dealer-heading { flex-basis: 28px; min-height: 28px; }
+  .dealer-card { padding: 12px 16px 10px; }
+  .dealer-card::before { inset: 6px; }
+  .sealed-art { width: 78px; height: 84px; margin: 3px 0 5px; }
+  .handoff-card h1 { font-size: clamp(28px, 7vw, 36px); }
+  .card-prompt { font-size: 12px; }
+  .primary-button { min-height: 42px; margin-top: 9px; font-size: 13px; }
+  .privacy-note { margin-top: 6px; font-size: 11px; }
+  .revealed-art { width: 112px; height: 122px; }
+  .role-description { font-size: 11px; }
+  .knowledge-box { margin-top: 6px; padding: 7px 10px; }
+  .knowledge-box p { font-size: 11px; }
+  .role-card .primary-button { margin-top: 6px; }
+  .seat-summary { padding: 8px 14px 7px; }
+  .summary-art { width: 38px; height: 40px; }
+  .seat-summary h1 { font-size: 24px; }
+  .seat-summary .card-prompt { margin-top: 2px; font-size: 11px; }
+  .seat-list { margin-top: 4px; }
+  .seat-row { min-height: 21px; max-height: 25px; grid-template-columns: 22px 25px 1fr 1fr; gap: 4px; font-size: 11px; }
+  .seat-art { width: 22px; height: 22px; }
+  .seat-role { font-size: 11px; }
+  .seat-summary .primary-button { min-height: 36px; margin-top: 4px; }
+  .text-button { margin-top: 1px; font-size: 11px; }
+  .progress-track { margin-top: 5px; }
+  .progress-caption { margin-top: 2px; font-size: 11px; }
 }
+
 @media (max-width: 440px) {
-  .brand-seal { width: 37px; height: 40px; }
-  .brand-name { gap: 7px; font-size: 16px; }
-  .brand-name span, .top-note { font-size: 12px; }
-  .topbar { padding-inline: 16px; }
-  .landing { padding-inline: 17px; }
-  .setup-stage { padding: 26px 20px; }
-  .stage-header h2 { font-size: 21px; }
-  .table-stamp { width: 62px; height: 67px; }
-  .player-grid { gap: 8px; }
-  .player-option { min-height: 82px; padding: 11px; }
-  .player-count { font-size: 33px; }
-  .option-arrow { top: 9px; right: 10px; font-size: 15px; }
-  .dealer-wrap { padding-inline: 14px; }
-  .dealer-card { padding-inline: 22px; }
-  .game-tag { font-size: 12px; }
-  .seat-row { grid-template-columns: 26px 34px 1fr 1fr; gap: 7px; font-size: 13px; }
-  .seat-role { font-size: 14px; }
+  .topbar { padding-inline: 14px; }
+  .brand-name { gap: 5px; font-size: 14px; }
+  .brand-name span, .top-note { font-size: 11px; }
+  .top-note { gap: 5px; }
+  .footer { padding-inline: 10px; }
+  .landing { padding-inline: 14px; }
+  .setup-stage { padding-inline: 14px; }
+  .dealer-wrap { padding-inline: 10px; }
+  .dealer-card { padding-inline: 13px; }
+  .seat-row { grid-template-columns: 19px 23px 1fr 1fr; gap: 3px; }
 }
+
+@media (max-height: 560px) {
+  .topbar { flex-basis: 42px; min-height: 42px; }
+  .top-note { font-size: 11px; }
+  .footer { display: none; }
+  .landing { padding: 6px 16px; gap: 8px; }
+  .landing-copy h1 { font-size: clamp(25px, 6vw, 34px); line-height: 1.05; }
+  .landing-description, .landing-footnote, .stage-footer { display: none; }
+  .setup-stage { padding: 8px 12px; }
+  .stage-header { min-height: 34px; margin-bottom: 5px; }
+  .stage-step { margin-bottom: 1px; font-size: 11px; }
+  .stage-header h2 { font-size: 16px; }
+  .table-stamp { width: 29px; height: 31px; }
+  .player-grid { gap: 4px; }
+  .player-option { min-height: 37px; padding: 4px 7px; }
+  .player-count { font-size: 21px; }
+  .player-label { margin-top: 1px; font-size: 11px; }
+  .option-arrow { top: 3px; right: 5px; font-size: 11px; }
+  .dealer-wrap { padding: 4px 9px; }
+  .dealer-heading { flex-basis: 21px; min-height: 21px; }
+  .back-link, .game-tag { font-size: 11px; }
+  .dealer-card { padding: 7px 10px 6px; }
+  .dealer-card::before { inset: 4px; }
+  .stage-step { font-size: 11px; }
+  .sealed-art { width: 48px; height: 51px; margin: 2px 0 3px; }
+  .handoff-card h1 { margin-top: 2px; font-size: 25px; line-height: 1.08; }
+  .card-prompt { margin-top: 3px; font-size: 11px; line-height: 1.2; }
+  .primary-button { min-height: 33px; margin-top: 5px; padding-inline: 10px; font-size: 11px; }
+  .privacy-note { display: none; }
+  .role-topline { flex-basis: 20px; min-height: 20px; margin-bottom: 0; }
+  .role-allegiance { padding: 3px 6px; font-size: 11px; }
+  .role-seat { font-size: 11px; }
+  .revealed-art { width: 62px; height: 67px; }
+  .role-caption { font-size: 11px; }
+  .dealer-card .role-title { font-size: 27px; line-height: 1.05; }
+  .role-description { display: none; }
+  .knowledge-box { margin-top: 4px; padding: 5px 7px; }
+  .knowledge-label, .knowledge-box p { font-size: 11px; }
+  .knowledge-box p { margin-top: 2px; line-height: 1.2; }
+  .knowledge-muted { margin-top: 3px; font-size: 11px; }
+  .role-card .primary-button { min-height: 33px; margin-top: 4px; }
+  .progress-track { margin-top: 3px; }
+  .progress-caption { display: none; }
+  .seat-summary { padding: 5px 10px 4px; }
+  .summary-art { width: 28px; height: 29px; margin: 0; }
+  .seat-summary h1 { font-size: 20px; }
+  .seat-summary .card-prompt { display: none; }
+  .seat-list { margin-top: 3px; }
+  .seat-row { min-height: 14px; max-height: 17px; grid-template-columns: 17px 18px 1fr 1fr; gap: 2px; font-size: 11px; }
+  .seat-index { font-size: 11px; }
+  .seat-art { width: 15px; height: 15px; }
+  .seat-role { font-size: 11px; }
+  .seat-summary .primary-button { min-height: 30px; margin-top: 3px; font-size: 11px; }
+  .text-button { margin-top: 0; padding: 1px; font-size: 11px; }
+}
+
+@media (max-height: 560px) and (min-width: 601px) {
+  .landing { grid-template-columns: .7fr 1.3fr; gap: 16px; }
+  .landing-copy { align-self: center; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

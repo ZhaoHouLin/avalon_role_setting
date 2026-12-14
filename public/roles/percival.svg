@@ -1,8 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260" role="img" aria-labelledby="title desc">
-  <title id="title">派西維爾｜雙星守望者</title><desc id="desc">盾牌中並列兩顆星，象徵真假梅林難辨。</desc>
-  <circle cx="120" cy="120" r="105" fill="#EFE5D0" stroke="#B88D4D" stroke-width="3"/><circle cx="120" cy="120" r="94" fill="none" stroke="#1E382F" stroke-opacity=".35"/>
-  <path d="M120 50 177 72v47c0 39-23 66-57 86-34-20-57-47-57-86V72z" fill="#1E382F" stroke="#C6A263" stroke-width="3"/>
-  <path d="M94 102l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1zM146 102l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z" fill="#E7D3A5"/>
-  <path d="M120 78v77" stroke="#C6A263" stroke-width="2" stroke-dasharray="3 7"/>
-  <path d="M70 186q50 24 100 0" fill="none" stroke="#B88D4D" stroke-width="2"/><circle cx="120" cy="205" r="4" fill="#B88D4D"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-labelledby="title desc" data-role="percival">
+  <title id="title">派西維爾｜雙星守望者</title>
+  <desc id="desc">年輕騎士穿著銀藍護甲，額上有一枚雙星徽記。</desc>
+  <defs><clipPath id="portrait-clip"><circle cx="100" cy="100" r="80"/></clipPath></defs>
+  <circle cx="100" cy="100" r="94" fill="#e9e0ca" stroke="#b88d4d" stroke-width="4"/>
+  <circle cx="100" cy="100" r="84" fill="#9daeb0" stroke="#324a52" stroke-opacity=".4" stroke-width="1.5"/>
+  <g clip-path="url(#portrait-clip)">
+    <path d="M27 194q5-48 42-60l31-11 31 11q37 12 42 60z" fill="#375366"/>
+    <path d="m51 151 49-23 49 23 13 45H38z" fill="#899b9b" stroke="#d1c9b5" stroke-width="3"/>
+    <path d="M77 142h46l12 54H65z" fill="#536f7c"/>
+    <ellipse class="portrait-face" cx="100" cy="91" rx="30" ry="37" fill="#e0b995"/>
+    <path d="M65 81q-7-44 35-47 43 3 35 47l-11-12v-21q-24 18-48 7v17z" fill="#879597" stroke="#596c72" stroke-width="3"/>
+    <path d="M100 36q-12-12-9-25 9 7 12 18 5-15 19-19-1 20-14 29" fill="#e6dfd0" stroke="#b5ad9d" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M74 83q10-8 19-1m14 0q10-7 19 1" fill="none" stroke="#715746" stroke-width="3" stroke-linecap="round"/>
+    <ellipse class="portrait-eye" cx="85" cy="88" rx="3.2" ry="2.4" fill="#29404b"/><ellipse class="portrait-eye" cx="115" cy="88" rx="3.2" ry="2.4" fill="#29404b"/>
+    <path d="M100 91l-4 13 8 1m-11 12q7 4 14 0" fill="none" stroke="#9a6c54" stroke-width="2" stroke-linecap="round"/>
+    <path d="m100 55 4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#e6cf97" stroke="#a6844d" stroke-width="1.5"/>
+  </g>
+  <circle cx="100" cy="100" r="84" fill="none" stroke="#324a52" stroke-opacity=".35" stroke-width="1.5"/>
 </svg>

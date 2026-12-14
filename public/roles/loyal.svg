@@ -1,9 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260" role="img" aria-labelledby="title desc">
-  <title id="title">亞瑟的忠臣｜橡木堡壘</title><desc id="desc">城門與枝葉交織的盾徽。</desc>
-  <circle cx="120" cy="120" r="105" fill="#EDE3CF" stroke="#B88D4D" stroke-width="3"/><circle cx="120" cy="120" r="94" fill="none" stroke="#1E382F" stroke-opacity=".35"/>
-  <path d="M74 161v-67l16 10V84l18 13V72h24v25l18-13v20l16-10v67z" fill="#1E382F" stroke="#C6A263" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M106 161v-35a14 14 0 0 1 28 0v35" fill="#D7B46F" stroke="#F0E6D1" stroke-width="3"/>
-  <path d="M59 161q-12-13-9-30 14 5 19 17m112 13q12-13 9-30-14 5-19 17" fill="none" stroke="#687C5B" stroke-width="4" stroke-linecap="round"/>
-  <circle cx="120" cy="55" r="7" fill="#B88D4D"/><path d="M120 43v-9m-7 14-7-6m21 6 7-6" stroke="#B88D4D" stroke-width="2"/>
-  <path d="M74 187q46 18 92 0" fill="none" stroke="#B88D4D" stroke-width="2"/><circle cx="120" cy="205" r="4" fill="#B88D4D"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-labelledby="title desc" data-role="loyal">
+  <title id="title">亞瑟的忠臣｜橡木騎士</title>
+  <desc id="desc">神情堅定的棕髮騎士，穿著綠色披肩與銀色鎧甲。</desc>
+  <defs><clipPath id="portrait-clip"><circle cx="100" cy="100" r="80"/></clipPath></defs>
+  <circle cx="100" cy="100" r="94" fill="#e9e0ca" stroke="#b88d4d" stroke-width="4"/>
+  <circle cx="100" cy="100" r="84" fill="#cad3bd" stroke="#365244" stroke-opacity=".42" stroke-width="1.5"/>
+  <g clip-path="url(#portrait-clip)">
+    <path d="M28 194q6-49 43-59l29-10 31 10q36 11 42 59z" fill="#29483d"/>
+    <path d="m54 151 46-23 46 23 13 45H41z" fill="#a8b0a2" stroke="#6c796d" stroke-width="3"/>
+    <path d="m87 143 13 13 14-13 13 53H73z" fill="#526e58"/>
+    <ellipse class="portrait-face" cx="100" cy="88" rx="31" ry="38" fill="#e1b891"/>
+    <path d="M68 81q-1-44 33-45 34 1 33 43l-9-12q-25 7-49-4z" fill="#593c2d"/>
+    <path d="M75 78q10-8 20-1m13 0q10-7 19 1" fill="none" stroke="#573c30" stroke-width="3" stroke-linecap="round"/>
+    <ellipse class="portrait-eye" cx="85" cy="85" rx="3.3" ry="2.5" fill="#26352f"/><ellipse class="portrait-eye" cx="115" cy="85" rx="3.3" ry="2.5" fill="#26352f"/>
+    <path d="M100 88l-4 15 8 1m-12 11q8 5 16 0" fill="none" stroke="#986c54" stroke-width="2" stroke-linecap="round"/>
+    <path d="M54 146q20 5 33-3m59 3q-18 5-32-3" fill="none" stroke="#d6c18f" stroke-width="4"/>
+    <path d="m100 145 8 8-8 9-8-9z" fill="#dfc27d"/>
+  </g>
+  <circle cx="100" cy="100" r="84" fill="none" stroke="#365244" stroke-opacity=".35" stroke-width="1.5"/>
 </svg>
