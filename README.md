@@ -44,4 +44,4 @@ NUXT_APP_BASE_URL=/avalon_role_setting/ npm run generate
 - Nuxt 4、Vue 3；單頁動態玩家人數路由，保留 `/fiveRoles`–`/tenRoles` 舊網址導向。
 - 隨機 Fisher–Yates 洗牌；角色組成沿用舊版 5–10 人設定。
 - 私密提示保留梅林／派西維爾／邪惡陣營與莫德雷德、奧伯倫規則。
-- `node:test` 單元測試涵蓋角色組成、洗牌、資訊可見性及輸入邊界。
+- `node:test` 單元測試涵蓋角色組成、洗牌、資訊可見性、輸入邊界及原創角色圖徽完整性。

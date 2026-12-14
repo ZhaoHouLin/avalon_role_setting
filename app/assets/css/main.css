@@ -1,15 +1,19 @@
 :root {
-  color-scheme: dark;
-  --ink: #11120f;
-  --panel: #191a16;
-  --panel-soft: #20211c;
-  --line: #35362e;
-  --muted: #96968a;
-  --paper: #f3f0e6;
-  --gold: #d5bd82;
-  --gold-bright: #e6cd8d;
-  --green: #a9c7a0;
-  --red: #d79589;
+  color-scheme: light;
+  --night: #1b2c24;
+  --forest: #23392f;
+  --forest-soft: #324b3e;
+  --paper: #e8efe9;
+  --paper-light: #fbfcf8;
+  --paper-deep: #d9e3dc;
+  --ink: #282c25;
+  --muted: #69665b;
+  --line: #d8cdb8;
+  --brass: #785c2e;
+  --brass-light: #d1b273;
+  --good: #456a50;
+  --evil: #963f36;
+  --shadow: 0 24px 70px #352b1d16;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Noto Sans TC', sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -18,99 +22,142 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--ink); color: var(--paper); }
+html { min-width: 320px; background: var(--paper); }
+body { min-width: 320px; min-height: 100vh; margin: 0; color: var(--ink); background: var(--paper); }
 button, a { font: inherit; }
 a { color: inherit; text-decoration: none; }
-button:focus-visible, a:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 4px; }
-.site-shell { min-height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-.topbar { min-height: 76px; padding: 0 clamp(22px, 7vw, 108px); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #ffffff12; position: relative; z-index: 1; }
-.brand { display: inline-flex; gap: 11px; align-items: center; font-size: 15px; font-weight: 700; letter-spacing: .04em; }
-.brand-mark { width: 31px; height: 31px; display: grid; place-items: center; border: 1px solid var(--gold); color: var(--gold); font-family: 'DM Mono', monospace; font-size: 17px; }
-.brand-sub { color: var(--muted); font-weight: 400; }
-.top-note, .footer { color: var(--muted); font-size: 12px; letter-spacing: .04em; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--brass); outline-offset: 4px; }
+.site-shell { min-height: 100vh; display: flex; flex-direction: column; background: radial-gradient(ellipse at 80% 8%, #fffdf74d, transparent 32%), var(--paper); }
+.topbar { min-height: 78px; padding: 0 clamp(22px, 6.8vw, 104px); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: 13px; }
+.brand-seal { display: block; width: 42px; height: 46px; object-fit: contain; }
+.brand-name { display: flex; align-items: baseline; gap: 10px; color: var(--night); font-family: 'Noto Serif TC', 'Songti TC', serif; font-size: 18px; font-weight: 700; letter-spacing: .08em; }
+.brand-name span { color: var(--muted); font-family: system-ui, sans-serif; font-size: 13px; font-weight: 500; letter-spacing: .08em; }
+.top-note { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; letter-spacing: .04em; }
+.status-dot, .privacy-dot { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: var(--good); }
 #main-content { flex: 1; display: flex; }
-.footer { width: 100%; padding: 20px 24px; text-align: center; border-top: 1px solid #ffffff12; }
-.landing { position: relative; isolation: isolate; width: min(1180px, 100%); margin: auto; padding: 80px clamp(24px, 8vw, 120px) 96px; display: grid; grid-template-columns: 1fr .84fr; gap: clamp(48px, 8vw, 112px); align-items: center; }
-.hero-copy, .setup-panel { position: relative; z-index: 1; }
-.eyebrow { margin: 0 0 25px; color: var(--gold); font: 11px 'DM Mono', monospace; letter-spacing: .17em; }
-.eyebrow-line { display: inline-block; width: 26px; height: 1px; margin: 0 10px 3px 0; background: var(--gold); }
-.hero-copy h1 { margin: 0; font-size: clamp(48px, 6vw, 76px); line-height: 1.24; font-weight: 600; letter-spacing: -.065em; }
-.hero-copy h1 span { color: var(--gold); }
-.hero-description { margin: 24px 0 0; color: #b9b8ae; font-size: 14px; line-height: 2; }
-.trust-note { margin-top: 40px; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
-.lock-icon { color: var(--gold); font-size: 10px; }
-.setup-panel { padding: clamp(23px, 3vw, 37px); border: 1px solid var(--line); background: linear-gradient(145deg, #1b1c17, #151612); box-shadow: 0 28px 80px #0005; }
-.panel-heading { display: flex; gap: 15px; align-items: flex-start; margin-bottom: 27px; }
-.step-number { font: 12px 'DM Mono', monospace; color: var(--gold); padding-top: 4px; }
-.panel-heading h2 { margin: 0 0 7px; font-size: 17px; font-weight: 600; }
-.panel-heading p, .panel-footnote { margin: 0; color: var(--muted); font-size: 12px; }
-.player-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
-.player-option { min-height: 104px; padding: 13px; position: relative; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; border: 1px solid var(--line); background: #ffffff03; transition: border-color .2s, background .2s, transform .2s; }
-.player-option:hover { border-color: var(--gold); background: #d5bd820d; transform: translateY(-2px); }
-.player-count { font: 30px 'DM Mono', monospace; color: var(--paper); line-height: 1.1; }
-.player-label { color: var(--muted); font-size: 11px; margin-top: 6px; }
-.option-arrow { position: absolute; top: 12px; right: 12px; color: var(--gold); font-size: 13px; opacity: .7; }
-.panel-footnote { margin-top: 19px; font: 10px 'DM Mono', monospace; letter-spacing: .04em; }
-.hero-orbit { position: absolute; z-index: -1; border: 1px solid #d5bd820c; border-radius: 50%; pointer-events: none; }
-.orbit-one { width: 510px; height: 510px; top: -180px; left: -330px; }
-.orbit-two { width: 340px; height: 340px; top: -95px; left: -245px; }
-.dealer-wrap { width: min(670px, 100%); margin: auto; padding: 25px 22px 50px; }
-.dealer-heading { min-height: 46px; display: flex; justify-content: space-between; align-items: flex-start; }
-.back-link { color: var(--muted); font-size: 12px; transition: color .2s; }
-.back-link:hover { color: var(--paper); }
-.game-tag, .role-seat { color: var(--muted); font: 10px 'DM Mono', monospace; letter-spacing: .1em; }
-.dealer-card { min-height: 490px; padding: clamp(29px, 7vw, 68px) clamp(23px, 8vw, 76px) 32px; position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; border: 1px solid var(--line); background: radial-gradient(ellipse at 50% 0%, #d5bd8209, transparent 62%), var(--panel); box-shadow: 0 26px 90px #0004; }
-.dealer-card.is-hidden { justify-content: center; }
-.card-emblem, .role-sigil { margin: 0 0 25px; color: var(--gold); font-size: 35px; line-height: 1; }
-.dealer-card .eyebrow { margin-bottom: 16px; font-size: 10px; }
-.dealer-card h1 { margin: 0; font-size: clamp(32px, 7vw, 46px); line-height: 1.25; letter-spacing: -.04em; font-weight: 600; }
-.dealer-card h1 span { color: var(--gold-bright); }
-.card-prompt { max-width: 350px; margin: 17px 0 0; color: #b8b7ad; font-size: 13px; line-height: 1.9; }
-.primary-button { width: 100%; max-width: 360px; min-height: 53px; margin-top: 32px; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--gold); background: var(--gold); color: #171711; font-weight: 700; font-size: 13px; cursor: pointer; transition: background .2s, color .2s; }
-.primary-button:hover { background: var(--gold-bright); border-color: var(--gold-bright); }
-.primary-button span { font-size: 18px; }
-.privacy-note { margin: 17px 0 0; color: var(--muted); font-size: 11px; }
-.role-topline { width: 100%; margin-bottom: 33px; display: flex; justify-content: space-between; align-items: center; }
-.role-allegiance { padding: 6px 10px; border: 1px solid currentColor; font-size: 10px; letter-spacing: .08em; }
-.role-allegiance.good, .seat-role.good { color: var(--green); }
-.role-allegiance.evil, .seat-role.evil { color: var(--red); }
-.role-sigil { margin: 12px 0 13px; font-size: 42px; }
-.role-sigil.evil { color: var(--red); }
-.dealer-card .role-title { font-size: clamp(37px, 9vw, 52px); }
-.role-description { max-width: 400px; margin: 13px 0 0; color: #b8b7ad; font-size: 13px; line-height: 1.9; }
-.knowledge-box { width: 100%; max-width: 390px; margin-top: 24px; padding: 15px 18px; border: 1px solid #d5bd8242; background: #d5bd8209; text-align: left; }
-.knowledge-label { color: var(--gold); font: 10px 'DM Mono', monospace; letter-spacing: .08em; }
-.knowledge-box p { margin: 8px 0 0; font-size: 13px; line-height: 1.6; }
-.knowledge-muted { margin: 20px 0 0; color: var(--muted); font-size: 12px; }
-.progress-track { height: 2px; margin-top: 20px; background: #ffffff17; }
-.progress-track span { height: 100%; display: block; background: var(--gold); transition: width .3s; }
-.progress-caption { margin: 11px 0 0; text-align: right; color: var(--muted); font: 10px 'DM Mono', monospace; }
-.seat-summary { justify-content: center; }
-.seat-list { width: 100%; max-width: 360px; margin-top: 25px; border-top: 1px solid var(--line); }
-.seat-row { min-height: 36px; padding: 0 4px; display: grid; grid-template-columns: 36px 1fr 1fr; align-items: center; border-bottom: 1px solid #ffffff10; text-align: left; font-size: 12px; }
-.seat-index { color: var(--muted); font: 10px 'DM Mono', monospace; }
-.seat-role { text-align: right; font-weight: 600; }
-.text-button { margin-top: 17px; border: 0; background: none; color: var(--muted); font-size: 11px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.footer { width: 100%; min-height: 58px; padding: 14px clamp(22px, 6.8vw, 104px); display: flex; align-items: center; justify-content: space-between; gap: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; letter-spacing: .035em; }
+.landing { width: min(1120px, 100%); margin: auto; padding: 74px 32px 82px; display: grid; grid-template-columns: .88fr 1.12fr; align-items: center; gap: clamp(42px, 7.2vw, 96px); }
+.landing-copy { padding: 12px 0 22px; }
+.landing-copy h1 { margin: 0; color: var(--night); font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: clamp(47px, 5.5vw, 70px); line-height: 1.35; font-weight: 600; letter-spacing: .045em; text-wrap: pretty; }
+.landing-copy h1 em { color: var(--brass); font-style: normal; }
+.landing-description { margin: 25px 0 0; color: #58594f; font-size: 15px; line-height: 2.05; }
+.landing-footnote { margin-top: 42px; padding-top: 18px; display: flex; flex-wrap: wrap; gap: 9px 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.landing-footnote span + span::before { content: '·'; margin-right: 20px; color: var(--brass); }
+.setup-stage { position: relative; padding: clamp(28px, 4.3vw, 48px); overflow: hidden; border: 1px solid #cfc2a9; background: var(--paper-light); box-shadow: var(--shadow); }
+.setup-stage::before, .setup-stage::after { width: 22px; height: 22px; position: absolute; content: ''; border-color: var(--brass); border-style: solid; opacity: .75; }
+.setup-stage::before { top: 12px; left: 12px; border-width: 1px 0 0 1px; }
+.setup-stage::after { right: 12px; bottom: 12px; border-width: 0 1px 1px 0; }
+.stage-header { min-height: 79px; margin-bottom: 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.stage-step { margin: 0 0 9px; color: var(--brass); font-size: 13px; font-weight: 600; letter-spacing: .08em; }
+.stage-step span { margin: 0 4px; color: #9e927c; }
+.stage-header h2 { margin: 0; color: var(--night); font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: 23px; font-weight: 600; letter-spacing: .035em; }
+.table-stamp { width: 74px; height: 80px; object-fit: contain; opacity: .9; }
+.player-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.player-option { min-height: 104px; padding: 14px 17px; position: relative; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; border: 1px solid var(--line); background: #eff4ee; transition: border-color .18s ease, background-color .18s ease, transform .18s ease; }
+.player-option:hover { transform: translateY(-2px); border-color: var(--brass); background: #e4ece4; }
+.player-option:active { transform: translateY(0); }
+.player-count { color: var(--night); font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: 38px; line-height: 1; font-variant-numeric: lining-nums; }
+.player-label { margin-top: 7px; color: var(--muted); font-size: 13px; }
+.option-arrow { position: absolute; top: 13px; right: 15px; color: var(--brass); font-size: 18px; transition: transform .18s ease; }
+.player-option:hover .option-arrow { transform: translate(2px, -2px); }
+.stage-footer { margin-top: 27px; padding-top: 20px; display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--line); }
+.stage-footer p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.8; }
+.stage-footer strong { color: var(--ink); font-weight: 600; }
+.seal-mini { width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: var(--brass); font-size: 18px; }
+.dealer-wrap { width: min(650px, 100%); margin: auto; padding: 33px 22px 50px; }
+.dealer-heading { min-height: 52px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.back-link { color: var(--muted); font-size: 14px; transition: color .18s ease; }
+.back-link:hover { color: var(--night); }
+.game-tag, .role-seat { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.game-tag span { color: var(--brass); }
+.dealer-card { min-height: 570px; padding: clamp(30px, 6vw, 55px) clamp(24px, 8vw, 68px) 34px; position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; border: 1px solid #cfc2a9; background: var(--paper-light); box-shadow: var(--shadow); }
+.dealer-card::before { inset: 9px; position: absolute; border: 1px solid #e4dac8; content: ''; pointer-events: none; }
+.dealer-card > * { z-index: 1; }
+.handoff-card { justify-content: center; border-color: #314b3e; background: var(--forest); color: var(--paper); }
+.handoff-card::before { border-color: #e4d3ad33; }
+.handoff-card .stage-step { color: var(--brass-light); }
+.handoff-card h1 { margin: 9px 0 0; color: var(--paper-light); font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: clamp(35px, 8vw, 48px); line-height: 1.45; font-weight: 600; letter-spacing: .04em; }
+.handoff-card h1 em { color: var(--brass-light); font-style: normal; }
+.sealed-art { width: 150px; height: 163px; margin: 10px 0 14px; object-fit: contain; }
+.card-prompt { max-width: 390px; margin: 15px 0 0; color: var(--muted); font-size: 15px; line-height: 1.9; }
+.handoff-card .card-prompt { color: #e4dfd2; }
+.primary-button { width: 100%; max-width: 360px; min-height: 56px; margin-top: 30px; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--brass); background: var(--brass); color: #fffaf0; font-size: 15px; font-weight: 700; cursor: pointer; transition: background-color .18s ease, border-color .18s ease; }
+.primary-button:hover { border-color: #906a32; background: #906a32; }
+.primary-button span { font-size: 20px; }
+.handoff-card .primary-button { border-color: var(--brass-light); background: var(--brass-light); color: var(--night); }
+.handoff-card .primary-button:hover { border-color: #dfc78f; background: #dfc78f; }
+.privacy-note { margin: 18px 0 0; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.handoff-card .privacy-note { color: #d6d4ca; }
+.handoff-card .privacy-dot { background: #a8c99d; box-shadow: 0 0 0 3px #a8c99d25; }
+.role-card { justify-content: flex-start; }
+.role-card.evil { border-color: #c6aaa0; background: #fbf4eb; }
+.role-topline { width: 100%; min-height: 36px; margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; }
+.role-allegiance { padding: 7px 11px; border: 1px solid currentColor; color: var(--good); font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+.role-allegiance.evil { color: var(--evil); }
+.revealed-art { width: 186px; height: 201px; margin: 0 auto 4px; object-fit: contain; }
+.role-caption { margin: 0 0 3px; color: var(--brass); font-size: 13px; font-weight: 600; letter-spacing: .1em; }
+.dealer-card .role-title { margin: 0; color: var(--night); font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: clamp(38px, 9vw, 52px); line-height: 1.35; font-weight: 600; letter-spacing: .045em; }
+.role-card.evil .role-title { color: #71372f; }
+.role-description { max-width: 430px; margin: 10px 0 0; color: #57564e; font-size: 15px; line-height: 1.9; }
+.knowledge-box { width: 100%; max-width: 420px; margin-top: 20px; padding: 15px 18px; border: 1px solid #c3ad82; background: #e9efe6; text-align: left; }
+.knowledge-label { color: #775c31; font-size: 13px; font-weight: 700; letter-spacing: .06em; }
+.knowledge-box p { margin: 7px 0 0; color: var(--ink); font-size: 15px; line-height: 1.7; }
+.knowledge-muted { margin: 17px 0 0; color: var(--muted); font-size: 14px; }
+.role-card .primary-button { margin-top: 21px; }
+.role-card .privacy-note { margin-top: 13px; }
+.progress-track { height: 4px; margin-top: 19px; overflow: hidden; background: #ded5c4; }
+.progress-track span { height: 100%; display: block; background: var(--brass); transition: width .28s ease; }
+.progress-caption { margin: 10px 0 0; color: var(--muted); text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+.seat-summary { justify-content: flex-start; }
+.seat-summary h1 { margin: 0; color: var(--night); font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: 42px; font-weight: 600; letter-spacing: .05em; }
+.summary-art { width: 92px; height: 98px; margin: -10px 0 2px; object-fit: contain; }
+.seat-list { width: 100%; max-width: 430px; margin-top: 23px; border-top: 1px solid var(--line); }
+.seat-row { min-height: 48px; padding: 4px 5px; display: grid; grid-template-columns: 31px 40px 1fr 1fr; align-items: center; gap: 10px; border-bottom: 1px solid #ddd3c1; text-align: left; font-size: 14px; }
+.seat-index { color: var(--brass); font-size: 12px; font-variant-numeric: tabular-nums; }
+.seat-art { width: 35px; height: 38px; object-fit: contain; }
+.seat-label { color: var(--muted); }
+.seat-role { text-align: right; font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: 15px; font-weight: 700; }
+.seat-role.good { color: var(--good); }
+.seat-role.evil { color: var(--evil); }
+.seat-summary .primary-button { margin-top: 24px; }
+.text-button { margin-top: 16px; padding: 5px 8px; border: 0; background: none; color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.text-button:hover { color: var(--night); }
 .page-enter-active, .page-leave-active { transition: opacity .16s ease, transform .16s ease; }
 .page-enter-from { opacity: 0; transform: translateY(7px); }
 .page-leave-to { opacity: 0; transform: translateY(-5px); }
 
-@media (max-width: 780px) {
-  .topbar { min-height: 66px; padding-inline: 22px; }
-  .landing { grid-template-columns: 1fr; gap: 37px; padding: 59px 24px 70px; }
-  .hero-copy h1 { font-size: clamp(46px, 12vw, 70px); }
-  .hero-description br { display: none; }
-  .trust-note { margin-top: 22px; }
-  .setup-panel { padding: 24px; }
-  .player-option { min-height: 88px; }
-  .dealer-wrap { padding-top: 18px; }
-  .dealer-card { min-height: min(620px, calc(100dvh - 180px)); }
+@media (max-width: 800px) {
+  .topbar { min-height: 70px; padding-inline: 22px; }
+  .landing { width: min(620px, 100%); padding: 52px 23px 62px; grid-template-columns: 1fr; gap: 34px; }
+  .landing-copy { padding: 0; }
+  .landing-copy h1 { font-size: clamp(43px, 10vw, 61px); line-height: 1.28; }
+  .landing-description { margin-top: 17px; }
+  .landing-footnote { margin-top: 22px; padding-top: 12px; }
+  .setup-stage { padding: 30px 25px; }
+  .player-option { min-height: 91px; }
+  .dealer-wrap { padding-top: 22px; }
+  .dealer-card { min-height: min(640px, calc(100dvh - 160px)); }
+  .footer { align-items: flex-start; flex-direction: column; gap: 5px; }
 }
-@media (max-width: 380px) {
-  .top-note { font-size: 10px; }
-  .brand-sub { font-size: 12px; }
-  .player-option { min-height: 78px; padding: 10px; }
-  .dealer-card { padding-inline: 20px; }
+@media (max-width: 440px) {
+  .brand-seal { width: 37px; height: 40px; }
+  .brand-name { gap: 7px; font-size: 16px; }
+  .brand-name span, .top-note { font-size: 12px; }
+  .topbar { padding-inline: 16px; }
+  .landing { padding-inline: 17px; }
+  .setup-stage { padding: 26px 20px; }
+  .stage-header h2 { font-size: 21px; }
+  .table-stamp { width: 62px; height: 67px; }
+  .player-grid { gap: 8px; }
+  .player-option { min-height: 82px; padding: 11px; }
+  .player-count { font-size: 33px; }
+  .option-arrow { top: 9px; right: 10px; font-size: 15px; }
+  .dealer-wrap { padding-inline: 14px; }
+  .dealer-card { padding-inline: 22px; }
+  .game-tag { font-size: 12px; }
+  .seat-row { grid-template-columns: 26px 34px 1fr 1fr; gap: 7px; font-size: 13px; }
+  .seat-role { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260" role="img" aria-labelledby="title desc">
+  <title id="title">莫甘娜｜鏡月幻術師</title><desc id="desc">雙面月相與鏡面眼紋，真假交錯。</desc>
+  <circle cx="120" cy="120" r="105" fill="#382B34" stroke="#B9876A" stroke-width="3"/><circle cx="120" cy="120" r="94" fill="none" stroke="#E8D8C5" stroke-opacity=".32"/>
+  <path d="M120 53a57 57 0 0 0 0 114 45 45 0 0 1 0-114z" fill="#D8B679"/>
+  <path d="M87 119q33-32 66 0-33 32-66 0z" fill="none" stroke="#F0E6D1" stroke-width="3"/><circle cx="120" cy="119" r="8" fill="#C65E4E"/><circle cx="120" cy="119" r="3" fill="#F5E7CE"/>
+  <path d="M120 54v-12m-9 17-7-8m25 8 7-8M79 183q41 23 82 0" fill="none" stroke="#B9876A" stroke-width="2"/>
+  <path d="M74 159q-11 16-2 28m94-28q11 16 2 28" fill="none" stroke="#D8B679" stroke-width="3" stroke-linecap="round"/><circle cx="120" cy="207" r="4" fill="#D8B679"/>
+</svg>

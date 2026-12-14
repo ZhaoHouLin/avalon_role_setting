@@ -1,13 +1,18 @@
+<script setup>
+const { app } = useRuntimeConfig()
+const sealUrl = computed(() => `${app.baseURL}roles/round-table.svg`)
+</script>
+
 <template>
   <div class="site-shell">
     <header class="topbar">
       <NuxtLink class="brand" to="/" aria-label="阿瓦隆角色分配首頁">
-        <span class="brand-mark" aria-hidden="true">A</span>
-        <span>阿瓦隆<span class="brand-sub">｜祕密角色分配</span></span>
+        <img class="brand-seal" :src="sealUrl" alt="" width="42" height="42">
+        <span class="brand-name">阿瓦隆<span>圓桌密儀</span></span>
       </NuxtLink>
-      <span class="top-note">一支手機 · 輪流查看</span>
+      <div class="top-note"><span class="status-dot"></span> 一支手機，輪流查看</div>
     </header>
     <main id="main-content"><NuxtPage /></main>
-    <footer class="footer">先坐好，再把手機交給下一位。</footer>
+    <footer class="footer"><span>每個人的命運，都只在此刻揭曉。</span><span>角色資料僅留在此裝置</span></footer>
   </div>
 </template>

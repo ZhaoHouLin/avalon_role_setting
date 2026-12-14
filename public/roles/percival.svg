@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260" role="img" aria-labelledby="title desc">
+  <title id="title">派西維爾｜雙星守望者</title><desc id="desc">盾牌中並列兩顆星，象徵真假梅林難辨。</desc>
+  <circle cx="120" cy="120" r="105" fill="#EFE5D0" stroke="#B88D4D" stroke-width="3"/><circle cx="120" cy="120" r="94" fill="none" stroke="#1E382F" stroke-opacity=".35"/>
+  <path d="M120 50 177 72v47c0 39-23 66-57 86-34-20-57-47-57-86V72z" fill="#1E382F" stroke="#C6A263" stroke-width="3"/>
+  <path d="M94 102l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1zM146 102l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z" fill="#E7D3A5"/>
+  <path d="M120 78v77" stroke="#C6A263" stroke-width="2" stroke-dasharray="3 7"/>
+  <path d="M70 186q50 24 100 0" fill="none" stroke="#B88D4D" stroke-width="2"/><circle cx="120" cy="205" r="4" fill="#B88D4D"/>
+</svg>

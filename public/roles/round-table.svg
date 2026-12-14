@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260" role="img" aria-labelledby="title desc">
+  <title id="title">亞瑟王的圓桌</title><desc id="desc">以七席環繞的圓桌與中央星徽。</desc>
+  <circle cx="120" cy="120" r="105" fill="#1E382F" stroke="#C6A263" stroke-width="3"/><circle cx="120" cy="120" r="91" fill="none" stroke="#E8D3A3" stroke-opacity=".48" stroke-width="1.5"/>
+  <circle cx="120" cy="119" r="49" fill="#EFE5D0" stroke="#C6A263" stroke-width="3"/><circle cx="120" cy="119" r="38" fill="none" stroke="#1E382F" stroke-opacity=".45"/>
+  <path d="m120 90 7 19 20 1-15 12 5 20-17-11-17 11 5-20-15-12 20-1z" fill="#B88D4D"/><circle cx="120" cy="119" r="8" fill="#1E382F"/>
+  <g fill="#E8D3A3" stroke="#C6A263" stroke-width="2"><circle cx="120" cy="37" r="8"/><circle cx="183" cy="67" r="8"/><circle cx="183" cy="169" r="8"/><circle cx="120" cy="201" r="8"/><circle cx="57" cy="169" r="8"/><circle cx="57" cy="67" r="8"/></g>
+  <path d="M120 46v25m56 0-19 17m19 64-19-17m-37 65v-27m-56-21 19-17m-19-64 19 17" fill="none" stroke="#C6A263" stroke-width="2"/>
+  <path d="M83 225q37 14 74 0" fill="none" stroke="#C6A263" stroke-width="2"/>
+</svg>

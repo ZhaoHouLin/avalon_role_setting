@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260" role="img" aria-labelledby="title desc">
+  <title id="title">莫德雷德｜裂冠叛影</title><desc id="desc">暗紅盾徽上，一頂被裂痕貫穿的黑鐵王冠。</desc>
+  <circle cx="120" cy="120" r="105" fill="#3B2928" stroke="#B66D5C" stroke-width="3"/><circle cx="120" cy="120" r="94" fill="none" stroke="#E6D7C1" stroke-opacity=".3"/>
+  <path d="m69 91 30 20 21-42 21 42 30-20-12 67H81z" fill="#191E1A" stroke="#D3AC73" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M83 158h74v17H83z" fill="#D3AC73"/><circle cx="69" cy="89" r="5" fill="#E8D3A3"/><circle cx="120" cy="67" r="5" fill="#E8D3A3"/><circle cx="171" cy="89" r="5" fill="#E8D3A3"/>
+  <path d="m124 78-11 31 12 13-15 22 8 18-8 18" fill="none" stroke="#C66B56" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M71 195q49 21 98 0" fill="none" stroke="#B66D5C" stroke-width="2"/><circle cx="120" cy="213" r="4" fill="#B66D5C"/>
+</svg>

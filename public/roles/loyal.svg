@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260" role="img" aria-labelledby="title desc">
+  <title id="title">亞瑟的忠臣｜橡木堡壘</title><desc id="desc">城門與枝葉交織的盾徽。</desc>
+  <circle cx="120" cy="120" r="105" fill="#EDE3CF" stroke="#B88D4D" stroke-width="3"/><circle cx="120" cy="120" r="94" fill="none" stroke="#1E382F" stroke-opacity=".35"/>
+  <path d="M74 161v-67l16 10V84l18 13V72h24v25l18-13v20l16-10v67z" fill="#1E382F" stroke="#C6A263" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M106 161v-35a14 14 0 0 1 28 0v35" fill="#D7B46F" stroke="#F0E6D1" stroke-width="3"/>
+  <path d="M59 161q-12-13-9-30 14 5 19 17m112 13q12-13 9-30-14 5-19 17" fill="none" stroke="#687C5B" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="120" cy="55" r="7" fill="#B88D4D"/><path d="M120 43v-9m-7 14-7-6m21 6 7-6" stroke="#B88D4D" stroke-width="2"/>
+  <path d="M74 187q46 18 92 0" fill="none" stroke="#B88D4D" stroke-width="2"/><circle cx="120" cy="205" r="4" fill="#B88D4D"/>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260" role="img" aria-labelledby="title desc">
+  <title id="title">刺客｜暮色短刃</title><desc id="desc">暗紅圓徽上，藏於月影中的短刃。</desc>
+  <circle cx="120" cy="120" r="105" fill="#3A2828" stroke="#B66D5C" stroke-width="3"/><circle cx="120" cy="120" r="94" fill="none" stroke="#E6D7C1" stroke-opacity=".3"/>
+  <path d="M155 61q-1 47-37 82l-19-19q35-35 56-63z" fill="#E5D2AA" stroke="#F2E7D4" stroke-width="2" stroke-linejoin="round"/>
+  <path d="m99 119 22 22-24 14-12-12z" fill="#C06C55" stroke="#E5D2AA" stroke-width="2"/><path d="m82 143-12 23 30-11" fill="#1E382F" stroke="#E5D2AA" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M65 91a66 66 0 0 1 95-18m15 50a62 62 0 0 1-85 57" fill="none" stroke="#B66D5C" stroke-width="2" stroke-dasharray="4 6"/>
+  <circle cx="120" cy="201" r="4" fill="#D8B679"/>
+</svg>

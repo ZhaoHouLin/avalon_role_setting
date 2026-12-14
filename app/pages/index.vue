@@ -1,24 +1,31 @@
 <script setup>
 const playerCounts = [5, 6, 7, 8, 9, 10]
+const { app } = useRuntimeConfig()
+const tableUrl = computed(() => `${app.baseURL}roles/round-table.svg`)
 </script>
 
 <template>
   <section class="landing">
-    <div class="hero-copy">
-      <p class="eyebrow"><span class="eyebrow-line"></span> THE RESISTANCE · AVALON</p>
-      <h1>命運已經<br><span>悄悄洗牌。</span></h1>
-      <p class="hero-description">選擇玩家人數，讓每個人依序私下查看自己的角色。<br>不需要主持人，只需要一支手機。</p>
-      <div class="trust-note"><span class="lock-icon" aria-hidden="true">◆</span> 角色提示只會在當事人的卡片上揭曉</div>
+    <div class="landing-copy">
+      <h1>今夜，<br><em>幾人入席？</em></h1>
+      <p class="landing-description">選好人數後，手機沿著圓桌傳遞。<br>每個人只看見自己的身分，不需主持人。</p>
+      <div class="landing-footnote"><span>一場遊戲</span><span>五至十位玩家</span><span>不需主持人</span></div>
     </div>
-    <div class="setup-panel">
-      <div class="panel-heading"><span class="step-number">01</span><div><h2>今夜有幾位玩家？</h2><p>選擇人數，開始分配角色</p></div></div>
-      <div class="player-grid">
-        <NuxtLink v-for="count in playerCounts" :key="count" class="player-option" :to="`/${count}`" :aria-label="`${count} 位玩家開始遊戲`">
-          <span class="player-count">{{ count }}</span><span class="player-label">位玩家</span><span class="option-arrow" aria-hidden="true">↗</span>
+
+    <div class="setup-stage">
+      <div class="stage-header">
+        <div><p class="stage-step">第一步 <span>／</span> 設定席次</p><h2>今夜有幾位玩家？</h2></div>
+        <img class="table-stamp" :src="tableUrl" alt="" width="74" height="74" loading="eager">
+      </div>
+      <div class="player-grid" aria-label="選擇玩家人數">
+        <NuxtLink v-for="count in playerCounts" :key="count" class="player-option" :to="`/${count}`" :aria-label="`${count} 位玩家，開始分配角色`">
+          <span class="player-count">{{ String(count).padStart(2, '0') }}</span>
+          <span class="player-label">位玩家</span>
+          <span class="option-arrow" aria-hidden="true">↗</span>
         </NuxtLink>
       </div>
-      <p class="panel-footnote">5–10 人局 · 角色隨機洗牌</p>
+      <div class="stage-footer"><span class="seal-mini" aria-hidden="true">✳</span><p>選定人數後，按席次逐一私下揭牌。<br><strong>請其他玩家暫時移開視線。</strong></p></div>
+      <div class="stage-edging" aria-hidden="true"><span></span><span></span></div>
     </div>
-    <div class="hero-orbit orbit-one" aria-hidden="true"></div><div class="hero-orbit orbit-two" aria-hidden="true"></div>
   </section>
 </template>
