@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-labelledby="title desc" data-role="assassin">
+  <title id="title">刺客｜暮色中的面容</title>
+  <desc id="desc">戴著深色兜帽、只露出冷靜雙眼的刺客肖像。</desc>
+  <defs><clipPath id="portrait-clip"><circle cx="100" cy="100" r="80"/></clipPath></defs>
+  <circle cx="100" cy="100" r="94" fill="#372c29" stroke="#bd7961" stroke-width="4"/>
+  <circle cx="100" cy="100" r="84" fill="#58403a" stroke="#ead8bb" stroke-opacity=".45" stroke-width="1.5"/>
+  <g clip-path="url(#portrait-clip)">
+    <path d="M27 190q5-44 37-54l36-12 37 8q36 10 43 58z" fill="#201f1d"/>
+    <path d="M58 145q42-19 84 0l19 52H39z" fill="#713f3a"/>
+    <path class="portrait-face" d="M68 65q0-29 32-31 33 2 33 33l-5 40q-8 30-29 32-22-4-30-31z" fill="#dfb690"/>
+    <path d="M57 87Q55 27 101 24q47 2 48 62l-17-13-7-24q-18 20-61 25z" fill="#171b1a"/>
+    <path d="M64 81q36 15 72 0l-4 18q-33-8-64 0z" fill="#242321"/>
+    <path class="portrait-eye" d="m76 87 15 2-7 5-9-2zm28 2 15-2-2 5-10 2z" fill="#f1d8b4"/>
+    <path d="M99 93l-4 17 8 1" fill="none" stroke="#936d5c" stroke-width="2" stroke-linecap="round"/>
+    <path d="M81 124q19 10 38-1l-3 17q-17 14-31 0z" fill="#261f1e"/>
+    <path d="m151 137 19 25-5 4-20-24z" fill="#d4b674"/><path d="m168 160 11 20-15-14z" fill="#e8ddc7"/>
+  </g>
+  <circle cx="100" cy="100" r="84" fill="none" stroke="#ead8bb" stroke-opacity=".35" stroke-width="1.5"/>
+</svg>

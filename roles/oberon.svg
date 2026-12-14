@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-labelledby="title desc" data-role="oberon">
+  <title id="title">奧伯倫｜林間孤王</title>
+  <desc id="desc">戴著枝冠、帶尖耳與青綠披風的林地王者。</desc>
+  <defs><clipPath id="portrait-clip"><circle cx="100" cy="100" r="80"/></clipPath></defs>
+  <circle cx="100" cy="100" r="94" fill="#25382f" stroke="#a59a68" stroke-width="4"/>
+  <circle cx="100" cy="100" r="84" fill="#5b7561" stroke="#e5dcc4" stroke-opacity=".4" stroke-width="1.5"/>
+  <g clip-path="url(#portrait-clip)">
+    <path d="M25 194q7-49 45-61l30-10 31 10q39 12 45 61z" fill="#273d34"/>
+    <path d="M54 152q46-30 92 0l16 44H38z" fill="#496750"/>
+    <path d="m90 140 10 13 10-13 13 56H77z" fill="#d5bd8b"/>
+    <path d="M69 87 44 72l7 29 23 5m57-19 25-15-7 29-23 5" fill="#83a080" stroke="#394d40" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse class="portrait-face" cx="100" cy="89" rx="30" ry="37" fill="#c3aa83"/>
+    <path d="M71 74q-1-33 29-37 31 3 30 38l-10-10q-21 10-39 0z" fill="#30483a"/>
+    <path d="M73 81q10-8 19-1m16 0q10-7 19 1" fill="none" stroke="#4d4a37" stroke-width="3" stroke-linecap="round"/>
+    <ellipse class="portrait-eye" cx="85" cy="87" rx="3.3" ry="2.5" fill="#293a31"/><ellipse class="portrait-eye" cx="115" cy="87" rx="3.3" ry="2.5" fill="#293a31"/>
+    <path d="M100 90l-4 14 8 1m-10 10q6 6 12 0" fill="none" stroke="#92745e" stroke-width="2" stroke-linecap="round"/>
+    <path d="M84 109q16 8 32 0l-2 27q-13 12-28 0z" fill="#907e5b"/>
+    <path d="M84 120q16 7 32 0m-27 8q11 5 22 0" fill="none" stroke="#dac69c" stroke-width="2"/>
+    <path d="M90 56 77 32l19 12 4-27 8 27 20-12-13 24" fill="none" stroke="#c6a76e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <circle cx="100" cy="100" r="84" fill="none" stroke="#e5dcc4" stroke-opacity=".35" stroke-width="1.5"/>
+</svg>

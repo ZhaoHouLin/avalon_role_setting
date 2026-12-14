@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-labelledby="title desc" data-role="merlin">
+  <title id="title">梅林｜月光先知</title>
+  <desc id="desc">白髮長鬚、額前有星月印記的年長法師。</desc>
+  <defs><clipPath id="portrait-clip"><circle cx="100" cy="100" r="80"/></clipPath></defs>
+  <circle cx="100" cy="100" r="94" fill="#203c3c" stroke="#d0ad69" stroke-width="4"/>
+  <circle cx="100" cy="100" r="84" fill="#61766d" stroke="#e8dfca" stroke-opacity=".4" stroke-width="1.5"/>
+  <g clip-path="url(#portrait-clip)">
+    <path d="M29 194q6-49 45-61l26-8 28 8q38 12 43 61z" fill="#263d3a"/>
+    <path d="M65 139q35 12 70 0l21 56H44z" fill="#354b48"/>
+    <path d="m100 139 9 10-9 16-9-16z" fill="#d0ad69"/>
+    <path class="portrait-face" d="M69 69q2-35 31-36 31 1 32 38l-4 39q-7 24-28 27-21-3-28-27z" fill="#d9b995"/>
+    <path d="M66 71q-3-41 34-47 36 4 35 48l-11-12-7-16q-16 19-46 19z" fill="#d8d9cf"/>
+    <path d="M70 62q-13 17-4 62l12-14-4-35m60-13q13 16 5 62l-13-14 4-35" fill="#c8cbc4"/>
+    <path d="M76 80q10-9 20-2m9 0q10-7 19 2" fill="none" stroke="#65594d" stroke-width="3" stroke-linecap="round"/>
+    <ellipse class="portrait-eye" cx="86" cy="86" rx="3.2" ry="2.4" fill="#29423e"/><ellipse class="portrait-eye" cx="114" cy="86" rx="3.2" ry="2.4" fill="#29423e"/>
+    <path d="M100 89l-4 13 8 2m-6-56 3-6 3 6 7 1-5 4 1 7-6-3-5 3 1-7-5-4z" fill="#d0ad69" stroke="#ad8b4d" stroke-width="1"/>
+    <path d="M84 105q16 8 32 0l-3 29q-13 18-26 0z" fill="#f0e7d3"/>
+    <path d="M79 119q21 12 42 0m-36 13q15 8 30 0" fill="none" stroke="#b5b9b0" stroke-width="3"/>
+  </g>
+  <circle cx="100" cy="100" r="84" fill="none" stroke="#e8dfca" stroke-opacity=".35" stroke-width="1.5"/>
+</svg>

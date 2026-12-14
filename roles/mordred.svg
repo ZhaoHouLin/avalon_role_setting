@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-labelledby="title desc" data-role="mordred">
+  <title id="title">莫德雷德｜裂冠叛影</title>
+  <desc id="desc">戴黑鐵戰盔、冠上有一道赤紅裂痕的沉默騎士。</desc>
+  <defs><clipPath id="portrait-clip"><circle cx="100" cy="100" r="80"/></clipPath></defs>
+  <circle cx="100" cy="100" r="94" fill="#35282b" stroke="#b96655" stroke-width="4"/>
+  <circle cx="100" cy="100" r="84" fill="#64433f" stroke="#ead7bf" stroke-opacity=".35" stroke-width="1.5"/>
+  <g clip-path="url(#portrait-clip)">
+    <path d="M26 194q5-49 43-61l31-10 31 10q38 12 43 61z" fill="#211f21"/>
+    <path d="m52 151 48-23 48 23 13 45H39z" fill="#303238" stroke="#9c6256" stroke-width="3"/>
+    <path d="M70 79q0-41 30-43 31 3 31 43v39q-6 28-31 31-24-4-30-31z" class="portrait-face" fill="#c49373"/>
+    <path d="M62 80q-5-47 38-54 45 8 39 56l-15-12-3-23-20 12-22-10-3 25z" fill="#202326" stroke="#6e6a6a" stroke-width="3"/>
+    <path d="m97 30 5-19 8 20 20-8-9 22z" fill="#a34e43"/>
+    <path d="M67 79q33 14 66 0l-6 17q-27-8-54 0z" fill="#29272a"/>
+    <path class="portrait-eye" d="m77 85 14 2-7 4-8-2zm27 2 14-2-2 4-9 2z" fill="#e6c49e"/>
+    <path d="m101 46-7 23 12 10-13 17 8 14-7 27" fill="none" stroke="#c46b55" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M78 119q22 12 44 0l-4 19q-18 14-36 0z" fill="#2a292a"/>
+    <path d="m46 148 17-12 10 13-20 15m101-16-17-12-10 13 20 15" fill="none" stroke="#c8ae7d" stroke-width="3"/>
+  </g>
+  <circle cx="100" cy="100" r="84" fill="none" stroke="#ead7bf" stroke-opacity=".35" stroke-width="1.5"/>
+</svg>
