@@ -11,6 +11,8 @@ npm test
 npm run dev
 ```
 
+`npm run dev` passes `--var ALLOWED_ORIGINS:http://localhost:3000`, so the local Worker accepts the local frontend (and only that origin). No `.dev.vars` or `.env` file is needed.
+
 No Cloudflare account binding or remote resource is needed for the tests. `wrangler deploy --dry-run` validates the bundle without publishing. Deploying for real is a separate, explicitly approved operation.
 
 ## Current API
@@ -30,4 +32,4 @@ Room codes in URLs are case-insensitive; responses always use uppercase.
 
 Creating and joining rooms are rate limited per `CF-Connecting-IP` with Cloudflare Rate Limiting bindings: 10 creations and 60 joins per 60 seconds. Exceeding a limit returns `429` with `{"error":"Too many requests"}`. The counters are kept per Cloudflare location and are approximate, so treat them as abuse protection rather than an exact quota.
 
-Configure `ALLOWED_ORIGINS` in `wrangler.jsonc` for local development; keep production origins exact and avoid wildcard origins.
+`ALLOWED_ORIGINS` in `wrangler.jsonc` is the deployed setting and lists only the production frontend. Set local origins in the `dev` script in `package.json`, not in `wrangler.jsonc`; keep origins exact and avoid wildcard origins.

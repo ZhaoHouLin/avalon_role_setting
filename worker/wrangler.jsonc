@@ -13,6 +13,6 @@
     { "name": "JOIN_LIMITER", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
   ],
   "vars": {
-    "ALLOWED_ORIGINS": "https://zhaohoulin.github.io,http://localhost:3000"
+    "ALLOWED_ORIGINS": "https://zhaohoulin.github.io"
   }
 }
