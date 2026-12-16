@@ -333,6 +333,167 @@ describe("quest refusals", () => {
   });
 });
 
+// mulberry32: a fixed seed replays the same games.
+function seeded(seed) {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), state | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+describe("random games", () => {
+  const GAMES = 200;
+  const MAX_ACTIONS = 500;
+
+  it("always finishes, whatever is thrown at it", () => {
+    const random = seeded(20261216);
+    const below = (max) => Math.floor(random() * max);
+    const pick = (list) => list[below(list.length)];
+    const shuffled = (list) => list.map((value) => [random(), value]).sort((a, b) => a[0] - b[0]).map(([, value]) => value);
+    const reasons = new Set();
+    const stabs = new Set();
+    let refused = 0;
+    let finished = 0;
+
+    // Plain comparisons, because a matcher per refusal is too slow for this many.
+    function mustRefuse(game, attempts) {
+      const before = JSON.stringify(game);
+      for (const [action, status] of attempts) {
+        let thrown;
+        try { applyAction(game, action); } catch (cause) { thrown = cause; }
+        if (!(thrown instanceof RuleError) || thrown.status !== status) {
+          throw new Error(`Expected ${status} for ${JSON.stringify(action)} in ${before}, got ${thrown}`);
+        }
+        refused += 1;
+      }
+      check(JSON.stringify(game) === before, "state changed by a refused action", game);
+    }
+
+    function check(condition, label, state) {
+      if (!condition) throw new Error(`${label}: ${JSON.stringify(state)}`);
+    }
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+    for (const players of [5, 6, 7, 8, 9, 10]) {
+      const seats = seatsUpTo(players);
+      const good = seats.filter((seat) => !EVIL[players].includes(seat));
+      const junkSeat = () => pick([0, players + 1, -1, 1.5, "1", null, undefined]);
+
+      for (let number = 0; number < GAMES; number += 1) {
+        let game = newGame(ROLES[players], 1 + below(players));
+        const score = { good: 0, evil: 0 };
+        let streak = 0;
+        let approve = random();
+        let pending = [];
+
+        for (let count = 0; game.stage !== "over"; count += 1) {
+          check(count < MAX_ACTIONS, "game does not end", game);
+          deepFreeze(game);
+          const { stage, step, leader } = game;
+          let action;
+          const bad = [];
+
+          if (stage === "team") {
+            const size = TEAM_SIZES[players][game.quest - 1];
+            const team = shuffled(seats).slice(0, size);
+            action = { type: "team", seat: leader, step, seats: team };
+            bad.push([{ ...action, seat: pick(seats.filter((seat) => seat !== leader)) }, 403]);
+            for (const list of [team.slice(1), [...team.slice(1), team[1]], [...team.slice(1), junkSeat()], "12", null]) {
+              bad.push([{ ...action, seats: list }, 400]);
+            }
+            approve = random();
+            pending = shuffled(seats);
+          } else if (stage === "vote") {
+            action = { type: "vote", seat: pending.pop(), step, approve: random() < approve };
+            bad.push([{ ...action, seat: junkSeat() }, 403]);
+            bad.push([{ ...action, approve: pick([0, 1, "true", null, undefined]) }, 400]);
+            const voted = Object.keys(game.votes).map(Number);
+            if (voted.length) bad.push([{ ...action, seat: pick(voted) }, 409]);
+          } else if (stage === "quest") {
+            const seat = pending.pop();
+            action = { type: "quest", seat, step, success: good.includes(seat) || random() < 0.5 };
+            bad.push([{ ...action, seat: pick(seats.filter((other) => !game.team.includes(other))) }, 403]);
+            bad.push([{ ...action, success: pick([0, 1, "false", null, undefined]) }, 400]);
+            const goodMember = game.team.find((member) => good.includes(member));
+            if (goodMember) bad.push([{ ...action, seat: goodMember, success: false }, 400]);
+            const played = Object.keys(game.cards).map(Number);
+            if (played.length) bad.push([{ ...action, seat: pick(played), success: true }, 409]);
+          } else {
+            const assassin = ASSASSIN[players];
+            const known = EVIL[players].filter((seat) => ROLES[players][seat - 1] !== "oberon");
+            action = { type: "assassinate", seat: assassin, step, target: pick(seats.filter((seat) => !known.includes(seat))) };
+            bad.push([{ ...action, seat: pick(seats.filter((seat) => seat !== assassin)) }, 403]);
+            for (const target of [...known, junkSeat()]) bad.push([{ ...action, target }, 400]);
+          }
+
+          bad.push([{ ...action, step: step - 1 }, 409], [{ ...action, step: step + 1 }, 409], [{ type: "quit", step }, 400]);
+          bad.push([stage === "vote" ? { type: "quest", seat: 1, step, success: true } : { type: "vote", seat: 1, step, approve: true }, 409]);
+          mustRefuse(game, shuffled(bad).slice(0, 3));
+
+          const previous = game;
+          const next = applyAction(game, action);
+
+          if (stage === "vote" && next.stage !== "vote") {
+            const yes = Object.values(next.history.at(-1).votes).filter(Boolean).length;
+            const approved = yes * 2 > players;
+            check(next.history.at(-1).approved === approved, "vote result", next);
+            streak = approved ? 0 : streak + 1;
+            const rejectedStage = streak === 5 ? "over" : "team";
+            check(next.stage === (approved ? "quest" : rejectedStage), "stage after the vote", next);
+            if (approved) pending = shuffled(next.team);
+          }
+          if (stage === "quest" && next.stage !== "quest") {
+            const cards = { ...previous.cards, [action.seat]: action.success };
+            const fails = Object.values(cards).filter((success) => !success).length;
+            const needed = players >= 7 && previous.quest === 4 ? 2 : 1;
+            score[fails < needed ? "good" : "evil"] += 1;
+            const result = {
+              quest: previous.quest, team: previous.team, successes: previous.team.length - fails, fails, success: fails < needed,
+            };
+            check(same(next.results.at(-1), result), "quest result", next);
+            check(next.leader === (previous.leader === players ? 1 : previous.leader + 1), "next leader", next);
+          }
+
+          check(next.step === (next.stage === stage ? step : step + 1), "step", next);
+          check(next.results.filter((result) => result.success).length === score.good, "good score", next);
+          check(next.results.filter((result) => !result.success).length === score.evil, "evil score", next);
+          check(next.rejects >= 0 && next.rejects <= 4 && next.rejects === Math.min(streak, 4), "rejects", next);
+          check(next.stage === "quest" || same(next.cards, {}), "cards left over", next);
+          check(next.stage === "vote" || same(next.votes, {}), "votes left over", next);
+          check(next.stage !== "assassin" || score.good === 3, "assassination too early", next);
+          check(next.assassin === (next.stage === "assassin" ? ASSASSIN[players] : null), "assassin seat", next);
+          game = next;
+        }
+
+        // The state has to survive being stored as JSON.
+        expect(JSON.parse(JSON.stringify(game))).toStrictEqual(game);
+
+        const { reason, winner, target } = game.ended;
+        reasons.add(reason);
+        if (reason === "assassination") {
+          expect(score.good).toBe(3);
+          expect(winner).toBe(target === 1 ? "evil" : "good");
+          stabs.add(winner);
+        } else {
+          expect([winner, target]).toStrictEqual(["evil", null]);
+          if (reason === "quests") expect(score.evil).toBe(3);
+        }
+        deepFreeze(game);
+        mustRefuse(game, ["team", "vote", "quest", "assassinate"].map((type) => [{ type, seat: 1, step: game.step }, 409]));
+        finished += 1;
+      }
+    }
+
+    expect(finished).toBe(1200);
+    expect([...reasons].sort()).toStrictEqual(["assassination", "quests", "rejects"]);
+    expect([...stabs].sort()).toStrictEqual(["evil", "good"]);
+    console.log(`random games: ${finished} finished, ${refused} actions refused`);
+  }, 120_000);
+});
+
 describe("refusals before the quest", () => {
   const team = () => newGame(ROLES[5], 1);
   const vote = () => propose(newGame(ROLES[5], 1), [1, 2]);
