@@ -94,9 +94,12 @@ export class Room {
     return await this.storage.get("room");
   }
 
+  // join, ready and create must read the request body before load(): any await on
+  // something other than storage between load() and put() lets another request
+  // interleave and overwrite the room.
   async create(request) {
-    if (await this.load()) return error(409, "Room code collision");
     const { roomCode: code, hostName, hostId, hostToken } = await request.json();
+    if (await this.load()) return error(409, "Room code collision");
     const room = {
       roomCode: code,
       phase: "lobby",
@@ -109,11 +112,11 @@ export class Room {
   }
 
   async join(request) {
+    const { name, id, token } = await request.json();
     const room = await this.load();
     if (!room) return error(404, "Room not found");
     if (room.phase !== "lobby") return error(409, "Game already started");
     if (room.players.length >= MAX_PLAYERS) return error(409, "Room is full");
-    const { name, id, token } = await request.json();
     if (room.players.some((player) => player.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
       return error(409, "Name already in use");
     }
@@ -123,13 +126,15 @@ export class Room {
   }
 
   async ready(request) {
+    let body;
+    let malformed = false;
+    try { body = await request.json(); } catch { malformed = true; }
     const room = await this.load();
     if (!room) return error(404, "Room not found");
     if (room.phase !== "lobby") return error(409, "Game already started");
     const player = room.players.find((candidate) => candidate.token === tokenFor(request));
     if (!player) return error(401, "Invalid session");
-    let body;
-    try { body = await request.json(); } catch { return error(400, "Invalid JSON"); }
+    if (malformed) return error(400, "Invalid JSON");
     if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.ready !== "boolean") {
       return error(400, "ready must be a boolean");
     }
