@@ -30,5 +30,8 @@ export default defineNuxtConfig({
     '/nineRoles': { redirect: basePath('/9') },
     '/tenRoles': { redirect: basePath('/10') }
   },
+  runtimeConfig: {
+    public: { multiplayerApi: process.env.NUXT_PUBLIC_MULTIPLAYER_API || '' }
+  },
   css: ['~/assets/css/main.css']
 })

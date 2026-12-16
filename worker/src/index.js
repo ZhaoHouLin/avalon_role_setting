@@ -1,0 +1,247 @@
+import { getKnowledge, ROLE_SETS } from "../../app/utils/avalon.js";
+
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const MAX_PLAYERS = 10;
+const MIN_PLAYERS = 5;
+const ROOM_TTL_SECONDS = 60 * 60 * 6;
+
+function randomBytes(length) {
+  return crypto.getRandomValues(new Uint8Array(length));
+}
+
+function opaqueToken() {
+  return Array.from(randomBytes(32), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function roomCode() {
+  return Array.from(randomBytes(8), (byte) => CODE_ALPHABET[byte & 31]).join("");
+}
+
+function error(status, message) {
+  return Response.json({ error: message }, { status });
+}
+
+function cleanName(value) {
+  if (typeof value !== "string") return null;
+  const name = value.trim();
+  return name.length > 0 && [...name].length <= 24 ? name : null;
+}
+
+function publicRoom(room) {
+  return {
+    roomCode: room.roomCode,
+    phase: room.phase,
+    players: room.players.map(({ id, name, ready, isHost }) => ({ id, name, ready, isHost })),
+  };
+}
+
+function tokenFor(request) {
+  const header = request.headers.get("Authorization") || "";
+  return header.startsWith("Bearer ") ? header.slice(7) : "";
+}
+
+function randomBelow(max) {
+  const range = 0x1_0000_0000;
+  const limit = Math.floor(range / max) * max;
+  const value = new Uint32Array(1);
+  do crypto.getRandomValues(value); while (value[0] >= limit);
+  return value[0] % max;
+}
+
+function deal(playerCount) {
+  const template = ROLE_SETS[playerCount];
+  if (!template) throw new RangeError("Unsupported player count");
+  const roles = template.map((role) => ({ ...role, hint: "" }));
+  for (let i = roles.length - 1; i > 0; i -= 1) {
+    const j = randomBelow(i + 1);
+    [roles[i], roles[j]] = [roles[j], roles[i]];
+  }
+  roles.forEach((role, index) => { role.seat = index + 1; });
+  for (const role of roles) {
+    const seats = getKnowledge(role.id, roles).sort((a, b) => a - b);
+    if (seats.length) role.hint = `你知道的座位：${seats.join("、")}`;
+  }
+  return roles;
+}
+
+function jsonRequest(path, body, token = "") {
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return new Request(`https://room.internal${path}`, {
+    method: "POST", headers, body: JSON.stringify(body),
+  });
+}
+
+export class Room {
+  constructor(state) {
+    this.state = state;
+    this.storage = state.storage;
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    const route = url.pathname;
+    if (request.method === "POST" && route === "/internal/create") return this.create(request);
+    if (request.method === "POST" && route === "/join") return this.join(request);
+    if (request.method === "POST" && route === "/ready") return this.ready(request);
+    if (request.method === "POST" && route === "/start") return this.start(request);
+    if (request.method === "GET" && route === "/me") return this.me(request);
+    if (request.method === "GET" && route === "/state") return this.getState();
+    return error(404, "Not found");
+  }
+
+  async load() {
+    return await this.storage.get("room");
+  }
+
+  async create(request) {
+    if (await this.load()) return error(409, "Room code collision");
+    const { roomCode: code, hostName, hostId, hostToken } = await request.json();
+    const room = {
+      roomCode: code,
+      phase: "lobby",
+      createdAt: Date.now(),
+      players: [{ id: hostId, name: hostName, ready: false, isHost: true, token: hostToken }],
+    };
+    await this.storage.put("room", room);
+    await this.storage.setAlarm(Date.now() + ROOM_TTL_SECONDS * 1000);
+    return Response.json(publicRoom(room), { status: 201 });
+  }
+
+  async join(request) {
+    const room = await this.load();
+    if (!room) return error(404, "Room not found");
+    if (room.phase !== "lobby") return error(409, "Game already started");
+    if (room.players.length >= MAX_PLAYERS) return error(409, "Room is full");
+    const { name, id, token } = await request.json();
+    if (room.players.some((player) => player.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+      return error(409, "Name already in use");
+    }
+    room.players.push({ id, name, ready: false, isHost: false, token });
+    await this.storage.put("room", room);
+    return Response.json({ ...publicRoom(room), playerId: id, token }, { status: 201 });
+  }
+
+  async ready(request) {
+    const room = await this.load();
+    if (!room) return error(404, "Room not found");
+    if (room.phase !== "lobby") return error(409, "Game already started");
+    const player = room.players.find((candidate) => candidate.token === tokenFor(request));
+    if (!player) return error(401, "Invalid session");
+    let body;
+    try { body = await request.json(); } catch { return error(400, "Invalid JSON"); }
+    if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.ready !== "boolean") {
+      return error(400, "ready must be a boolean");
+    }
+    player.ready = body.ready;
+    await this.storage.put("room", room);
+    return Response.json(publicRoom(room));
+  }
+
+  async start(request) {
+    const room = await this.load();
+    if (!room) return error(404, "Room not found");
+    const player = room.players.find((candidate) => candidate.token === tokenFor(request));
+    if (!player) return error(401, "Invalid session");
+    if (!player.isHost) return error(403, "Only the host can start the game");
+    if (room.phase !== "lobby") return error(409, "Game already started");
+    if (room.players.length < MIN_PLAYERS || room.players.length > MAX_PLAYERS) {
+      return error(409, `Game requires ${MIN_PLAYERS} to ${MAX_PLAYERS} players`);
+    }
+    if (room.players.some((candidate) => !candidate.ready)) return error(409, "All players must be ready");
+    const roles = deal(room.players.length);
+    const bySeat = new Map(roles.map((role) => [role.seat, role]));
+    room.players.forEach((player, index) => { player.role = bySeat.get(index + 1); });
+    room.phase = "playing";
+    await this.storage.put("room", room);
+    return Response.json(publicRoom(room));
+  }
+
+  async me(request) {
+    const room = await this.load();
+    if (!room) return error(404, "Room not found");
+    const player = room.players.find((candidate) => candidate.token === tokenFor(request));
+    if (!player) return error(401, "Invalid session");
+    return Response.json({ ...publicRoom(room), playerId: player.id, role: player.role || null });
+  }
+
+  async getState() {
+    const room = await this.load();
+    if (!room) return error(404, "Room not found");
+    return Response.json(publicRoom(room));
+  }
+
+  async alarm() {
+    await this.storage.deleteAll();
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const allowedOrigins = env.ALLOWED_ORIGINS.split(",").map((origin) => origin.trim());
+    const origin = request.headers.get("Origin");
+    if (!origin || !allowedOrigins.includes(origin)) return error(403, "Origin not allowed");
+    const cors = {
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Vary": "Origin",
+    };
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    if (!url.pathname.startsWith("/api/rooms")) return error(404, "Not found");
+
+    let response;
+    if (url.pathname === "/api/rooms" && request.method === "POST") {
+      let body;
+      try { body = await request.json(); } catch { return error(400, "Invalid JSON"); }
+      if (!body || typeof body !== "object" || Array.isArray(body)) return error(400, "Invalid request body");
+      const hostName = cleanName(body.hostName);
+      if (!hostName) return error(400, "Host name must be 1 to 24 characters");
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const code = roomCode();
+        const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
+        const hostId = crypto.randomUUID();
+        const hostToken = opaqueToken();
+        response = await stub.fetch(jsonRequest("/internal/create", { roomCode: code, hostName, hostId, hostToken }));
+        if (response.status === 409) continue;
+        if (!response.ok) return new Response(response.body, { status: response.status, headers: cors });
+        const publicData = await response.json();
+        response = Response.json({ ...publicData, playerId: hostId, token: hostToken }, { status: 201 });
+        break;
+      }
+      if (!response || response.status === 409) response = error(503, "Unable to allocate a room");
+    } else {
+      const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Z2-9]{8})(?:\/(join|ready|start|me))?$/);
+      if (!match) return error(404, "Not found");
+      const [, code, action] = match;
+      const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
+      if (action === "join" && request.method === "POST") {
+        let body;
+        try { body = await request.json(); } catch { return error(400, "Invalid JSON"); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) return error(400, "Invalid request body");
+        const name = cleanName(body.name);
+        if (!name) return error(400, "Name must be 1 to 24 characters");
+        response = await stub.fetch(jsonRequest("/join", { name, id: crypto.randomUUID(), token: opaqueToken() }));
+      } else if (action === "ready" && request.method === "POST") {
+        let body;
+        try { body = await request.json(); } catch { return error(400, "Invalid JSON"); }
+        response = await stub.fetch(jsonRequest("/ready", body, tokenFor(request)));
+      } else if (action === "start" && request.method === "POST") {
+        response = await stub.fetch(new Request("https://room.internal/start", {
+          method: "POST", headers: { Authorization: request.headers.get("Authorization") || "" }, body: "{}",
+        }));
+      } else if (action === "me" && request.method === "GET") {
+        response = await stub.fetch(new Request("https://room.internal/me", {
+          headers: { Authorization: request.headers.get("Authorization") || "" },
+        }));
+      } else if (!action && request.method === "GET") {
+        response = await stub.fetch("https://room.internal/state");
+      } else return error(405, "Method not allowed");
+    }
+    const headers = new Headers(response.headers);
+    for (const [key, value] of Object.entries(cors)) headers.set(key, value);
+    headers.set("Cache-Control", "no-store");
+    return new Response(response.body, { status: response.status, headers });
+  },
+};

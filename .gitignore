@@ -4,6 +4,9 @@
 /.output
 /dist
 
+# Cloudflare Worker dependencies (separate npm project)
+/worker/node_modules/
+
 # local env files
 .env.local
 .env.*.local
