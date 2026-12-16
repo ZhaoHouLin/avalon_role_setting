@@ -1,6 +1,11 @@
 // Pure game rules: no network, storage, clock or randomness. The state is a plain
 // JSON object and seats are numbered from 1.
 
+import { getKnowledge, ROLE_SETS } from "../../app/utils/avalon.js";
+
+// The 10 player set holds every evil role.
+const EVIL_ROLES = new Set(ROLE_SETS[10].filter((role) => role.allegiance === "evil").map((role) => role.id));
+
 // Team size of quests 1 to 5, by player count.
 const TEAM_SIZES = {
   5: [2, 3, 2, 3, 3],
@@ -11,7 +16,8 @@ const TEAM_SIZES = {
   10: [3, 4, 4, 5, 5],
 };
 const MAX_REJECTS = 5;
-const STAGE_FOR_ACTION = { team: "team", vote: "vote" };
+const QUESTS_TO_WIN = 3;
+const STAGE_FOR_ACTION = { team: "team", vote: "vote", quest: "quest", assassinate: "assassin" };
 
 export class RuleError extends Error {
   constructor(status, message) {
@@ -91,6 +97,29 @@ const HANDLERS = {
       if (Object.keys(next.votes).length === next.roles.length) settleVote(next);
     };
   },
+
+  quest(game, { seat, success }) {
+    if (!game.team.includes(seat)) throw new RuleError(403, "Not on this quest");
+    if (typeof success !== "boolean") throw new RuleError(400, "success must be a boolean");
+    if (!success && !EVIL_ROLES.has(game.roles[seat - 1])) throw new RuleError(400, "Good players cannot fail a quest");
+    if (Object.hasOwn(game.cards, seat)) throw new RuleError(409, "Already played");
+    return (next) => {
+      next.cards[seat] = success;
+      if (Object.keys(next.cards).length === next.team.length) settleQuest(next);
+    };
+  },
+
+  assassinate(game, { seat, target }) {
+    if (seat !== game.assassin) throw new RuleError(403, "Only the assassin can do this");
+    const roles = game.roles.map((id, index) => ({ id, seat: index + 1, allegiance: EVIL_ROLES.has(id) ? "evil" : "good" }));
+    if (!isSeat(game, target) || target === seat || getKnowledge("assassin", roles).includes(target)) {
+      throw new RuleError(400, "Not a possible target");
+    }
+    return (next) => {
+      const hit = next.roles[target - 1] === "merlin";
+      end(next, hit ? "evil" : "good", "assassination", target);
+    };
+  },
 };
 
 function settleVote(game) {
@@ -111,6 +140,28 @@ function settleVote(game) {
   game.rejects += 1;
   game.leader = nextSeat(game);
   advance(game, "team");
+}
+
+function settleQuest(game) {
+  const fails = Object.values(game.cards).filter((success) => !success).length;
+  const failsNeeded = game.roles.length >= 7 && game.quest === 4 ? 2 : 1;
+  game.results.push({
+    quest: game.quest, team: game.team, successes: game.team.length - fails, fails, success: fails < failsNeeded,
+  });
+  game.cards = {};
+  game.team = null;
+  game.leader = nextSeat(game);
+
+  const won = game.results.filter((result) => result.success).length;
+  if (game.results.length - won === QUESTS_TO_WIN) {
+    end(game, "evil", "quests");
+  } else if (won === QUESTS_TO_WIN) {
+    game.assassin = game.roles.indexOf("assassin") + 1;
+    advance(game, "assassin");
+  } else {
+    game.quest += 1;
+    advance(game, "team");
+  }
 }
 
 export function applyAction(game, action) {

@@ -165,6 +165,174 @@ describe("vote", () => {
   });
 });
 
+// Seats of the evil players, the assassin and Merlin in the role lists above.
+const EVIL = {
+  5: [4, 5],
+  6: [5, 6],
+  7: [5, 6, 7],
+  8: [6, 7, 8],
+  9: [7, 8, 9],
+  10: [7, 8, 9, 10],
+};
+const ASSASSIN = { 5: 5, 6: 6, 7: 6, 8: 8, 9: 9, 10: 9 };
+
+// A team of the right size made of evil players first, so that any of them can fail.
+function teamFor(game) {
+  const players = game.roles.length;
+  const good = seatsUpTo(players).filter((seat) => !EVIL[players].includes(seat));
+  return [...EVIL[players], ...good].slice(0, TEAM_SIZES[players][game.quest - 1]);
+}
+
+const toQuest = (game) => voteAll(propose(game, teamFor(game)), game.roles.length);
+
+// Plays one quest in which `fails` evil team members fail it.
+function playQuest(game, fails) {
+  const questing = toQuest(game);
+  let left = fails;
+  const state = teamFor(game).reduce((current, seat) => {
+    const fail = left > 0 && EVIL[game.roles.length].includes(seat);
+    if (fail) left -= 1;
+    return act(current, "quest", seat, { success: !fail });
+  }, questing);
+  expect(left).toBe(0);
+  return state;
+}
+
+// Plays quests from the start; each letter is a success (s) or a failure (f).
+function playQuests(players, outcomes) {
+  return [...outcomes].reduce((game, outcome) => {
+    const needed = players >= 7 && game.quest === 4 ? 2 : 1;
+    return playQuest(game, outcome === "f" ? needed : 0);
+  }, newGame(ROLES[players], 1));
+}
+
+describe("quest", () => {
+  // [players, quest, succeeds with one fail, succeeds with two fails]
+  const cells = [5, 6, 7, 8, 9, 10].flatMap((players) => [1, 2, 3, 4, 5].map(
+    (quest) => [players, quest, players >= 7 && quest === 4, false],
+  ));
+
+  it.each(cells)("%i players, quest %i: success with one fail %s, with two %s", (players, quest, withOne, withTwo) => {
+    for (const [fails, success] of [[1, withOne], [2, withTwo]]) {
+      const game = playQuest({ ...newGame(ROLES[players], 1), quest }, fails);
+      expect(game.results).toStrictEqual([
+        { quest, team: expect.any(Array), successes: TEAM_SIZES[players][quest - 1] - fails, fails, success },
+      ]);
+    }
+  });
+
+  it("waits for the whole team before settling", () => {
+    const game = act(toQuest(newGame(ROLES[5], 1)), "quest", 4, { success: false });
+    expect(game).toMatchObject({ stage: "quest", step: 3, cards: { 4: false }, results: [] });
+  });
+
+  it("keeps only the counts and passes the leadership on", () => {
+    const game = playQuest(newGame(ROLES[5], 1), 1);
+    expect(game).toMatchObject({ stage: "team", step: 4, quest: 2, leader: 2, rejects: 0, team: null, votes: {} });
+    expect(game.cards).toStrictEqual({});
+    expect(game.results).toStrictEqual([{ quest: 1, team: [4, 5], successes: 1, fails: 1, success: false }]);
+  });
+
+  it("passes the leadership from the last seat back to seat 1", () => {
+    expect(playQuest(newGame(ROLES[5], 5), 0).leader).toBe(1);
+  });
+
+  it("gives evil the game on the third failed quest", () => {
+    const game = playQuests(5, "fsff");
+    expect(game).toMatchObject({
+      stage: "over",
+      quest: 4,
+      leader: 5,
+      team: null,
+      assassin: null,
+      ended: { winner: "evil", reason: "quests", target: null },
+    });
+    expect(game.cards).toStrictEqual({});
+  });
+
+  it("moves to the assassination on the third successful quest", () => {
+    const game = playQuests(5, "sffss");
+    expect(game).toMatchObject({ stage: "assassin", quest: 5, leader: 1, team: null, assassin: 5, ended: null });
+  });
+});
+
+describe("assassination", () => {
+  const stabbing = (players) => playQuests(players, "sss");
+  const stab = (game, target) => act(game, "assassinate", ASSASSIN[game.roles.length], { target });
+
+  it("gives evil the game when Merlin is hit", () => {
+    const game = stabbing(5);
+    expect(stab(game, 1)).toMatchObject({
+      stage: "over",
+      step: game.step + 1,
+      assassin: null,
+      ended: { winner: "evil", reason: "assassination", target: 1 },
+    });
+  });
+
+  it("gives good the game when Merlin is missed", () => {
+    expect(stab(stabbing(5), 2).ended).toStrictEqual({ winner: "good", reason: "assassination", target: 2 });
+  });
+
+  it("accepts Oberon as an ordinary miss", () => {
+    expect(stab(stabbing(7), 7).ended).toStrictEqual({ winner: "good", reason: "assassination", target: 7 });
+    expect(stab(stabbing(10), 10).ended).toStrictEqual({ winner: "good", reason: "assassination", target: 10 });
+  });
+
+  it("refuses the assassin, known teammates and seats that do not exist", () => {
+    // In a 10 player game seat 7 is Mordred, seat 8 Morgana and seat 9 the assassin.
+    const game = stabbing(10);
+    for (const target of [9, 7, 8, 0, 11, 1.5, "1", null, undefined, [1]]) {
+      expectRule(game, { type: "assassinate", seat: 9, step: game.step, target }, 400);
+    }
+  });
+
+  it("refuses everyone but the assassin, and a wrong step or stage", () => {
+    const game = stabbing(5);
+    for (const seat of [1, 4, 0, "5", undefined]) expectRule(game, { type: "assassinate", seat, step: game.step, target: 1 }, 403);
+    expectRule(game, { type: "assassinate", seat: 5, step: game.step - 1, target: 1 }, 409);
+    expectRule(game, { type: "team", seat: game.leader, step: game.step, seats: [1, 2] }, 409);
+    expectRule(newGame(ROLES[5], 1), { type: "assassinate", seat: 5, step: 1, target: 1 }, 409);
+  });
+
+  it("refuses every action once the game is over", () => {
+    const game = stab(stabbing(5), 1);
+    const actions = [
+      { type: "team", seat: game.leader, seats: [1, 2] },
+      { type: "vote", seat: 1, approve: true },
+      { type: "quest", seat: 1, success: true },
+      { type: "assassinate", seat: 5, target: 1 },
+    ];
+    for (const action of actions) expectRule(game, { ...action, step: game.step }, 409);
+  });
+});
+
+describe("quest refusals", () => {
+  // Seats 4 (Morgana) and 5 (assassin) are evil; the team is [1, 4].
+  const questing = () => voteAll(propose(newGame(ROLES[5], 1), [1, 4]), 5);
+  const card = (seat, success, step = 3) => ({ type: "quest", seat, step, success });
+
+  it("answers 409 to the wrong step or stage", () => {
+    expectRule(questing(), card(1, true, 2), 409);
+    expectRule(newGame(ROLES[5], 1), card(1, true, 1), 409);
+    expectRule(questing(), { type: "vote", seat: 1, step: 3, approve: true }, 409);
+  });
+
+  it("answers 403 to a player who is not on the team", () => {
+    for (const seat of [2, 5, 0, "1", undefined]) expectRule(questing(), card(seat, true), 403);
+  });
+
+  it("answers 400 to a card that is not a boolean or a fail from a good player", () => {
+    for (const success of [undefined, null, 0, 1, "false"]) expectRule(questing(), card(4, success), 400);
+    expectRule(questing(), card(1, false), 400);
+  });
+
+  it("answers 409 to a second card", () => {
+    const game = act(questing(), "quest", 4, { success: true });
+    for (const success of [true, false]) expectRule(game, card(4, success), 409);
+  });
+});
+
 describe("refusals before the quest", () => {
   const team = () => newGame(ROLES[5], 1);
   const vote = () => propose(newGame(ROLES[5], 1), [1, 2]);
