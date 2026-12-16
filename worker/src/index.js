@@ -181,6 +181,12 @@ export class Room {
   }
 }
 
+async function overLimit(limiter, request) {
+  const key = request.headers.get("CF-Connecting-IP") || "unknown";
+  const { success } = await limiter.limit({ key });
+  return !success;
+}
+
 // Handles a request whose origin is already trusted. CORS and cache headers are
 // added by the caller, so nothing in here has to set them.
 async function route(request, env) {
@@ -189,6 +195,7 @@ async function route(request, env) {
   if (!url.pathname.startsWith("/api/rooms")) return error(404, "Not found");
 
   if (url.pathname === "/api/rooms" && request.method === "POST") {
+    if (await overLimit(env.CREATE_LIMITER, request)) return error(429, "Too many requests");
     let body;
     try { body = await request.json(); } catch { return error(400, "Invalid JSON"); }
     if (!body || typeof body !== "object" || Array.isArray(body)) return error(400, "Invalid request body");
@@ -214,6 +221,7 @@ async function route(request, env) {
   const code = rawCode.toUpperCase();
   const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
   if (action === "join" && request.method === "POST") {
+    if (await overLimit(env.JOIN_LIMITER, request)) return error(429, "Too many requests");
     let body;
     try { body = await request.json(); } catch { return error(400, "Invalid JSON"); }
     if (!body || typeof body !== "object" || Array.isArray(body)) return error(400, "Invalid request body");

@@ -24,6 +24,10 @@ All API responses are `Cache-Control: no-store`. Requests must include the confi
 - `POST /api/rooms/:code/start` with `Authorization: Bearer <token>` starts a 5–10 player game only when every player is ready; only the host can start.
 - `GET /api/rooms/:code/me` with the session token returns only that player's assigned role and knowledge hint.
 
-Role assignments and session tokens are stored only in the room Durable Object. Public state never includes role data. Room state expires after six hours. Live WebSocket synchronization, ready-state UX, reconnect support, per-IP rate limiting, and frontend integration are not implemented in this first slice yet.
+Role assignments and session tokens are stored only in the room Durable Object. Public state never includes role data. Room state expires after six hours. Live WebSocket synchronization, ready-state UX, reconnect support, and frontend integration are not implemented in this first slice yet.
+
+Room codes in URLs are case-insensitive; responses always use uppercase.
+
+Creating and joining rooms are rate limited per `CF-Connecting-IP` with Cloudflare Rate Limiting bindings: 10 creations and 60 joins per 60 seconds. Exceeding a limit returns `429` with `{"error":"Too many requests"}`. The counters are kept per Cloudflare location and are approximate, so treat them as abuse protection rather than an exact quota.
 
 Configure `ALLOWED_ORIGINS` in `wrangler.jsonc` for local development; keep production origins exact and avoid wildcard origins.

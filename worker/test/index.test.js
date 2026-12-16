@@ -1,13 +1,17 @@
 import { exports } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { newIp } from "./helpers.js";
 
 const origin = "https://zhaohoulin.github.io";
+let ip;
 const call = (path, options = {}) => exports.default.fetch(`https://avalon.test${path}`, {
   ...options,
-  headers: { Origin: origin, "Content-Type": "application/json", ...options.headers },
+  headers: { Origin: origin, "Content-Type": "application/json", "CF-Connecting-IP": ip, ...options.headers },
 });
 
 describe("Avalon multiplayer Worker", () => {
+  beforeEach(() => { ip = newIp(); });
+
   it("rejects a browser request from an untrusted origin", async () => {
     const response = await exports.default.fetch("https://avalon.test/api/rooms", {
       method: "POST",
