@@ -181,71 +181,82 @@ export class Room {
   }
 }
 
+// Handles a request whose origin is already trusted. CORS and cache headers are
+// added by the caller, so nothing in here has to set them.
+async function route(request, env) {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204 });
+  const url = new URL(request.url);
+  if (!url.pathname.startsWith("/api/rooms")) return error(404, "Not found");
+
+  if (url.pathname === "/api/rooms" && request.method === "POST") {
+    let body;
+    try { body = await request.json(); } catch { return error(400, "Invalid JSON"); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return error(400, "Invalid request body");
+    const hostName = cleanName(body.hostName);
+    if (!hostName) return error(400, "Host name must be 1 to 24 characters");
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const code = roomCode();
+      const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
+      const hostId = crypto.randomUUID();
+      const hostToken = opaqueToken();
+      const response = await stub.fetch(jsonRequest("/internal/create", { roomCode: code, hostName, hostId, hostToken }));
+      if (response.status === 409) continue;
+      if (!response.ok) return response;
+      const publicData = await response.json();
+      return Response.json({ ...publicData, playerId: hostId, token: hostToken }, { status: 201 });
+    }
+    return error(503, "Unable to allocate a room");
+  }
+
+  const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Z2-9]{8})(?:\/(join|ready|start|me))?$/);
+  if (!match) return error(404, "Not found");
+  const [, code, action] = match;
+  const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
+  if (action === "join" && request.method === "POST") {
+    let body;
+    try { body = await request.json(); } catch { return error(400, "Invalid JSON"); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return error(400, "Invalid request body");
+    const name = cleanName(body.name);
+    if (!name) return error(400, "Name must be 1 to 24 characters");
+    return stub.fetch(jsonRequest("/join", { name, id: crypto.randomUUID(), token: opaqueToken() }));
+  }
+  if (action === "ready" && request.method === "POST") {
+    let body;
+    try { body = await request.json(); } catch { return error(400, "Invalid JSON"); }
+    return stub.fetch(jsonRequest("/ready", body, tokenFor(request)));
+  }
+  if (action === "start" && request.method === "POST") {
+    return stub.fetch(new Request("https://room.internal/start", {
+      method: "POST", headers: { Authorization: request.headers.get("Authorization") || "" }, body: "{}",
+    }));
+  }
+  if (action === "me" && request.method === "GET") {
+    return stub.fetch(new Request("https://room.internal/me", {
+      headers: { Authorization: request.headers.get("Authorization") || "" },
+    }));
+  }
+  if (!action && request.method === "GET") return stub.fetch("https://room.internal/state");
+  return error(405, "Method not allowed");
+}
+
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
     const allowedOrigins = env.ALLOWED_ORIGINS.split(",").map((origin) => origin.trim());
     const origin = request.headers.get("Origin");
     if (!origin || !allowedOrigins.includes(origin)) return error(403, "Origin not allowed");
-    const cors = {
-      "Access-Control-Allow-Origin": origin,
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization",
-      "Vary": "Origin",
-    };
-    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-    if (!url.pathname.startsWith("/api/rooms")) return error(404, "Not found");
 
     let response;
-    if (url.pathname === "/api/rooms" && request.method === "POST") {
-      let body;
-      try { body = await request.json(); } catch { return error(400, "Invalid JSON"); }
-      if (!body || typeof body !== "object" || Array.isArray(body)) return error(400, "Invalid request body");
-      const hostName = cleanName(body.hostName);
-      if (!hostName) return error(400, "Host name must be 1 to 24 characters");
-      for (let attempt = 0; attempt < 3; attempt += 1) {
-        const code = roomCode();
-        const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
-        const hostId = crypto.randomUUID();
-        const hostToken = opaqueToken();
-        response = await stub.fetch(jsonRequest("/internal/create", { roomCode: code, hostName, hostId, hostToken }));
-        if (response.status === 409) continue;
-        if (!response.ok) return new Response(response.body, { status: response.status, headers: cors });
-        const publicData = await response.json();
-        response = Response.json({ ...publicData, playerId: hostId, token: hostToken }, { status: 201 });
-        break;
-      }
-      if (!response || response.status === 409) response = error(503, "Unable to allocate a room");
-    } else {
-      const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Z2-9]{8})(?:\/(join|ready|start|me))?$/);
-      if (!match) return error(404, "Not found");
-      const [, code, action] = match;
-      const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
-      if (action === "join" && request.method === "POST") {
-        let body;
-        try { body = await request.json(); } catch { return error(400, "Invalid JSON"); }
-        if (!body || typeof body !== "object" || Array.isArray(body)) return error(400, "Invalid request body");
-        const name = cleanName(body.name);
-        if (!name) return error(400, "Name must be 1 to 24 characters");
-        response = await stub.fetch(jsonRequest("/join", { name, id: crypto.randomUUID(), token: opaqueToken() }));
-      } else if (action === "ready" && request.method === "POST") {
-        let body;
-        try { body = await request.json(); } catch { return error(400, "Invalid JSON"); }
-        response = await stub.fetch(jsonRequest("/ready", body, tokenFor(request)));
-      } else if (action === "start" && request.method === "POST") {
-        response = await stub.fetch(new Request("https://room.internal/start", {
-          method: "POST", headers: { Authorization: request.headers.get("Authorization") || "" }, body: "{}",
-        }));
-      } else if (action === "me" && request.method === "GET") {
-        response = await stub.fetch(new Request("https://room.internal/me", {
-          headers: { Authorization: request.headers.get("Authorization") || "" },
-        }));
-      } else if (!action && request.method === "GET") {
-        response = await stub.fetch("https://room.internal/state");
-      } else return error(405, "Method not allowed");
+    try {
+      response = await route(request, env);
+    } catch (cause) {
+      console.error(cause);
+      response = error(500, "Internal error");
     }
     const headers = new Headers(response.headers);
-    for (const [key, value] of Object.entries(cors)) headers.set(key, value);
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    headers.set("Vary", "Origin");
     headers.set("Cache-Control", "no-store");
     return new Response(response.body, { status: response.status, headers });
   },
