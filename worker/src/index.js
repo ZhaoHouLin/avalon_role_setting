@@ -208,9 +208,10 @@ async function route(request, env) {
     return error(503, "Unable to allocate a room");
   }
 
-  const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Z2-9]{8})(?:\/(join|ready|start|me))?$/);
+  const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Za-hj-np-z2-9]{8})(?:\/(join|ready|start|me))?$/);
   if (!match) return error(404, "Not found");
-  const [, code, action] = match;
+  const [, rawCode, action] = match;
+  const code = rawCode.toUpperCase();
   const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
   if (action === "join" && request.method === "POST") {
     let body;
