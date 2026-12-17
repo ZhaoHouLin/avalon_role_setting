@@ -1,4 +1,5 @@
 import { getKnowledge, ROLE_SETS } from "../../app/utils/avalon.js";
+import { applyAction, failsNeeded, newGame, RuleError, teamSize } from "./game.js";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAX_PLAYERS = 10;
@@ -58,6 +59,64 @@ function publicRoom(room) {
   };
 }
 
+// The fields each action takes from the request body besides step.
+const ACTION_FIELDS = {
+  team: ["seats", Array.isArray, "a list"],
+  vote: ["approve", (value) => typeof value === "boolean", "a boolean"],
+  quest: ["success", (value) => typeof value === "boolean", "a boolean"],
+  assassinate: ["seat", Number.isInteger, "an integer"],
+};
+
+function bodyProblem(type, body) {
+  if (body === undefined) return "Invalid JSON";
+  if (!body || typeof body !== "object" || Array.isArray(body)) return "Invalid request body";
+  if (!Number.isInteger(body.step)) return "step must be an integer";
+  const [field, accepts, kind] = ACTION_FIELDS[type];
+  return accepts(body[field]) ? null : `${field} must be ${kind}`;
+}
+
+// The acting seat comes from the session, never from the body. An assassination
+// names its victim "seat" in the request and "target" in the rules.
+function gameAction(type, seat, body) {
+  const action = { type, seat, step: body.step };
+  if (type === "team") action.seats = body.seats;
+  if (type === "vote") action.approve = body.approve;
+  if (type === "quest") action.success = body.success;
+  if (type === "assassinate") action.target = body.seat;
+  return action;
+}
+
+const seatList = (bySeat) => Object.keys(bySeat).map(Number).sort((a, b) => a - b);
+
+// Every field a player may see is listed here; nothing else of the state leaves the room.
+function gameView(game, seat) {
+  if (!game) return null;
+  return {
+    step: game.step,
+    stage: game.stage,
+    quest: game.quest,
+    leader: game.leader,
+    rejects: game.rejects,
+    teamSize: teamSize(game),
+    failsNeeded: failsNeeded(game),
+    team: game.team,
+    voted: seatList(game.votes),
+    played: seatList(game.cards),
+    myVote: game.votes[seat] ?? null,
+    myCard: game.cards[seat] ?? null,
+    history: game.history,
+    results: game.results,
+    canAssassinate: game.assassin === seat,
+    ended: game.ended,
+    roles: game.ended ? game.roles : null,
+  };
+}
+
+function playerView(room, player) {
+  const seat = room.players.indexOf(player) + 1;
+  return { ...publicRoom(room), playerId: player.id, role: player.role || null, game: gameView(room.game, seat) };
+}
+
 function tokenFor(request) {
   const header = request.headers.get("Authorization") || "";
   return header.startsWith("Bearer ") ? header.slice(7) : "";
@@ -110,6 +169,8 @@ export class Room {
     if (request.method === "POST" && route === "/start") return this.start(request);
     if (request.method === "GET" && route === "/me") return this.me(request);
     if (request.method === "GET" && route === "/state") return this.getState();
+    const type = route.slice(1);
+    if (request.method === "POST" && Object.hasOwn(ACTION_FIELDS, type)) return this.act(request, type);
     return error(404, "Not found");
   }
 
@@ -117,7 +178,7 @@ export class Room {
     return await this.storage.get("room");
   }
 
-  // join, ready and create must read the request body before load(): any await on
+  // join, ready, create and the game actions must read the request body before load(): any await on
   // something other than storage between load() and put() lets another request
   // interleave and overwrite the room.
   async create(request) {
@@ -181,6 +242,8 @@ export class Room {
     const bySeat = new Map(roles.map((role) => [role.seat, role]));
     room.players.forEach((player, index) => { player.role = bySeat.get(index + 1); });
     room.phase = "playing";
+    const seatRoles = room.players.map((player) => player.role.id);
+    room.game = newGame(seatRoles, randomBelow(seatRoles.length) + 1);
     await this.storage.put("room", room);
     return Response.json(publicRoom(room));
   }
@@ -190,7 +253,27 @@ export class Room {
     if (!room) return error(404, "Room not found");
     const player = room.players.find((candidate) => candidate.token === tokenFor(request));
     if (!player) return error(401, "Invalid session");
-    return Response.json({ ...publicRoom(room), playerId: player.id, role: player.role || null });
+    return Response.json(playerView(room, player));
+  }
+
+  async act(request, type) {
+    let body;
+    try { body = await request.json(); } catch { /* left undefined, answered after the session check */ }
+    const room = await this.load();
+    if (!room) return error(404, "Room not found");
+    const player = room.players.find((candidate) => candidate.token === tokenFor(request));
+    if (!player) return error(401, "Invalid session");
+    const problem = bodyProblem(type, body);
+    if (problem) return error(400, problem);
+    if (!room.game) return error(409, "No game in progress");
+    try {
+      room.game = applyAction(room.game, gameAction(type, room.players.indexOf(player) + 1, body));
+    } catch (cause) {
+      if (cause instanceof RuleError) return error(cause.status, cause.message);
+      throw cause;
+    }
+    await this.storage.put("room", room);
+    return Response.json(playerView(room, player));
   }
 
   async getState() {
@@ -240,7 +323,7 @@ async function route(request, env) {
     return error(503, "Unable to allocate a room");
   }
 
-  const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Za-hj-np-z2-9]{8})(?:\/(join|ready|start|me))?$/);
+  const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Za-hj-np-z2-9]{8})(?:\/(join|ready|start|me|team|vote|quest|assassinate))?$/);
   if (!match) return error(404, "Not found");
   const [, rawCode, action] = match;
   const code = rawCode.toUpperCase();
@@ -271,6 +354,14 @@ async function route(request, env) {
   if (action === "me" && request.method === "GET") {
     return stub.fetch(new Request("https://room.internal/me", {
       headers: { Authorization: request.headers.get("Authorization") || "" },
+    }));
+  }
+  if (Object.hasOwn(ACTION_FIELDS, action ?? "") && request.method === "POST") {
+    // The text goes on unparsed: the room answers 404 and 401 before it judges the content.
+    const text = await readText(request);
+    if (text === null) return tooLarge();
+    return stub.fetch(new Request(`https://room.internal/${action}`, {
+      method: "POST", headers: { Authorization: request.headers.get("Authorization") || "" }, body: text,
     }));
   }
   if (!action && request.method === "GET") return stub.fetch("https://room.internal/state");

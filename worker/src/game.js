@@ -30,6 +30,9 @@ export class RuleError extends Error {
 const isSeat = (game, seat) => Number.isInteger(seat) && seat >= 1 && seat <= game.roles.length;
 const nextSeat = (game) => (game.leader % game.roles.length) + 1;
 
+export const teamSize = (game) => TEAM_SIZES[game.roles.length][game.quest - 1];
+export const failsNeeded = (game) => (game.roles.length >= 7 && game.quest === 4 ? 2 : 1);
+
 export function newGame(roleIds, leader, step = 1) {
   if (!Array.isArray(roleIds) || !Object.hasOwn(TEAM_SIZES, roleIds.length)) {
     throw new RuleError(400, "Unsupported player count");
@@ -74,7 +77,7 @@ function end(game, winner, reason, target = null) {
 const HANDLERS = {
   team(game, { seat, seats }) {
     if (seat !== game.leader) throw new RuleError(403, "Only the leader picks the team");
-    const size = TEAM_SIZES[game.roles.length][game.quest - 1];
+    const size = teamSize(game);
     // The length is checked first so a huge list is never copied, and Array.from
     // turns holes into undefined so that every() cannot skip them.
     if (!Array.isArray(seats) || seats.length !== size
@@ -143,9 +146,8 @@ function settleVote(game) {
 
 function settleQuest(game) {
   const fails = Object.values(game.cards).filter((success) => !success).length;
-  const failsNeeded = game.roles.length >= 7 && game.quest === 4 ? 2 : 1;
   game.results.push({
-    quest: game.quest, team: game.team, successes: game.team.length - fails, fails, success: fails < failsNeeded,
+    quest: game.quest, team: game.team, successes: game.team.length - fails, fails, success: fails < failsNeeded(game),
   });
   game.cards = {};
   game.team = null;
