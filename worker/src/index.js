@@ -336,6 +336,8 @@ export class Room {
   }
 
   async webSocketClose(ws) {
+    // Left unanswered, the phone's side would stay half closed.
+    try { ws.close(1000); } catch { /* nobody there to answer */ }
     await this.dropped(ws);
   }
 

@@ -154,6 +154,18 @@ describe("after hello", () => {
     }
   });
 
+  it("answers a close, so that the phone's side ends too", async () => {
+    const room = await lobby(2);
+    const connection = await enter(room, room.host);
+    const witness = await enter(room, room.sessions[1]);
+    connection.ws.close(1000);
+    expect(await Promise.race([connection.closed, sleep(1000)])).toBe(1000);
+    await witness.until(({ live }) => live.presence[0] === "away");
+    const silent = await connect(room);
+    silent.ws.close();
+    expect(await Promise.race([silent.closed, sleep(1000)])).toEqual(expect.any(Number));
+  });
+
   it("starts the skip times with the step", async () => {
     const room = await startedRoom(5);
     const before = await stored(room);
