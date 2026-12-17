@@ -15,6 +15,7 @@ const TEAM_SIZES = {
   9: [3, 4, 4, 5, 5],
   10: [3, 4, 4, 5, 5],
 };
+const HEIRS = ["assassin", "mordred", "morgana", "oberon"];
 const MAX_REJECTS = 5;
 const QUESTS_TO_WIN = 3;
 const STAGE_FOR_ACTION = { team: "team", vote: "vote", quest: "quest", assassinate: "assassin" };
@@ -115,7 +116,8 @@ const HANDLERS = {
   assassinate(game, { seat, target }) {
     if (seat !== game.assassin) throw new RuleError(403, "Only the assassin can do this");
     const roles = game.roles.map((id, index) => ({ id, seat: index + 1, allegiance: EVIL_ROLES.has(id) ? "evil" : "good" }));
-    if (!isSeat(game, target) || target === seat || getKnowledge("assassin", roles).includes(target)) {
+    // Whoever has taken over rules out only what their own role already knows.
+    if (!isSeat(game, target) || target === seat || getKnowledge(game.roles[seat - 1], roles).includes(target)) {
       throw new RuleError(400, "Not a possible target");
     }
     return (next) => {
@@ -164,6 +166,47 @@ function settleQuest(game) {
     advance(game, "team");
   }
 }
+
+// What follows moves a game on in place of players who are not going to act.
+// Each returns a changed copy; who counts as absent is for the caller to say.
+
+function changed(game, change) {
+  const next = structuredClone(game);
+  change(next);
+  return next;
+}
+
+// The lead passes without the team counting as rejected.
+export const skipLeader = (game, leader) => changed(game, (next) => {
+  next.leader = leader;
+  advance(next, "team");
+});
+
+// Settles the vote with the votes there are.
+export const closeVote = (game) => changed(game, settleVote);
+
+export const playForAbsent = (game, seats) => changed(game, (next) => {
+  for (const seat of seats) next.cards[seat] = true;
+  if (Object.keys(next.cards).length === next.team.length) settleQuest(next);
+});
+
+export const evilSeats = (game) => game.roles.flatMap((id, index) => (EVIL_ROLES.has(id) ? [index + 1] : []));
+
+// The evil seat to name Merlin instead of the current one, or null.
+export function assassinationHeir(game, available) {
+  const heir = HEIRS.map((id) => game.roles.indexOf(id) + 1).find((seat) => seat > 0
+    && seat !== game.assassin && !game.skipped?.includes(seat) && available(seat));
+  return heir ?? null;
+}
+
+// The step stays, so that nobody else can tell. A seat that was skipped, not
+// merely absent, does not get another turn.
+export const passAssassination = (game, heir, { skipped = false } = {}) => changed(game, (next) => {
+  if (skipped) next.skipped = [...(next.skipped ?? []), next.assassin];
+  next.assassin = heir;
+});
+
+export const forfeitAssassination = (game) => changed(game, (next) => end(next, "good", "assassination"));
 
 export function applyAction(game, action) {
   const type = action?.type;

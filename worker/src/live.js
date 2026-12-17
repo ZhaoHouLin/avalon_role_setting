@@ -1,12 +1,15 @@
 // Connections and presence. Nothing here is kept in memory: a room woken from
 // hibernation has only its sockets and their attachments.
 
+import { assassinationHeir, closeVote, evilSeats, forfeitAssassination, passAssassination, playForAbsent, skipLeader } from "./game.js";
+
 export const HELLO_TIMEOUT_MS = 10 * 1000;
 export const MAX_CONNECTIONS = 50;
 export const MAX_SEAT_CONNECTIONS = 3;
 // A phone that runs out of battery sends no close, so silence counts as gone.
 export const SILENT_MS = 60 * 1000;
 export const OFFLINE_MS = 2 * 60 * 1000;
+const EVIL_GONE_MS = 5 * 60 * 1000;
 const SKIP_HOST_MS = 3 * 60 * 1000;
 const SKIP_ANYONE_MS = 6 * 60 * 1000;
 
@@ -63,6 +66,56 @@ export function makeHost(room, index, now) {
   addNotice(room, "host-changed", room.players[index].name, now);
 }
 
+// The step's start moves with the step, and with it the times for skipping.
+export function moveOn(room, next, now) {
+  if (next.step !== room.game.step) room.stepAt = now;
+  room.game = next;
+}
+
+// When good wins because no evil player is left to name Merlin; null while one
+// of them is online or only away.
+function evilDeadline(room, seats) {
+  if (room.game?.stage !== "assassin") return null;
+  const evil = evilSeats(room.game).map((seat) => seats[seat - 1]);
+  if (evil.some((seat) => seat.status !== "offline")) return null;
+  return Math.max(room.stepAt, ...evil.map((seat) => seat.offlineAt)) + EVIL_GONE_MS;
+}
+
+function settleGame(room, seats, now) {
+  const { game } = room;
+  if (!game || game.stage === "over") return false;
+  const gone = (seat) => seats[seat - 1].status === "offline";
+  const apply = (next) => {
+    moveOn(room, next, now);
+    return true;
+  };
+
+  if (game.stage === "team" && gone(game.leader)) {
+    const heir = nextOnline(seats, game.leader - 1);
+    if (heir < 0) return false;
+    addNotice(room, "leader-skipped", room.players[game.leader - 1].name, now);
+    return apply(skipLeader(game, heir + 1));
+  }
+  if (game.stage === "vote") {
+    const missing = room.players.map((_, index) => index + 1).filter((seat) => !Object.hasOwn(game.votes, seat));
+    if (missing.every(gone)) return apply(closeVote(game));
+  }
+  if (game.stage === "quest") {
+    const missing = game.team.filter((seat) => !Object.hasOwn(game.cards, seat) && gone(seat));
+    if (missing.length) return apply(playForAbsent(game, missing));
+  }
+  if (game.stage === "assassin") {
+    // A change of hands leaves no notice and no new step: only the two seats may know.
+    const deadline = evilDeadline(room, seats);
+    if (deadline !== null) return now >= deadline && apply(forfeitAssassination(game));
+    if (gone(game.assassin)) {
+      const heir = assassinationHeir(game, (seat) => seats[seat - 1].status === "online");
+      if (heir) return apply(passAssassination(game, heir));
+    }
+  }
+  return false;
+}
+
 // Deals with one thing that an absent player holds up. Returns false if there is nothing left.
 function settleOne(room, seats, now) {
   const host = room.players.findIndex((player) => player.isHost);
@@ -73,7 +126,7 @@ function settleOne(room, seats, now) {
       return true;
     }
   }
-  return false;
+  return settleGame(room, seats, now);
 }
 
 // Handles everything that can be, unless there is nobody online to see it.
@@ -87,6 +140,8 @@ export function settle(ctx, room, now) {
 export function nextCheck(room, seats, now) {
   if (!anyOnline(seats)) return null;
   const turning = seats.filter((seat) => seat.status === "away").map((seat) => seat.offlineAt);
+  const deadline = evilDeadline(room, seats);
+  if (deadline > now) turning.push(deadline);
   return Math.min(now + OFFLINE_MS, room.live.expireAt, ...turning);
 }
 

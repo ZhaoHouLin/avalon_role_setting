@@ -2,7 +2,7 @@ import { getKnowledge, ROLE_SETS } from "../../app/utils/avalon.js";
 import { applyAction, failsNeeded, newGame, RuleError, teamSize } from "./game.js";
 import {
   anyOnline, closeSocket, HELLO_TIMEOUT_MS, isFresh, lastSeen, liveData, MAX_CONNECTIONS, MAX_SEAT_CONNECTIONS,
-  nextCheck, openSockets, parseHello, seatSockets, settle, SILENT_MS, survey,
+  moveOn, nextCheck, openSockets, parseHello, seatSockets, settle, SILENT_MS, survey,
 } from "./live.js";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -448,9 +448,7 @@ export class Room {
       returnToLobby(room);
     } else {
       try {
-        const next = applyAction(room.game, gameAction(type, room.players.indexOf(player) + 1, body));
-        if (next.step !== room.game.step) room.stepAt = Date.now();
-        room.game = next;
+        moveOn(room, applyAction(room.game, gameAction(type, room.players.indexOf(player) + 1, body)), Date.now());
       } catch (cause) {
         if (cause instanceof RuleError) return error(cause.status, cause.message);
         throw cause;
