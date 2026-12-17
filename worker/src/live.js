@@ -44,6 +44,24 @@ export function survey(ctx, room, now) {
   });
 }
 
+// Entries of `live` that are filed under a player and lapse at `until`. A field
+// exists only while it holds something.
+const LAPSING = ["transfers"];
+
+export function dropEntry(live, field, playerId) {
+  if (!live?.[field]) return;
+  delete live[field][playerId];
+  if (!Object.keys(live[field]).length) delete live[field];
+}
+
+export function prune(live, now) {
+  for (const field of LAPSING) {
+    for (const [playerId, { until }] of Object.entries(live[field] ?? {})) {
+      if (until <= now) dropEntry(live, field, playerId);
+    }
+  }
+}
+
 const MAX_NOTICES = 20;
 
 export function addNotice(room, type, name, now, extra = {}) {

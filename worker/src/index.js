@@ -1,9 +1,9 @@
 import { getKnowledge, ROLE_SETS } from "../../app/utils/avalon.js";
 import { applyAction, failsNeeded, newGame, RuleError, teamSize } from "./game.js";
 import {
-  addNotice, anyOnline, closeSocket, HELLO_TIMEOUT_MS, isFresh, lastSeen, liveData, makeHost, MAX_CONNECTIONS,
-  MAX_SEAT_CONNECTIONS, moveOn, nextCheck, nextOnline, openSockets, parseHello, seatSockets, settle, SILENT_MS,
-  skipStep, skipTimes, survey,
+  addNotice, anyOnline, closeSocket, dropEntry, HELLO_TIMEOUT_MS, isFresh, lastSeen, liveData, makeHost,
+  MAX_CONNECTIONS, MAX_SEAT_CONNECTIONS, moveOn, nextCheck, nextOnline, openSockets, parseHello, prune, seatSockets,
+  settle, SILENT_MS, skipStep, skipTimes, survey,
 } from "./live.js";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -13,6 +13,7 @@ const ROOM_IDLE_MS = 6 * 60 * 60 * 1000;
 const ROOM_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const ALARM_TOLERANCE_MS = 60 * 1000;
 const MAX_BODY_BYTES = 4096;
+const TAKEOVER_MS = 2 * 60 * 1000;
 
 function randomBytes(length) {
   return crypto.getRandomValues(new Uint8Array(length));
@@ -204,6 +205,8 @@ export class Room {
     if (request.method === "GET" && route === "/state") return this.getState();
     if (request.method === "POST" && route === "/leave") return this.leave(request);
     if (request.method === "POST" && route === "/kick") return this.kick(request);
+    if (request.method === "POST" && route === "/transfer") return this.transfer(request);
+    if (request.method === "POST" && route === "/claim") return this.claim(request);
     const type = route.slice(1);
     if (request.method === "POST" && Object.hasOwn(ACTION_FIELDS, type)) return this.act(request, type);
     return error(404, "Not found");
@@ -226,6 +229,7 @@ export class Room {
     if (!live) {
       if (acted && far(room.alarmAt, expiry)) alarm = expiry;
     } else {
+      prune(live, now);
       if (acted && far(live.expireAt, expiry)) live.expireAt = expiry;
       // There is one alarm. While somebody is online it is for looking at the
       // room again, and `checking` says so; otherwise it is for deleting it.
@@ -499,6 +503,62 @@ export class Room {
     room.players.splice(room.players.indexOf(player), 1);
     delete room.live?.away[player.id];
     delete room.live?.left?.[player.id];
+    dropEntry(room.live, "transfers", player.id);
+  }
+
+  // A code for moving the caller's seat to another phone.
+  async transfer(request) {
+    const { refusal, room, player } = await this.member(request);
+    if (refusal) return refusal;
+    const now = Date.now();
+    // Everybody starts as just seen: a room played over HTTP only must not turn
+    // out to be full of offline players because one of them changes phones.
+    room.live ??= {
+      away: Object.fromEntries(room.players.map(({ id }) => [id, now])), notices: [], expireAt: room.alarmAt,
+    };
+    const code = opaqueToken();
+    const until = now + TAKEOVER_MS;
+    room.live.transfers = { ...room.live.transfers, [player.id]: { code, until } };
+    this.seen(room, player);
+    await this.save(room);
+    return Response.json({ code, expiresAt: until });
+  }
+
+  // For a phone that has no session yet.
+  async claim(request) {
+    let body;
+    try { body = await request.json(); } catch { /* left undefined, answered after the room check */ }
+    const room = await this.load();
+    if (!room) return error(404, "Room not found");
+    const problem = objectProblem(body);
+    if (problem) return error(400, problem);
+    if (Object.hasOwn(body, "code")) return this.claimByCode(room, body.code);
+    return error(400, "Invalid request body");
+  }
+
+  claimByCode(room, code) {
+    const now = Date.now();
+    const player = room.players.find(({ id }) => {
+      const offer = room.live?.transfers?.[id];
+      return offer && offer.until > now && offer.code === code;
+    });
+    // One answer for every way of failing.
+    if (!player) return error(403, "Invalid code");
+    return this.handOver(room, player, []);
+  }
+
+  // Gives the seat a new session; whatever held the old one is shut out.
+  async handOver(room, player, by) {
+    const now = Date.now();
+    player.token = opaqueToken();
+    // A socket closed here is marked, so its closing does not move the time below.
+    for (const ws of seatSockets(this.state, player.id)) closeSocket(ws, 4001, "Seat moved");
+    room.live.away[player.id] = now;
+    delete room.live.left?.[player.id];
+    dropEntry(room.live, "transfers", player.id);
+    addNotice(room, "seat-moved", player.name, now, { by });
+    await this.save(room);
+    return Response.json({ ...playerView(room, player), token: player.token });
   }
 
   // In the lobby the seat is given up. In a game it is kept, and connecting
@@ -605,7 +665,7 @@ async function route(request, env) {
     return error(503, "Unable to allocate a room");
   }
 
-  const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Za-hj-np-z2-9]{8})(?:\/(join|ready|start|me|ws|team|vote|quest|assassinate|abort|rematch|skip|leave|kick))?$/);
+  const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Za-hj-np-z2-9]{8})(?:\/(join|ready|start|me|ws|team|vote|quest|assassinate|abort|rematch|skip|leave|kick|transfer|claim))?$/);
   if (!match) return error(404, "Not found");
   const [, rawCode, action] = match;
   const code = rawCode.toUpperCase();
@@ -642,7 +702,10 @@ async function route(request, env) {
       headers: { Authorization: request.headers.get("Authorization") || "" },
     }));
   }
-  if ((Object.hasOwn(ACTION_FIELDS, action ?? "") || action === "leave" || action === "kick") && request.method === "POST") {
+  if ((Object.hasOwn(ACTION_FIELDS, action ?? "") || ["leave", "kick", "transfer", "claim"].includes(action))
+    && request.method === "POST") {
+    // A claim needs no session, so it is limited like joining.
+    if (action === "claim" && await overLimit(env.JOIN_LIMITER, request)) return error(429, "Too many requests");
     // The text goes on unparsed: the room answers 404 and 401 before it judges the content.
     const text = await readText(request);
     if (text === null) return tooLarge();
