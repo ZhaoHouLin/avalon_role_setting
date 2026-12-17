@@ -149,7 +149,7 @@ describe("vote", () => {
     expect(game).toMatchObject({
       stage: "over",
       step: 11,
-      rejects: 4,
+      rejects: 5,
       team: null,
       votes: {},
       assassin: null,
@@ -322,9 +322,9 @@ describe("quest refusals", () => {
     for (const seat of [2, 5, 0, "1", undefined]) expectRule(questing(), card(seat, true), 403);
   });
 
-  it("answers 400 to a card that is not a boolean or a fail from a good player", () => {
+  it("answers 400 to a card that is not a boolean and 403 to a fail from a good player", () => {
     for (const success of [undefined, null, 0, 1, "false"]) expectRule(questing(), card(4, success), 400);
-    expectRule(questing(), card(1, false), 400);
+    expectRule(questing(), card(1, false), 403);
   });
 
   it("answers 409 to a second card", () => {
@@ -418,7 +418,7 @@ describe("random games", () => {
             bad.push([{ ...action, seat: pick(seats.filter((other) => !game.team.includes(other))) }, 403]);
             bad.push([{ ...action, success: pick([0, 1, "false", null, undefined]) }, 400]);
             const goodMember = game.team.find((member) => good.includes(member));
-            if (goodMember) bad.push([{ ...action, seat: goodMember, success: false }, 400]);
+            if (goodMember) bad.push([{ ...action, seat: goodMember, success: false }, 403]);
             const played = Object.keys(game.cards).map(Number);
             if (played.length) bad.push([{ ...action, seat: pick(played), success: true }, 409]);
           } else {
@@ -460,7 +460,7 @@ describe("random games", () => {
           check(next.step === (next.stage === stage ? step : step + 1), "step", next);
           check(next.results.filter((result) => result.success).length === score.good, "good score", next);
           check(next.results.filter((result) => !result.success).length === score.evil, "evil score", next);
-          check(next.rejects >= 0 && next.rejects <= 4 && next.rejects === Math.min(streak, 4), "rejects", next);
+          check(next.rejects >= 0 && next.rejects === streak && (next.rejects <= 4 || next.stage === "over"), "rejects", next);
           check(next.stage === "quest" || same(next.cards, {}), "cards left over", next);
           check(next.stage === "vote" || same(next.votes, {}), "votes left over", next);
           check(next.stage !== "assassin" || score.good === 3, "assassination too early", next);

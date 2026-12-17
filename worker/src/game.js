@@ -101,7 +101,7 @@ const HANDLERS = {
   quest(game, { seat, success }) {
     if (!game.team.includes(seat)) throw new RuleError(403, "Not on this quest");
     if (typeof success !== "boolean") throw new RuleError(400, "success must be a boolean");
-    if (!success && !EVIL_ROLES.has(game.roles[seat - 1])) throw new RuleError(400, "Good players cannot fail a quest");
+    if (!success && !EVIL_ROLES.has(game.roles[seat - 1])) throw new RuleError(403, "Good players cannot fail a quest");
     if (Object.hasOwn(game.cards, seat)) throw new RuleError(409, "Already played");
     return (next) => {
       next.cards[seat] = success;
@@ -132,12 +132,11 @@ function settleVote(game) {
     return;
   }
   game.team = null;
-  // rejects stays in 0 to 4: the fifth rejection ends the game instead of counting.
-  if (game.rejects + 1 === MAX_REJECTS) {
+  game.rejects += 1;
+  if (game.rejects === MAX_REJECTS) {
     end(game, "evil", "rejects");
     return;
   }
-  game.rejects += 1;
   game.leader = nextSeat(game);
   advance(game, "team");
 }
