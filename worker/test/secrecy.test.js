@@ -209,6 +209,7 @@ describe.each([5, 10])("what each of %i connected players is sent", (count) => {
       presence: Array(count).fill("online"),
       skip: game.shared.stage === "over" ? null : { host: stepAt + 180_000, anyone: stepAt + 360_000 },
       notices: [],
+      claims: [],
     });
     const check = (message, seat) => expect(message)
       .toEqual({ type: "state", now: expect.any(Number), state: game.expected(seat), live: live() });

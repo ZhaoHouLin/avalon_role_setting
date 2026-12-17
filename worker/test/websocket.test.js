@@ -39,7 +39,7 @@ describe("hello", () => {
       type: "state",
       now: first.now,
       state: await readMe(room, room.sessions[1]),
-      live: { presence: ["away", "online"], skip: null, notices: [] },
+      live: { presence: ["away", "online"], skip: null, notices: [], claims: [] },
     });
   });
 

@@ -46,7 +46,7 @@ export function survey(ctx, room, now) {
 
 // Entries of `live` that are filed under a player and lapse at `until`. A field
 // exists only while it holds something.
-const LAPSING = ["transfers"];
+const LAPSING = ["transfers", "claims"];
 
 export function dropEntry(live, field, playerId) {
   if (!live?.[field]) return;
@@ -187,8 +187,22 @@ export const skipTimes = (room) => (room.game && room.game.stage !== "over"
   ? { host: room.stepAt + SKIP_HOST_MS, anyone: room.stepAt + SKIP_ANYONE_MS }
   : null);
 
+// What everybody may see of the claims, by seat. The key stays out.
+function claimList(room) {
+  const nameOf = (id) => room.players.find((player) => player.id === id).name;
+  return room.players.flatMap(({ id, name }) => {
+    const claim = room.live.claims?.[id];
+    return claim
+      ? [{ id: claim.id, name, check: claim.check, approvals: claim.approvals.map(nameOf), until: claim.until }]
+      : [];
+  });
+}
+
 export function liveData(room, seats) {
-  return { presence: seats.map((seat) => seat.status), skip: skipTimes(room), notices: room.live.notices };
+  return {
+    presence: seats.map((seat) => seat.status), skip: skipTimes(room), notices: room.live.notices,
+    claims: claimList(room),
+  };
 }
 
 export function parseHello(message) {

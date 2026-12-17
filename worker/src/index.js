@@ -14,6 +14,7 @@ const ROOM_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const ALARM_TOLERANCE_MS = 60 * 1000;
 const MAX_BODY_BYTES = 4096;
 const TAKEOVER_MS = 2 * 60 * 1000;
+const APPROVALS_NEEDED = 2;
 
 function randomBytes(length) {
   return crypto.getRandomValues(new Uint8Array(length));
@@ -207,6 +208,7 @@ export class Room {
     if (request.method === "POST" && route === "/kick") return this.kick(request);
     if (request.method === "POST" && route === "/transfer") return this.transfer(request);
     if (request.method === "POST" && route === "/claim") return this.claim(request);
+    if (request.method === "POST" && route === "/claim/approve") return this.approve(request);
     const type = route.slice(1);
     if (request.method === "POST" && Object.hasOwn(ACTION_FIELDS, type)) return this.act(request, type);
     return error(404, "Not found");
@@ -249,8 +251,10 @@ export class Room {
     this.broadcast(room);
   }
 
-  // An action over HTTP shows that a player without a connection is still there.
+  // An action over HTTP shows that a player without a connection is still there,
+  // and so that nobody else should get the seat.
   seen(room, player) {
+    dropEntry(room.live, "claims", player.id);
     const now = Date.now();
     if (!room.live || seatSockets(this.state, player.id).some((ws) => isFresh(this.state, ws, now))) return;
     room.live.away[player.id] = now;
@@ -321,6 +325,7 @@ export class Room {
     }
     delete room.live.away[player.id];
     delete room.live.left?.[player.id];
+    dropEntry(room.live, "claims", player.id);
     const others = seatSockets(this.state, player.id)
       .sort((a, b) => a.deserializeAttachment().helloAt - b.deserializeAttachment().helloAt);
     ws.serializeAttachment({ playerId: player.id, helloAt: now });
@@ -504,6 +509,10 @@ export class Room {
     delete room.live?.away[player.id];
     delete room.live?.left?.[player.id];
     dropEntry(room.live, "transfers", player.id);
+    dropEntry(room.live, "claims", player.id);
+    for (const claim of Object.values(room.live?.claims ?? {})) {
+      claim.approvals = claim.approvals.filter((id) => id !== player.id);
+    }
   }
 
   // A code for moving the caller's seat to another phone.
@@ -533,7 +542,87 @@ export class Room {
     const problem = objectProblem(body);
     if (problem) return error(400, problem);
     if (Object.hasOwn(body, "code")) return this.claimByCode(room, body.code);
+    if (Object.hasOwn(body, "playerId")) return this.claimSeat(request, room, body.playerId);
+    if (Object.hasOwn(body, "claim") || Object.hasOwn(body, "key")) return this.collect(room, body.claim, body.key);
     return error(400, "Invalid request body");
+  }
+
+  // Asking for an empty seat takes no session, so it does not keep the room.
+  async claimSeat(request, room, playerId) {
+    if (typeof playerId !== "string") return error(400, "playerId must be a string");
+    const token = tokenFor(request);
+    if (room.players.some((candidate) => candidate.token === token)) return error(409, "You already have a seat");
+    const player = room.players.find((candidate) => candidate.id === playerId);
+    if (!player) return error(404, "No such player");
+    const now = Date.now();
+    if (!room.live || survey(this.state, room, now)[room.players.indexOf(player)].status !== "offline") {
+      return error(409, "Player is not offline");
+    }
+    if (room.live.claims?.[player.id]?.until > now) return error(409, "Somebody is already claiming this seat");
+    const before = JSON.stringify(room);
+    const claim = {
+      id: crypto.randomUUID(),
+      key: opaqueToken(),
+      check: String(randomBelow(10_000)).padStart(4, "0"),
+      approvals: [],
+      until: now + TAKEOVER_MS,
+    };
+    room.live.claims = { ...room.live.claims, [player.id]: claim };
+    await this.save(room, { acted: false, before });
+    return Response.json({
+      claim: claim.id, key: claim.key, check: claim.check, approvals: 0, needed: APPROVALS_NEEDED,
+      expiresAt: claim.until,
+    }, { status: 202 });
+  }
+
+  // The claim that has not lapsed and passes the test, with the seat it is for.
+  findClaim(room, accepts) {
+    const now = Date.now();
+    for (const player of room.players) {
+      const claim = room.live?.claims?.[player.id];
+      if (claim && claim.until > now && accepts(claim)) return { player, claim };
+    }
+    return null;
+  }
+
+  async approve(request) {
+    const { refusal, room, player, body } = await this.member(request);
+    if (refusal) return refusal;
+    if (typeof body.claim !== "string") return error(400, "claim must be a string");
+    const found = this.findClaim(room, (claim) => claim.id === body.claim);
+    if (!found) return error(404, "No such claim");
+    if (found.player === player) return error(403, "You cannot approve your own seat");
+    if (survey(this.state, room, Date.now())[room.players.indexOf(player)].status !== "online") {
+      return error(409, "Only a connected player can approve");
+    }
+    if (!found.claim.approvals.includes(player.id)) found.claim.approvals.push(player.id);
+    this.seen(room, player);
+    await this.save(room);
+    return Response.json(playerView(room, player));
+  }
+
+  // The requester asks whether the seat is theirs yet.
+  async collect(room, id, key) {
+    const found = this.findClaim(room, (claim) => claim.id === id && claim.key === key);
+    const refusal = () => error(403, "Invalid claim");
+    if (!found) return refusal();
+    const { player, claim } = found;
+    const approvers = claim.approvals
+      .map((approver) => room.players.find((candidate) => candidate.id === approver))
+      .filter((approver) => approver && approver !== player);
+    if (approvers.length < APPROVALS_NEEDED) {
+      return Response.json(
+        { approvals: approvers.length, needed: APPROVALS_NEEDED, expiresAt: claim.until }, { status: 202 },
+      );
+    }
+    // A silent connection can come back with a ping, which cancels nothing.
+    if (survey(this.state, room, Date.now())[room.players.indexOf(player)].status === "online") {
+      const before = JSON.stringify(room);
+      dropEntry(room.live, "claims", player.id);
+      await this.save(room, { acted: false, before });
+      return refusal();
+    }
+    return this.handOver(room, player, approvers.map((approver) => approver.name));
   }
 
   claimByCode(room, code) {
@@ -556,6 +645,7 @@ export class Room {
     room.live.away[player.id] = now;
     delete room.live.left?.[player.id];
     dropEntry(room.live, "transfers", player.id);
+    dropEntry(room.live, "claims", player.id);
     addNotice(room, "seat-moved", player.name, now, { by });
     await this.save(room);
     return Response.json({ ...playerView(room, player), token: player.token });
@@ -570,6 +660,7 @@ export class Room {
     this.closeSeat(player);
     if (room.phase !== "lobby") {
       if (room.live) {
+        dropEntry(room.live, "claims", player.id);
         room.live.away[player.id] = 0;
         room.live.left = { ...room.live.left, [player.id]: now };
         addNotice(room, "left", player.name, now);
@@ -665,7 +756,7 @@ async function route(request, env) {
     return error(503, "Unable to allocate a room");
   }
 
-  const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Za-hj-np-z2-9]{8})(?:\/(join|ready|start|me|ws|team|vote|quest|assassinate|abort|rematch|skip|leave|kick|transfer|claim))?$/);
+  const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Za-hj-np-z2-9]{8})(?:\/(join|ready|start|me|ws|team|vote|quest|assassinate|abort|rematch|skip|leave|kick|transfer|claim|claim\/approve))?$/);
   if (!match) return error(404, "Not found");
   const [, rawCode, action] = match;
   const code = rawCode.toUpperCase();
@@ -702,7 +793,7 @@ async function route(request, env) {
       headers: { Authorization: request.headers.get("Authorization") || "" },
     }));
   }
-  if ((Object.hasOwn(ACTION_FIELDS, action ?? "") || ["leave", "kick", "transfer", "claim"].includes(action))
+  if ((Object.hasOwn(ACTION_FIELDS, action ?? "") || ["leave", "kick", "transfer", "claim", "claim/approve"].includes(action))
     && request.method === "POST") {
     // A claim needs no session, so it is limited like joining.
     if (action === "claim" && await overLimit(env.JOIN_LIMITER, request)) return error(429, "Too many requests");
