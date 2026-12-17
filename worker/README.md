@@ -67,6 +67,25 @@ Both are `POST` with `Authorization: Bearer <token>`, checked in the order `404`
 - `/api/rooms/:code/leave` with `{}` answers `{}`. In the lobby the seat is removed and the token stops working; a leaving host passes the role to the next online seat, or else the next seat; the room is deleted with its last player. During or after a game the player counts as offline at once but keeps the seat and token, and connecting again brings them back.
 - `/api/rooms/:code/kick` with `{"playerId":"..."}` removes an offline player. Host only, lobby only, not oneself. Answers with the same body as `/me`. A room nobody has ever connected to has no presence information, so nobody counts as offline there.
 
+### Moving to another phone
+
+With the old phone at hand:
+
+- `/api/rooms/:code/transfer` with the session token and `{}` answers `{code, expiresAt}`. The code works once, for 2 minutes, in the lobby and during a game; asking again replaces it.
+- The new phone sends `POST /api/rooms/:code/claim` with `{"code":"..."}` and no token, and gets the body of `/me` plus its new `token`. Every code that will not do gets the same `403`.
+
+Without the old phone, for a seat that is `offline`:
+
+1. `claim` with `{"playerId":"..."}` and no token answers `202 {claim, key, check, approvals: 0, needed: 2, expiresAt}`. `key` goes to the requester only. `check` is a 4 digit number to read out, so that nobody approves someone else's request. `404` no such player; `409` if the seat is `online` or `away`, already has a pending claim (one per seat, 2 minutes), or the request carries a token of this room.
+2. Two connected players each send `/api/rooms/:code/claim/approve` with their token and `{"claim":"..."}`, and get the body of `/me`. `403` for the claimed seat, `409` without a connection, `404` for a claim that is gone. Approving twice counts once.
+3. The requester polls `claim` with `{"claim":"...","key":"..."}`: `202 {approvals, needed, expiresAt}` until there are enough, then `200` with the body of `/me` plus the new `token`. It is `403` if the claim is gone or the key is wrong, and also if the seat turns out to be connected again.
+
+A claim is cancelled when the player connects, does anything with their token that succeeds (reading does not count), leaves or is removed.
+
+Either way the seat keeps its role, readiness, votes and host status. The old token stops working, its connections close with `4001`, any other code or claim for the seat is void, and the new phone has 2 minutes to connect. `claim` is rate limited like joining.
+
+`transfer`, `approve` and a completed move count as actions for keeping the room; asking for a seat and polling do not. `transfer` in a room nobody has connected to starts keeping presence, with everybody counted as just seen: 2 minutes later, players who have neither connected nor acted since are `offline`.
+
 ### Live updates
 
 `GET /api/rooms/:code/ws` with a WebSocket upgrade and an allowed `Origin`. Failures: `403` origin, `426` no upgrade, `404` no such room, `503` when the room already has 50 connections.
@@ -76,6 +95,7 @@ The first message must be `{"type":"hello","token":"..."}` (at most 4096 bytes),
 | Close code | Meaning |
 | --- | --- |
 | `4000` | replaced by a newer connection, or the player left or was removed |
+| `4001` | the seat moved to another phone |
 | `4401` | bad `hello` or session |
 | `4404` | the room is gone |
 | `4408` | no `hello` in time |
@@ -83,7 +103,7 @@ The first message must be `{"type":"hello","token":"..."}` (at most 4096 bytes),
 After `hello`, and on every change, each connection receives:
 
 ```json
-{"type":"state","now":0,"state":{},"live":{"presence":["online"],"skip":null,"notices":[]}}
+{"type":"state","now":0,"state":{},"live":{"presence":["online"],"skip":null,"notices":[],"claims":[]}}
 ```
 
 | Field | Content |
@@ -92,7 +112,8 @@ After `hello`, and on every change, each connection receives:
 | `state` | the same body as this player's `/me` |
 | `live.presence` | by seat: `online`, `away` (no connection for under 2 minutes) or `offline` (2 minutes or more, or pressed leave) |
 | `live.skip` | `null` without a running game, otherwise `{host, anyone}`: when `skip` opens to each |
-| `live.notices` | the last 20, oldest first: `{at, type, name}`. Types are `host-changed`, `leader-skipped`, `left`, `kicked`, `aborted` and `skipped`; the last also has the `stage` |
+| `live.notices` | the last 20, oldest first: `{at, type, name}`. Types are `host-changed`, `leader-skipped`, `left`, `kicked`, `aborted`, `skipped` and `seat-moved`; `skipped` also has the `stage`, and `seat-moved` has `by`, the names of those who approved (`[]` for a code) |
+| `live.claims` | pending requests for a seat: `{id, name, check, approvals, until}`, where `approvals` lists names |
 
 ### Absent players
 
@@ -115,16 +136,16 @@ A change of assassin is not announced: apart from `canAssassinate` for the two p
 
 Role assignments, the game and session tokens are stored only in the room Durable Object. Public state and the `start` response never include role or game data. Which player played which quest card is not kept after the quest settles.
 
-A room is deleted 6 hours after the last action (create, join, ready, start, leave, kick or a game action, including skip), and at the latest 24 hours after it was created. Reading, connecting, disconnecting and pings do not count. The timer is only rewritten when it would move by 60 seconds or more. While somebody is online the room's single alarm is also used to notice absences.
+A room is deleted 6 hours after the last action (create, join, ready, start, leave, kick, a game action including skip, transfer, approve or a completed move), and at the latest 24 hours after it was created. Reading, connecting, disconnecting and pings do not count. The timer is only rewritten when it would move by 60 seconds or more. While somebody is online the room's single alarm is also used to notice absences.
 
-Presence and notices are stored only once somebody has connected.
+Presence and notices are stored only once somebody has connected or asked for a transfer code. Codes and claims that have lapsed are dropped the next time the room is saved.
 
 Request bodies over 4096 bytes get `413` with `{"error":"Request body too large"}`. Preflight responses carry `Access-Control-Max-Age: 7200`.
 
-Moving to another phone and frontend integration are not implemented yet.
+Frontend integration is not implemented yet.
 
 Room codes in URLs are case-insensitive; responses always use uppercase.
 
-Creating and joining rooms are rate limited per `CF-Connecting-IP` with Cloudflare Rate Limiting bindings: 10 creations and 60 joins per 60 seconds. Exceeding a limit returns `429` with `{"error":"Too many requests"}`. The counters are kept per Cloudflare location and are approximate, so treat them as abuse protection rather than an exact quota.
+Creating and joining rooms are rate limited per `CF-Connecting-IP` with Cloudflare Rate Limiting bindings: 10 creations and 60 joins (`claim` requests included) per 60 seconds. Exceeding a limit returns `429` with `{"error":"Too many requests"}`. The counters are kept per Cloudflare location and are approximate, so treat them as abuse protection rather than an exact quota.
 
 `ALLOWED_ORIGINS` in `wrangler.jsonc` is the deployed setting and lists only the production frontend. Set local origins in the `dev` script in `package.json`, not in `wrangler.jsonc`; keep origins exact and avoid wildcard origins.
