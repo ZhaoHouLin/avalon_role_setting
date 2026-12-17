@@ -1,8 +1,8 @@
 import { getKnowledge, ROLE_SETS } from "../../app/utils/avalon.js";
 import { applyAction, failsNeeded, newGame, RuleError, teamSize } from "./game.js";
 import {
-  closeSocket, HELLO_TIMEOUT_MS, liveData, MAX_CONNECTIONS, MAX_SEAT_CONNECTIONS, openSockets, parseHello,
-  seatSockets, survey,
+  anyOnline, closeSocket, HELLO_TIMEOUT_MS, isFresh, lastSeen, liveData, MAX_CONNECTIONS, MAX_SEAT_CONNECTIONS,
+  nextCheck, openSockets, parseHello, seatSockets, settle, SILENT_MS, survey,
 } from "./live.js";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -204,17 +204,43 @@ export class Room {
     return await this.storage.get("room");
   }
 
-  // Stores the room, moves the alarm and tells every connection. Only an action
-  // pushes back the time the room is forgotten.
+  // Handles what has become due, stores the room, moves the alarm and tells every
+  // connection. Only an action pushes back the time the room is forgotten.
+  // Without `before`, the room as it was loaded, it is stored even if unchanged.
   // Setting an alarm is billed as a write, so a small move is not worth one.
-  async save(room, { acted = true } = {}) {
-    const wanted = Math.min(Date.now() + ROOM_IDLE_MS, room.createdAt + ROOM_MAX_AGE_MS);
-    const moved = acted
-      && (room.alarmAt === undefined || Math.abs(wanted - room.alarmAt) >= ALARM_TOLERANCE_MS);
-    if (moved) room.alarmAt = wanted;
-    await this.storage.put("room", room);
-    if (moved) await this.storage.setAlarm(wanted);
+  async save(room, { acted = true, before } = {}) {
+    const now = Date.now();
+    const expiry = Math.min(now + ROOM_IDLE_MS, room.createdAt + ROOM_MAX_AGE_MS);
+    const far = (from, to) => from === undefined || Math.abs(to - from) >= ALARM_TOLERANCE_MS;
+    const { live } = room;
+    let alarm;
+    if (!live) {
+      if (acted && far(room.alarmAt, expiry)) alarm = expiry;
+    } else {
+      if (acted && far(live.expireAt, expiry)) live.expireAt = expiry;
+      // There is one alarm. While somebody is online it is for looking at the
+      // room again, and `checking` says so; otherwise it is for deleting it.
+      const check = nextCheck(room, settle(this.state, room, now), now);
+      if (check !== null) {
+        // One already due sooner is left to ring and work it out again.
+        if (!live.checking || !(room.alarmAt > now && room.alarmAt <= check)) alarm = check;
+        live.checking = true;
+      } else if (live.checking || far(room.alarmAt, live.expireAt)) {
+        alarm = live.expireAt;
+        live.checking = false;
+      }
+    }
+    if (alarm !== undefined) room.alarmAt = alarm;
+    if (before === undefined || JSON.stringify(room) !== before) await this.storage.put("room", room);
+    if (alarm !== undefined) await this.storage.setAlarm(alarm);
     this.broadcast(room);
+  }
+
+  // An action over HTTP shows that a player without a connection is still there.
+  seen(room, player) {
+    const now = Date.now();
+    if (!room.live || seatSockets(this.state, player.id).some((ws) => isFresh(this.state, ws, now))) return;
+    room.live.away[player.id] = now;
   }
 
   // Every connection gets its own seat's view. One that cannot be sent to must
@@ -270,10 +296,12 @@ export class Room {
 
     this.forgetTimer(ws);
     const now = Date.now();
-    room.live ??= { away: {}, notices: [] };
+    const before = JSON.stringify(room);
+    // Until now the alarm has only ever been for deleting the room.
+    room.live ??= { away: {}, notices: [], expireAt: room.alarmAt };
     // The first one back must not find that everybody else has already timed out.
     // A time of 0 means that the player pressed leave.
-    if (!survey(this.state, room, now).some((seat) => seat.status === "online")) {
+    if (!anyOnline(survey(this.state, room, now))) {
       for (const other of room.players) {
         if (other !== player && room.live.away[other.id] !== 0) room.live.away[other.id] = now;
       }
@@ -285,7 +313,7 @@ export class Room {
     for (const old of others.slice(0, Math.max(0, others.length + 1 - MAX_SEAT_CONNECTIONS))) {
       closeSocket(old, 4000, "Replaced by a newer connection");
     }
-    await this.save(room, { acted: false });
+    await this.save(room, { acted: false, before });
   }
 
   async webSocketClose(ws) {
@@ -299,10 +327,25 @@ export class Room {
   async dropped(ws) {
     this.forgetTimer(ws);
     const attachment = ws.deserializeAttachment();
+    const seenAt = attachment?.playerId ? lastSeen(this.state, ws) : 0;
     ws.serializeAttachment({ closed: true });
     if (!attachment?.playerId) return;
     const room = await this.load();
-    if (room) await this.save(room, { acted: false });
+    if (!room?.live) return;
+    const before = JSON.stringify(room);
+    const { playerId } = attachment;
+    if (room.players.some((player) => player.id === playerId) && !seatSockets(this.state, playerId).length) {
+      // A connection that had already gone silent was gone from then on.
+      const now = Date.now();
+      room.live.away[playerId] = now - seenAt > SILENT_MS ? seenAt : now;
+    }
+    await this.save(room, { acted: false, before });
+  }
+
+  async destroy() {
+    for (const ws of openSockets(this.state)) this.refuse(ws, 4404, "Room not found");
+    await this.storage.deleteAlarm();
+    await this.storage.deleteAll();
   }
 
   // join, ready, create and the game actions must read the request body before
@@ -331,6 +374,7 @@ export class Room {
       return error(409, "Name already in use");
     }
     room.players.push({ id, name, ready: false, isHost: false, token });
+    if (room.live) room.live.away[id] = Date.now();
     await this.save(room);
     return Response.json({ ...publicRoom(room), playerId: id, token }, { status: 201 });
   }
@@ -349,6 +393,7 @@ export class Room {
       return error(400, "ready must be a boolean");
     }
     player.ready = body.ready;
+    this.seen(room, player);
     await this.save(room);
     return Response.json(publicRoom(room));
   }
@@ -371,6 +416,7 @@ export class Room {
     const seatRoles = room.players.map((player) => player.role.id);
     room.game = newGame(seatRoles, randomBelow(seatRoles.length) + 1, room.nextStep);
     room.stepAt = Date.now();
+    this.seen(room, player);
     await this.save(room);
     return Response.json(publicRoom(room));
   }
@@ -410,6 +456,7 @@ export class Room {
         throw cause;
       }
     }
+    this.seen(room, player);
     await this.save(room);
     return Response.json(playerView(room, player));
   }
@@ -421,7 +468,11 @@ export class Room {
   }
 
   async alarm() {
-    await this.storage.deleteAll();
+    const room = await this.load();
+    if (!room?.live?.checking || Date.now() >= room.live.expireAt) return this.destroy();
+    const before = JSON.stringify(room);
+    delete room.alarmAt;
+    await this.save(room, { acted: false, before });
   }
 }
 
