@@ -1,8 +1,9 @@
 import { getKnowledge, ROLE_SETS } from "../../app/utils/avalon.js";
 import { applyAction, failsNeeded, newGame, RuleError, teamSize } from "./game.js";
 import {
-  anyOnline, closeSocket, HELLO_TIMEOUT_MS, isFresh, lastSeen, liveData, MAX_CONNECTIONS, MAX_SEAT_CONNECTIONS,
-  moveOn, nextCheck, openSockets, parseHello, seatSockets, settle, SILENT_MS, survey,
+  addNotice, anyOnline, closeSocket, HELLO_TIMEOUT_MS, isFresh, lastSeen, liveData, makeHost, MAX_CONNECTIONS,
+  MAX_SEAT_CONNECTIONS, moveOn, nextCheck, nextOnline, openSockets, parseHello, seatSockets, settle, SILENT_MS,
+  skipStep, skipTimes, survey,
 } from "./live.js";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -73,11 +74,17 @@ const ACTION_FIELDS = {
   assassinate: ["seat", Number.isInteger, "an integer"],
   abort: null,
   rematch: null,
+  skip: null,
 };
 
-function bodyProblem(type, body) {
+function objectProblem(body) {
   if (body === undefined) return "Invalid JSON";
-  if (!body || typeof body !== "object" || Array.isArray(body)) return "Invalid request body";
+  return !body || typeof body !== "object" || Array.isArray(body) ? "Invalid request body" : null;
+}
+
+function bodyProblem(type, body) {
+  const problem = objectProblem(body);
+  if (problem) return problem;
   if (!Number.isInteger(body.step)) return "step must be an integer";
   if (!ACTION_FIELDS[type]) return null;
   const [field, accepts, kind] = ACTION_FIELDS[type];
@@ -195,6 +202,8 @@ export class Room {
     if (request.method === "POST" && route === "/start") return this.start(request);
     if (request.method === "GET" && route === "/me") return this.me(request);
     if (request.method === "GET" && route === "/state") return this.getState();
+    if (request.method === "POST" && route === "/leave") return this.leave(request);
+    if (request.method === "POST" && route === "/kick") return this.kick(request);
     const type = route.slice(1);
     if (request.method === "POST" && Object.hasOwn(ACTION_FIELDS, type)) return this.act(request, type);
     return error(404, "Not found");
@@ -307,6 +316,7 @@ export class Room {
       }
     }
     delete room.live.away[player.id];
+    delete room.live.left?.[player.id];
     const others = seatSockets(this.state, player.id)
       .sort((a, b) => a.deserializeAttachment().helloAt - b.deserializeAttachment().helloAt);
     ws.serializeAttachment({ playerId: player.id, helloAt: now });
@@ -348,7 +358,7 @@ export class Room {
     await this.storage.deleteAll();
   }
 
-  // join, ready, create and the game actions must read the request body before
+  // join, ready, create, leave, kick and the game actions must read the request body before
   // load(): any await on something other than storage between load() and put()
   // lets another request interleave and overwrite the room.
   async create(request) {
@@ -445,7 +455,16 @@ export class Room {
       const over = room.game.stage === "over";
       if (type === "abort" && over) return error(409, "The game is already over");
       if (type === "rematch" && !over) return error(409, "The game is not over yet");
+      if (type === "abort") addNotice(room, "aborted", player.name, Date.now());
       returnToLobby(room);
+    } else if (type === "skip") {
+      if (body.step !== room.game.step) return error(409, "The game has moved on");
+      if (room.game.stage === "over") return error(409, "The game is already over");
+      // The answer must not depend on whose turn it is.
+      const now = Date.now();
+      if (now < skipTimes(room)[player.isHost ? "host" : "anyone"]) return error(409, "Too early to skip");
+      addNotice(room, "skipped", player.name, now, { stage: room.game.stage });
+      skipStep(room, survey(this.state, room, now), now);
     } else {
       try {
         moveOn(room, applyAction(room.game, gameAction(type, room.players.indexOf(player) + 1, body)), Date.now());
@@ -454,6 +473,82 @@ export class Room {
         throw cause;
       }
     }
+    this.seen(room, player);
+    await this.save(room);
+    return Response.json(playerView(room, player));
+  }
+
+  // The checks that leave and kick share, in the order the actions make them.
+  async member(request) {
+    let body;
+    try { body = await request.json(); } catch { /* left undefined, answered after the session check */ }
+    const room = await this.load();
+    if (!room) return { refusal: error(404, "Room not found") };
+    const player = room.players.find((candidate) => candidate.token === tokenFor(request));
+    if (!player) return { refusal: error(401, "Invalid session") };
+    const problem = objectProblem(body);
+    if (problem) return { refusal: error(400, problem) };
+    return { room, player, body };
+  }
+
+  closeSeat(player) {
+    for (const ws of seatSockets(this.state, player.id)) closeSocket(ws, 4000, "Left the room");
+  }
+
+  removePlayer(room, player) {
+    room.players.splice(room.players.indexOf(player), 1);
+    delete room.live?.away[player.id];
+    delete room.live?.left?.[player.id];
+  }
+
+  // In the lobby the seat is given up. In a game it is kept, and connecting
+  // again brings the player back.
+  async leave(request) {
+    const { refusal, room, player } = await this.member(request);
+    if (refusal) return refusal;
+    const now = Date.now();
+    this.closeSeat(player);
+    if (room.phase !== "lobby") {
+      if (room.live) {
+        room.live.away[player.id] = 0;
+        room.live.left = { ...room.live.left, [player.id]: now };
+        addNotice(room, "left", player.name, now);
+      }
+    } else if (room.players.length === 1) {
+      await this.destroy();
+      return Response.json({});
+    } else {
+      const index = room.players.indexOf(player);
+      let heir;
+      if (player.isHost) {
+        const online = nextOnline(survey(this.state, room, now), index);
+        heir = room.players[online >= 0 ? online : (index + 1) % room.players.length];
+      }
+      this.removePlayer(room, player);
+      addNotice(room, "left", player.name, now);
+      if (heir) makeHost(room, room.players.indexOf(heir), now);
+    }
+    await this.save(room);
+    return Response.json({});
+  }
+
+  async kick(request) {
+    const { refusal, room, player, body } = await this.member(request);
+    if (refusal) return refusal;
+    if (typeof body.playerId !== "string") return error(400, "playerId must be a string");
+    if (!player.isHost) return error(403, "Only the host can remove a player");
+    if (room.phase !== "lobby") return error(409, "Game already started");
+    const target = room.players.find((candidate) => candidate.id === body.playerId);
+    if (!target) return error(409, "No such player");
+    if (target === player) return error(409, "Cannot remove yourself");
+    // A room nobody has connected to cannot tell who is gone.
+    const now = Date.now();
+    if (!room.live || survey(this.state, room, now)[room.players.indexOf(target)].status !== "offline") {
+      return error(409, "Player is not offline");
+    }
+    this.closeSeat(target);
+    this.removePlayer(room, target);
+    addNotice(room, "kicked", target.name, now);
     this.seen(room, player);
     await this.save(room);
     return Response.json(playerView(room, player));
@@ -510,7 +605,7 @@ async function route(request, env) {
     return error(503, "Unable to allocate a room");
   }
 
-  const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Za-hj-np-z2-9]{8})(?:\/(join|ready|start|me|ws|team|vote|quest|assassinate|abort|rematch))?$/);
+  const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Za-hj-np-z2-9]{8})(?:\/(join|ready|start|me|ws|team|vote|quest|assassinate|abort|rematch|skip|leave|kick))?$/);
   if (!match) return error(404, "Not found");
   const [, rawCode, action] = match;
   const code = rawCode.toUpperCase();
@@ -547,7 +642,7 @@ async function route(request, env) {
       headers: { Authorization: request.headers.get("Authorization") || "" },
     }));
   }
-  if (Object.hasOwn(ACTION_FIELDS, action ?? "") && request.method === "POST") {
+  if ((Object.hasOwn(ACTION_FIELDS, action ?? "") || action === "leave" || action === "kick") && request.method === "POST") {
     // The text goes on unparsed: the room answers 404 and 401 before it judges the content.
     const text = await readText(request);
     if (text === null) return tooLarge();

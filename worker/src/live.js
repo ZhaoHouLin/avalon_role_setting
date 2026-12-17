@@ -38,7 +38,8 @@ export function survey(ctx, room, now) {
     const seen = seatSockets(ctx, id).map((ws) => lastSeen(ctx, ws));
     if (seen.some((at) => now - at <= SILENT_MS)) return { status: "online", offlineAt: null };
     const leftAt = Math.max(0, room.live?.away[id] ?? 0, ...seen);
-    const offlineAt = leftAt ? leftAt + OFFLINE_MS : 0;
+    // Whoever pressed leave has been offline since then.
+    const offlineAt = leftAt ? leftAt + OFFLINE_MS : room.live?.left?.[id] ?? 0;
     return { status: now >= offlineAt ? "offline" : "away", offlineAt };
   });
 }
@@ -70,6 +71,25 @@ export function makeHost(room, index, now) {
 export function moveOn(room, next, now) {
   if (next.step !== room.game.step) room.stepAt = now;
   room.game = next;
+}
+
+// Moves the current step on because somebody asked, whether or not those it
+// waits for are online.
+export function skipStep(room, seats, now) {
+  const { game } = room;
+  if (game.stage === "team") {
+    const online = nextOnline(seats, game.leader - 1);
+    room.game = skipLeader(game, (online >= 0 ? online : game.leader % seats.length) + 1);
+  } else if (game.stage === "vote") {
+    room.game = closeVote(game);
+  } else if (game.stage === "quest") {
+    room.game = playForAbsent(game, game.team.filter((seat) => !Object.hasOwn(game.cards, seat)));
+  } else {
+    const heir = assassinationHeir(game, (seat) => seats[seat - 1].status === "online");
+    room.game = heir ? passAssassination(game, heir, { skipped: true }) : forfeitAssassination(game);
+  }
+  // Also when the step stays: everybody is told of a skip, so the wait starts over.
+  room.stepAt = now;
 }
 
 // When good wins because no evil player is left to name Merlin; null while one
