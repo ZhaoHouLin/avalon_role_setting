@@ -4,7 +4,9 @@ import { applyAction, failsNeeded, newGame, RuleError, teamSize } from "./game.j
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAX_PLAYERS = 10;
 const MIN_PLAYERS = 5;
-const ROOM_TTL_SECONDS = 60 * 60 * 6;
+const ROOM_IDLE_MS = 6 * 60 * 60 * 1000;
+const ROOM_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const ALARM_TOLERANCE_MS = 60 * 1000;
 const MAX_BODY_BYTES = 4096;
 
 function randomBytes(length) {
@@ -65,12 +67,15 @@ const ACTION_FIELDS = {
   vote: ["approve", (value) => typeof value === "boolean", "a boolean"],
   quest: ["success", (value) => typeof value === "boolean", "a boolean"],
   assassinate: ["seat", Number.isInteger, "an integer"],
+  abort: null,
+  rematch: null,
 };
 
 function bodyProblem(type, body) {
   if (body === undefined) return "Invalid JSON";
   if (!body || typeof body !== "object" || Array.isArray(body)) return "Invalid request body";
   if (!Number.isInteger(body.step)) return "step must be an integer";
+  if (!ACTION_FIELDS[type]) return null;
   const [field, accepts, kind] = ACTION_FIELDS[type];
   return accepts(body[field]) ? null : `${field} must be ${kind}`;
 }
@@ -115,6 +120,18 @@ function gameView(game, seat) {
 function playerView(room, player) {
   const seat = room.players.indexOf(player) + 1;
   return { ...publicRoom(room), playerId: player.id, role: player.role || null, game: gameView(room.game, seat) };
+}
+
+// Steps keep counting across games so that a late request from the last one
+// cannot act in the next.
+function returnToLobby(room) {
+  room.nextStep = room.game.step + 1;
+  delete room.game;
+  for (const player of room.players) {
+    delete player.role;
+    player.ready = false;
+  }
+  room.phase = "lobby";
 }
 
 function tokenFor(request) {
@@ -178,9 +195,19 @@ export class Room {
     return await this.storage.get("room");
   }
 
-  // join, ready, create and the game actions must read the request body before load(): any await on
-  // something other than storage between load() and put() lets another request
-  // interleave and overwrite the room.
+  // Stores the room after an action and pushes back the time it is forgotten.
+  // Setting an alarm is billed as a write, so a small move is not worth one.
+  async save(room) {
+    const wanted = Math.min(Date.now() + ROOM_IDLE_MS, room.createdAt + ROOM_MAX_AGE_MS);
+    const moved = room.alarmAt === undefined || Math.abs(wanted - room.alarmAt) >= ALARM_TOLERANCE_MS;
+    if (moved) room.alarmAt = wanted;
+    await this.storage.put("room", room);
+    if (moved) await this.storage.setAlarm(wanted);
+  }
+
+  // join, ready, create and the game actions must read the request body before
+  // load(): any await on something other than storage between load() and put()
+  // lets another request interleave and overwrite the room.
   async create(request) {
     const { roomCode: code, hostName, hostId, hostToken } = await request.json();
     if (await this.load()) return error(409, "Room code collision");
@@ -190,8 +217,7 @@ export class Room {
       createdAt: Date.now(),
       players: [{ id: hostId, name: hostName, ready: false, isHost: true, token: hostToken }],
     };
-    await this.storage.put("room", room);
-    await this.storage.setAlarm(Date.now() + ROOM_TTL_SECONDS * 1000);
+    await this.save(room);
     return Response.json(publicRoom(room), { status: 201 });
   }
 
@@ -205,7 +231,7 @@ export class Room {
       return error(409, "Name already in use");
     }
     room.players.push({ id, name, ready: false, isHost: false, token });
-    await this.storage.put("room", room);
+    await this.save(room);
     return Response.json({ ...publicRoom(room), playerId: id, token }, { status: 201 });
   }
 
@@ -223,7 +249,7 @@ export class Room {
       return error(400, "ready must be a boolean");
     }
     player.ready = body.ready;
-    await this.storage.put("room", room);
+    await this.save(room);
     return Response.json(publicRoom(room));
   }
 
@@ -243,8 +269,8 @@ export class Room {
     room.players.forEach((player, index) => { player.role = bySeat.get(index + 1); });
     room.phase = "playing";
     const seatRoles = room.players.map((player) => player.role.id);
-    room.game = newGame(seatRoles, randomBelow(seatRoles.length) + 1);
-    await this.storage.put("room", room);
+    room.game = newGame(seatRoles, randomBelow(seatRoles.length) + 1, room.nextStep);
+    await this.save(room);
     return Response.json(publicRoom(room));
   }
 
@@ -266,13 +292,22 @@ export class Room {
     const problem = bodyProblem(type, body);
     if (problem) return error(400, problem);
     if (!room.game) return error(409, "No game in progress");
-    try {
-      room.game = applyAction(room.game, gameAction(type, room.players.indexOf(player) + 1, body));
-    } catch (cause) {
-      if (cause instanceof RuleError) return error(cause.status, cause.message);
-      throw cause;
+    if (type === "abort" || type === "rematch") {
+      if (!player.isHost) return error(403, `Only the host can ${type} the game`);
+      if (body.step !== room.game.step) return error(409, "The game has moved on");
+      const over = room.game.stage === "over";
+      if (type === "abort" && over) return error(409, "The game is already over");
+      if (type === "rematch" && !over) return error(409, "The game is not over yet");
+      returnToLobby(room);
+    } else {
+      try {
+        room.game = applyAction(room.game, gameAction(type, room.players.indexOf(player) + 1, body));
+      } catch (cause) {
+        if (cause instanceof RuleError) return error(cause.status, cause.message);
+        throw cause;
+      }
     }
-    await this.storage.put("room", room);
+    await this.save(room);
     return Response.json(playerView(room, player));
   }
 
@@ -323,7 +358,7 @@ async function route(request, env) {
     return error(503, "Unable to allocate a room");
   }
 
-  const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Za-hj-np-z2-9]{8})(?:\/(join|ready|start|me|team|vote|quest|assassinate))?$/);
+  const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Za-hj-np-z2-9]{8})(?:\/(join|ready|start|me|team|vote|quest|assassinate|abort|rematch))?$/);
   if (!match) return error(404, "Not found");
   const [, rawCode, action] = match;
   const code = rawCode.toUpperCase();

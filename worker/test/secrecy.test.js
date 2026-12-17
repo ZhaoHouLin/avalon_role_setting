@@ -271,6 +271,8 @@ describe("sessions", () => {
       vote: { step: 1, approve: true },
       quest: { step: 1, success: true },
       assassinate: { step: 1, seat: 1 },
+      abort: { step: 1 },
+      rematch: { step: 1 },
     };
     for (const [action, body] of Object.entries(actions)) {
       for (const headers of [{}, bearer({ token: "0".repeat(64) }), ...other.sessions.map(bearer)]) {

@@ -118,6 +118,8 @@ const ACTIONS = {
   vote: { step: 1, approve: true },
   quest: { step: 1, success: true },
   assassinate: { step: 1, seat: 1 },
+  abort: { step: 1 },
+  rematch: { step: 1 },
 };
 
 async function expectError(response, status, message) {
