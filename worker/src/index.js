@@ -4,6 +4,7 @@ const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAX_PLAYERS = 10;
 const MIN_PLAYERS = 5;
 const ROOM_TTL_SECONDS = 60 * 60 * 6;
+const MAX_BODY_BYTES = 4096;
 
 function randomBytes(length) {
   return crypto.getRandomValues(new Uint8Array(length));
@@ -19,6 +20,28 @@ function roomCode() {
 
 function error(status, message) {
   return Response.json({ error: message }, { status });
+}
+
+const tooLarge = () => error(413, "Request body too large");
+
+// Counts the bytes as they arrive because Content-Length may be missing or wrong.
+// Returns null once the body is over the limit.
+async function readText(request) {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
 }
 
 function cleanName(value) {
@@ -190,14 +213,16 @@ async function overLimit(limiter, request) {
 // Handles a request whose origin is already trusted. CORS and cache headers are
 // added by the caller, so nothing in here has to set them.
 async function route(request, env) {
-  if (request.method === "OPTIONS") return new Response(null, { status: 204 });
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Access-Control-Max-Age": "7200" } });
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/rooms")) return error(404, "Not found");
 
   if (url.pathname === "/api/rooms" && request.method === "POST") {
     if (await overLimit(env.CREATE_LIMITER, request)) return error(429, "Too many requests");
+    const text = await readText(request);
+    if (text === null) return tooLarge();
     let body;
-    try { body = await request.json(); } catch { return error(400, "Invalid JSON"); }
+    try { body = JSON.parse(text); } catch { return error(400, "Invalid JSON"); }
     if (!body || typeof body !== "object" || Array.isArray(body)) return error(400, "Invalid request body");
     const hostName = cleanName(body.hostName);
     if (!hostName) return error(400, "Host name must be 1 to 24 characters");
@@ -222,16 +247,20 @@ async function route(request, env) {
   const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
   if (action === "join" && request.method === "POST") {
     if (await overLimit(env.JOIN_LIMITER, request)) return error(429, "Too many requests");
+    const text = await readText(request);
+    if (text === null) return tooLarge();
     let body;
-    try { body = await request.json(); } catch { return error(400, "Invalid JSON"); }
+    try { body = JSON.parse(text); } catch { return error(400, "Invalid JSON"); }
     if (!body || typeof body !== "object" || Array.isArray(body)) return error(400, "Invalid request body");
     const name = cleanName(body.name);
     if (!name) return error(400, "Name must be 1 to 24 characters");
     return stub.fetch(jsonRequest("/join", { name, id: crypto.randomUUID(), token: opaqueToken() }));
   }
   if (action === "ready" && request.method === "POST") {
+    const text = await readText(request);
+    if (text === null) return tooLarge();
     let body;
-    try { body = await request.json(); } catch { return error(400, "Invalid JSON"); }
+    try { body = JSON.parse(text); } catch { return error(400, "Invalid JSON"); }
     return stub.fetch(jsonRequest("/ready", body, tokenFor(request)));
   }
   if (action === "start" && request.method === "POST") {
