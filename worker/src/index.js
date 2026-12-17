@@ -1,5 +1,9 @@
 import { getKnowledge, ROLE_SETS } from "../../app/utils/avalon.js";
 import { applyAction, failsNeeded, newGame, RuleError, teamSize } from "./game.js";
+import {
+  closeSocket, HELLO_TIMEOUT_MS, liveData, MAX_CONNECTIONS, MAX_SEAT_CONNECTIONS, openSockets, parseHello,
+  seatSockets, survey,
+} from "./live.js";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAX_PLAYERS = 10;
@@ -127,6 +131,7 @@ function playerView(room, player) {
 function returnToLobby(room) {
   room.nextStep = room.game.step + 1;
   delete room.game;
+  delete room.stepAt;
   for (const player of room.players) {
     delete player.role;
     player.ready = false;
@@ -175,11 +180,15 @@ export class Room {
   constructor(state) {
     this.state = state;
     this.storage = state.storage;
+    // Answered without waking the room.
+    state.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+    this.helloTimers = new Map();
   }
 
   async fetch(request) {
     const url = new URL(request.url);
     const route = url.pathname;
+    if (request.method === "GET" && route === "/ws") return this.connect();
     if (request.method === "POST" && route === "/internal/create") return this.create(request);
     if (request.method === "POST" && route === "/join") return this.join(request);
     if (request.method === "POST" && route === "/ready") return this.ready(request);
@@ -195,14 +204,105 @@ export class Room {
     return await this.storage.get("room");
   }
 
-  // Stores the room after an action and pushes back the time it is forgotten.
+  // Stores the room, moves the alarm and tells every connection. Only an action
+  // pushes back the time the room is forgotten.
   // Setting an alarm is billed as a write, so a small move is not worth one.
-  async save(room) {
+  async save(room, { acted = true } = {}) {
     const wanted = Math.min(Date.now() + ROOM_IDLE_MS, room.createdAt + ROOM_MAX_AGE_MS);
-    const moved = room.alarmAt === undefined || Math.abs(wanted - room.alarmAt) >= ALARM_TOLERANCE_MS;
+    const moved = acted
+      && (room.alarmAt === undefined || Math.abs(wanted - room.alarmAt) >= ALARM_TOLERANCE_MS);
     if (moved) room.alarmAt = wanted;
     await this.storage.put("room", room);
     if (moved) await this.storage.setAlarm(wanted);
+    this.broadcast(room);
+  }
+
+  // Every connection gets its own seat's view. One that cannot be sent to must
+  // not keep the others from hearing, or fail the action.
+  broadcast(room) {
+    if (!room.live) return;
+    const now = Date.now();
+    const live = liveData(room, survey(this.state, room, now));
+    for (const ws of openSockets(this.state)) {
+      const { playerId } = ws.deserializeAttachment() ?? {};
+      const player = room.players.find((candidate) => candidate.id === playerId);
+      if (!player) continue;
+      try {
+        ws.send(JSON.stringify({ type: "state", now, state: playerView(room, player), live }));
+      } catch (cause) {
+        console.error(cause);
+      }
+    }
+  }
+
+  async connect() {
+    if (!(await this.load())) return error(404, "Room not found");
+    if (openSockets(this.state).length >= MAX_CONNECTIONS) return error(503, "Too many connections");
+    const [client, server] = Object.values(new WebSocketPair());
+    this.state.acceptWebSocket(server);
+    server.serializeAttachment({});
+    // A timer, not the alarm: setting an alarm is billed as a write.
+    this.helloTimers.set(server, setTimeout(() => this.refuse(server, 4408, "No hello"), HELLO_TIMEOUT_MS));
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  forgetTimer(ws) {
+    clearTimeout(this.helloTimers.get(ws));
+    this.helloTimers.delete(ws);
+  }
+
+  refuse(ws, code, reason) {
+    this.forgetTimer(ws);
+    closeSocket(ws, code, reason);
+  }
+
+  // The only message with any effect is the first one, which says who this is.
+  async webSocketMessage(ws, message) {
+    const attachment = ws.deserializeAttachment();
+    if (attachment?.playerId || attachment?.closed) return;
+    const hello = parseHello(message);
+    if (!hello) return this.refuse(ws, 4401, "Invalid hello");
+    const room = await this.load();
+    if (ws.deserializeAttachment()?.closed) return;
+    if (!room) return this.refuse(ws, 4404, "Room not found");
+    const player = room.players.find((candidate) => candidate.token === hello.token);
+    if (!player) return this.refuse(ws, 4401, "Invalid session");
+
+    this.forgetTimer(ws);
+    const now = Date.now();
+    room.live ??= { away: {}, notices: [] };
+    // The first one back must not find that everybody else has already timed out.
+    // A time of 0 means that the player pressed leave.
+    if (!survey(this.state, room, now).some((seat) => seat.status === "online")) {
+      for (const other of room.players) {
+        if (other !== player && room.live.away[other.id] !== 0) room.live.away[other.id] = now;
+      }
+    }
+    delete room.live.away[player.id];
+    const others = seatSockets(this.state, player.id)
+      .sort((a, b) => a.deserializeAttachment().helloAt - b.deserializeAttachment().helloAt);
+    ws.serializeAttachment({ playerId: player.id, helloAt: now });
+    for (const old of others.slice(0, Math.max(0, others.length + 1 - MAX_SEAT_CONNECTIONS))) {
+      closeSocket(old, 4000, "Replaced by a newer connection");
+    }
+    await this.save(room, { acted: false });
+  }
+
+  async webSocketClose(ws) {
+    await this.dropped(ws);
+  }
+
+  async webSocketError(ws) {
+    await this.dropped(ws);
+  }
+
+  async dropped(ws) {
+    this.forgetTimer(ws);
+    const attachment = ws.deserializeAttachment();
+    ws.serializeAttachment({ closed: true });
+    if (!attachment?.playerId) return;
+    const room = await this.load();
+    if (room) await this.save(room, { acted: false });
   }
 
   // join, ready, create and the game actions must read the request body before
@@ -270,6 +370,7 @@ export class Room {
     room.phase = "playing";
     const seatRoles = room.players.map((player) => player.role.id);
     room.game = newGame(seatRoles, randomBelow(seatRoles.length) + 1, room.nextStep);
+    room.stepAt = Date.now();
     await this.save(room);
     return Response.json(publicRoom(room));
   }
@@ -301,7 +402,9 @@ export class Room {
       returnToLobby(room);
     } else {
       try {
-        room.game = applyAction(room.game, gameAction(type, room.players.indexOf(player) + 1, body));
+        const next = applyAction(room.game, gameAction(type, room.players.indexOf(player) + 1, body));
+        if (next.step !== room.game.step) room.stepAt = Date.now();
+        room.game = next;
       } catch (cause) {
         if (cause instanceof RuleError) return error(cause.status, cause.message);
         throw cause;
@@ -358,11 +461,15 @@ async function route(request, env) {
     return error(503, "Unable to allocate a room");
   }
 
-  const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Za-hj-np-z2-9]{8})(?:\/(join|ready|start|me|team|vote|quest|assassinate|abort|rematch))?$/);
+  const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Za-hj-np-z2-9]{8})(?:\/(join|ready|start|me|ws|team|vote|quest|assassinate|abort|rematch))?$/);
   if (!match) return error(404, "Not found");
   const [, rawCode, action] = match;
   const code = rawCode.toUpperCase();
   const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
+  if (action === "ws" && request.method === "GET") {
+    if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return error(426, "Expected a WebSocket upgrade");
+    return stub.fetch(new Request("https://room.internal/ws", { headers: { Upgrade: "websocket" } }));
+  }
   if (action === "join" && request.method === "POST") {
     if (await overLimit(env.JOIN_LIMITER, request)) return error(429, "Too many requests");
     const text = await readText(request);
@@ -416,6 +523,8 @@ export default {
       console.error(cause);
       response = error(500, "Internal error");
     }
+    // Rebuilding an upgrade response would lose its socket.
+    if (response.status === 101) return response;
     const headers = new Headers(response.headers);
     headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");

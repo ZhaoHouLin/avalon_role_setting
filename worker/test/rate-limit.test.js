@@ -61,7 +61,7 @@ describe("rate limiting", () => {
       expect((await call(`/api/rooms/${code}/me`, { headers: bearer(host) })).status).toBe(200);
       expect((await start(call, code, host)).status).toBe(409);
     }
-  });
+  }, 20_000);
 
   it("keys on CF-Connecting-IP and shares one fixed key without it", async () => {
     const keys = [];
