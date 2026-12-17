@@ -2,6 +2,8 @@ import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { bearer, current, play, propose, readMe, send, startedRoom, voteAll } from "./helpers.js";
+import { edit, enter, enterAll, ring, stored } from "./socket.js";
+import { attempt, canAssassinate, table, toAssassination, vanish } from "./table.js";
 
 // Everything a response may contain is written out here, so that nothing in the
 // game code can change the expectation along with the response.
@@ -187,6 +189,158 @@ describe.each([5, 10])("what each of %i players sees", (count) => {
     await game.send(game.seatOf("assassin"), { name: "assassinate", step }, { seat: target });
     await game.checkEveryone();
   }, 30_000);
+});
+
+describe.each([5, 10])("what each of %i connected players is sent", (count) => {
+  it("is their own view and nothing more at every change of a game", async () => {
+    const game = await recordedGame(count);
+    const { seats, leaderAfter } = game;
+    const connections = await enterAll(game);
+    // Each connection also heard of everybody who connected after it.
+    const latest = [];
+    for (const [index, connection] of connections.entries()) {
+      latest[index] = connection.first;
+      for (let later = index + 1; later < count; later += 1) latest[index] = await connection.next();
+    }
+
+    let { step } = game.shared;
+    let { stepAt } = await stored(game);
+    const live = () => ({
+      presence: Array(count).fill("online"),
+      skip: game.shared.stage === "over" ? null : { host: stepAt + 180_000, anyone: stepAt + 360_000 },
+      notices: [],
+    });
+    const check = (message, seat) => expect(message)
+      .toEqual({ type: "state", now: expect.any(Number), state: game.expected(seat), live: live() });
+    for (const seat of seats) check(latest[seat - 1], seat);
+
+    const send = game.send;
+    game.send = async (...args) => {
+      const before = Date.now();
+      await send(...args);
+      const value = await stored(game);
+      // The clock for skipping starts over with a new step and only then.
+      if (game.shared.step === step) {
+        expect(value.stepAt).toBe(stepAt);
+      } else {
+        expect(value.stepAt).toBeGreaterThanOrEqual(before);
+        expect(value.stepAt).toBeLessThanOrEqual(Date.now());
+      }
+      ({ step } = game.shared);
+      ({ stepAt } = value);
+      for (const seat of seats) check(await connections[seat - 1].next(), seat);
+    };
+
+    const everyone = [...game.evil, ...game.good];
+    const teamOf = (quest) => everyone.slice(0, TEAM_SIZES[count][quest - 1]);
+    const poll = async (approveFrom, outcome) => {
+      for (const seat of seats) await game.vote(seat, approveFrom(seat), seat === count ? outcome : undefined);
+    };
+    await game.propose(teamOf(1));
+    await poll((seat) => seat <= count / 2, { stage: "team", team: null, rejects: 1, leader: leaderAfter(1) });
+
+    const results = [];
+    const quest = async (number, fails, next) => {
+      const team = teamOf(number);
+      await game.propose(team);
+      await poll((seat) => seat !== 1, { stage: "quest", rejects: 0 });
+      results.push({
+        quest: number, team: [...team].sort((a, b) => a - b), successes: team.length - fails, fails, success: !fails,
+      });
+      for (const [index, seat] of team.entries()) {
+        const last = index === team.length - 1;
+        await game.card(seat, index >= fails, last ? { results: [...results], ...next } : undefined);
+      }
+    };
+    const nextQuest = (number, moves) => ({
+      stage: "team", quest: number, leader: leaderAfter(moves), teamSize: TEAM_SIZES[count][number - 1],
+      failsNeeded: FAILS_NEEDED[count][number - 1],
+    });
+    await quest(1, 1, nextQuest(2, 2));
+    await quest(2, 0, nextQuest(3, 3));
+    await quest(3, 0, nextQuest(4, 4));
+    await quest(4, 0, { stage: "assassin", leader: leaderAfter(5) });
+
+    const last = game.shared.step;
+    const target = game.seatOf("percival");
+    Object.assign(game.shared, {
+      step: last + 1, stage: "over", ended: { winner: "good", reason: "assassination", target },
+    });
+    await game.send(game.seatOf("assassin"), { name: "assassinate", step: last }, { seat: target });
+  }, 30_000);
+});
+
+// Two rooms see the same events; only who holds the assassination differs.
+describe("the assassination changing hands", () => {
+  // Seat 3 is the assassin in one deal and loyal in the other.
+  const DEALS = [
+    ["merlin", "percival", "assassin", "morgana", "loyal"],
+    ["merlin", "percival", "loyal", "morgana", "assassin"],
+  ];
+  const BYSTANDERS = [1, 2];
+
+  // Everything a seat was sent, without what names the room or its own role.
+  // Skip times become their order of appearance, so that a restart still shows.
+  function comparable(inbox) {
+    const times = [];
+    return inbox.filter((message) => message !== "pong").map(({ type, state, live }) => {
+      const { roomCode, playerId, role, players, ...shared } = state;
+      let skip = null;
+      if (live.skip) {
+        expect(live.skip.anyone - live.skip.host).toBe(180_000);
+        if (!times.includes(live.skip.host)) times.push(live.skip.host);
+        skip = times.indexOf(live.skip.host);
+      }
+      return {
+        type,
+        state: { ...shared, players: players.map(({ id, ...player }) => player) },
+        live: { presence: live.presence, skip, notices: live.notices.map(({ at, ...notice }) => notice) },
+      };
+    });
+  }
+
+  async function watched(events) {
+    const rooms = [];
+    for (const roles of DEALS) {
+      const room = await table(roles);
+      await toAssassination(room);
+      await events(room);
+      const seen = [];
+      for (const seat of BYSTANDERS) {
+        const connection = room.connections[seat - 1];
+        // The answer to a ping follows everything sent before it.
+        connection.send("ping");
+        await connection.until((message) => message === "pong");
+        seen.push(comparable(connection.inbox));
+      }
+      rooms.push({ room, seen });
+    }
+    return rooms;
+  }
+
+  it("is not told to the others when an offline assassin is replaced", async () => {
+    const [replaced, unchanged] = await watched(async (room) => {
+      await vanish(room, 3);
+      await ring(room);
+      expect((await attempt(room, 2, "skip")).status).toBe(409);
+      await enter(room, room.sessions[1]);
+    });
+    expect(await canAssassinate(replaced.room)).toEqual([4]);
+    expect(await canAssassinate(unchanged.room)).toEqual([5]);
+    expect(replaced.seen).toEqual(unchanged.seen);
+    expect(replaced.seen[0].at(-1).live.presence).toEqual(["online", "online", "offline", "online", "online"]);
+  });
+
+  it("looks the same to the others whoever is skipped", async () => {
+    const [first, second] = await watched(async (room) => {
+      await edit(room, (value) => { value.stepAt -= 180_000; });
+      expect((await attempt(room, 1, "skip")).status).toBe(200);
+    });
+    expect(await canAssassinate(first.room)).toEqual([4]);
+    expect(await canAssassinate(second.room)).toEqual([4]);
+    expect(first.seen).toEqual(second.seen);
+    expect(first.seen[0].at(-1).live.notices).toEqual([{ type: "skipped", name: "Host", stage: "assassin" }]);
+  });
 });
 
 describe("quest cards", () => {
