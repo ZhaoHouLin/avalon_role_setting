@@ -36,6 +36,7 @@ const problem = ref(null)
 const copied = ref('')
 const showLink = ref(false)
 const transfer = ref(null)
+const linkedRoom = ref(false)
 const form = reactive({ createName: '', joinCode: '', joinName: '' })
 const claim = reactive({ step: 'pick', code: '', players: [], approvals: 0, needed: 2, until: 0, check: '', error: null })
 
@@ -109,6 +110,7 @@ function toEntry(code = '') {
   transfer.value = null
   problem.value = null
   form.joinCode = code
+  linkedRoom.value = !!code
   mode.value = 'entry'
   router.replace({ path: route.path, query: code ? { room: code } : {} })
 }
@@ -336,7 +338,10 @@ onMounted(async () => {
   window.addEventListener('online', onOnline)
 
   const moveCode = readMoveCode()
-  const code = normalizeRoomCode(String(route.query.room ?? ''))
+  // On a prerendered page route.query is still empty here; the address bar is not.
+  const linked = new URLSearchParams(location.search).get('room')
+  linkedRoom.value = !!linked
+  const code = normalizeRoomCode(linked ?? '')
   form.joinCode = code ?? ''
   if (!apiBase) {
     mode.value = 'entry'
@@ -391,7 +396,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <form v-if="!route.query.room" class="play-panel" @submit.prevent="createRoom">
+        <form v-if="!linkedRoom" class="play-panel" @submit.prevent="createRoom">
           <h1 class="play-title">建立房間</h1>
           <label class="play-label" for="create-name">你的名字</label>
           <input id="create-name" v-model="form.createName" class="play-input" type="text" maxlength="24" autocomplete="off" placeholder="1 到 24 個字">
