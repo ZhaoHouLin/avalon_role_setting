@@ -13,6 +13,15 @@
 
 角色只在目前瀏覽器記憶體中產生，不會送到伺服器或儲存在 localStorage。重新整理會重新洗牌；結束頁會顯示座位與角色，請等所有人都看完再查看。
 
+## 多人連線
+
+每人用自己的手機：建房、掃 QR code 或輸入房碼加入、在大廳等人到齊，開始後只看自己的牌。原本「一支手機傳著看」的玩法不變。
+
+- **開啟方式**：建置或開發時設定環境變數 `NUXT_PUBLIC_MULTIPLAYER_API`，值是後端 Worker 的網址（例如 `https://rooms.example`，結尾不加斜線）。沒設定時首頁和以前完全一樣，沒有多人連線入口。後端見 `worker/README.md`。
+- **頁面**：`/play`。`/play?room=<房碼>` 直接進房，或帶著房碼的加入表單；換手機的 QR code 會連到 `/play?room=<房碼>#move=<代碼>`。程式在 `app/pages/play.vue`，API、即時連線、中文說明與座位記憶分別在 `app/utils/` 的 `multiplayer.js`、`live-room.js`、`multiplayer-text.js`、`seat-store.js`。
+- **這支手機存了什麼**：只在 `localStorage` 存座位憑證與玩家 id，鍵名是 `avalon-seat:<房碼>`，另有 `avalon-seat:last` 記最後一次的房碼（首頁用它顯示「回到房間」）。角色牌不存，每次都向後端取得。離開房間、座位換到別支手機或被移出時會刪除。
+- **保密**：憑證、申請座位用的 key、換手機代碼都不顯示、不放進網址的查詢字串、不寫進 console。換手機代碼只在網址 `#` 後面，讀到後立即用 `history.replaceState` 拿掉。角色牌蓋住時，角色資料不在 DOM 裡，按住才顯示。
+
 ## 開發
 
 需要 Node.js 22.22.3+、24.15.0+ 或 26+。
