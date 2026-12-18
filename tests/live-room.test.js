@@ -237,3 +237,66 @@ test('the token is only ever sent in the hello message', () => {
   assert.equal(sockets[0].url.includes('tok-1'), false)
   assert.deepEqual(sockets[0].sent.filter((text) => text.includes('tok-1')), ['{"type":"hello","token":"tok-1"}'])
 })
+
+// --- A handshake the server refuses shows up as a plain 1006 -------------------------------
+
+const settle = () => new Promise((resolve) => setImmediate(resolve))
+
+test('a handshake that fails because the room is gone ends with 4404 and does not reconnect', async () => {
+  let asked = 0
+  const { sockets, time, events } = setup({ checkRoom: async () => { asked += 1; return false } })
+  sockets[0].drop(1006)
+  await settle()
+  assert.equal(asked, 1)
+  assert.deepEqual(events.ends, [4404])
+  assert.equal(time.count(), 0)
+  assert.equal(sockets.length, 1)
+})
+
+test('a handshake that fails while the room is still there is retried as before', async () => {
+  const { sockets, time, events } = setup({ checkRoom: async () => true })
+  sockets[0].drop(1006)
+  await settle()
+  assert.deepEqual(events.ends, [])
+  assert.deepEqual(time.pending(), [1000])
+  time.fire()
+  assert.equal(sockets.length, 2)
+})
+
+test('a handshake that fails while the server cannot be asked either is retried as before', async () => {
+  const { sockets, time, events } = setup({ checkRoom: async () => null })
+  sockets[0].drop(1006)
+  await settle()
+  assert.deepEqual(events.ends, [])
+  assert.deepEqual(time.pending(), [1000])
+})
+
+test('a connection that had opened and then dropped is retried without asking', async () => {
+  let asked = 0
+  const { sockets, time } = setup({ checkRoom: async () => { asked += 1; return false } })
+  sockets[0].open()
+  sockets[0].receive(state())
+  sockets[0].drop(1006)
+  await settle()
+  assert.equal(asked, 0)
+  assert.deepEqual(time.pending(), [1000])
+})
+
+test('an answer that comes back after close or retry changes nothing', async () => {
+  let answer
+  const { room, sockets, time, events } = setup({ checkRoom: () => new Promise((resolve) => { answer = resolve }) })
+  sockets[0].drop(1006)
+  await settle()
+  room.retry()
+  assert.equal(sockets.length, 2)
+  answer(false)
+  await settle()
+  assert.deepEqual(events.ends, [])
+  sockets[1].drop(1006)
+  await settle()
+  room.close()
+  answer(false)
+  await settle()
+  assert.deepEqual(events.ends, [])
+  assert.equal(time.count(), 0)
+})

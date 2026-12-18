@@ -18,6 +18,21 @@ export function secondsLeft(until, offset, localNow = Date.now()) {
   return Math.max(0, Math.ceil((until - (localNow + offset)) / 1000))
 }
 
+// true, false only when the server says there is no such room, null when it cannot tell.
+export async function roomExists(api, code) {
+  try {
+    await api.getRoom(code)
+    return true
+  } catch (error) {
+    return error?.status === 404 ? false : null
+  }
+}
+
+// A seat claim lasts 2 minutes on the server and its answer carries no server time,
+// so the time it was made is read off its expiry.
+const CLAIM_MS = 2 * 60 * 1000
+export const claimClock = (expiresAt, localNow = Date.now()) => expiresAt - CLAIM_MS - localNow
+
 function failure(status, message) {
   const error = new Error(message)
   error.status = status

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  createMultiplayerApi, normalizeRoomCode, joinUrl, moveUrl, serverClock, secondsLeft
+  createMultiplayerApi, normalizeRoomCode, joinUrl, moveUrl, serverClock, secondsLeft, roomExists, claimClock
 } from '../app/utils/multiplayer.js'
 
 const BASE = 'https://rooms.example'
@@ -126,4 +126,24 @@ test('serverClock gives the offset to the server and secondsLeft counts down on 
   assert.equal(secondsLeft(130_000, 6_000, 100_001), 24)
   assert.equal(secondsLeft(130_000, 6_000, 124_000), 0)
   assert.equal(secondsLeft(130_000, 6_000, 200_000), 0)
+})
+
+test('roomExists is true for a room, false only for 404 and unknown otherwise', async () => {
+  const answers = { ROOMHERE: () => Response.json({ roomCode: 'ROOMHERE', players: [] }),
+    ROOMGONE: () => Response.json({ error: 'Room not found' }, { status: 404 }),
+    BUSYBUSY: () => Response.json({ error: 'Internal error' }, { status: 500 }) }
+  const { api } = recorder((url) => answers[url.split('/').pop()]())
+  assert.equal(await roomExists(api, 'ROOMHERE'), true)
+  assert.equal(await roomExists(api, 'ROOMGONE'), false)
+  assert.equal(await roomExists(api, 'BUSYBUSY'), null)
+  const offline = createMultiplayerApi(BASE, async () => { throw new TypeError('Failed to fetch') })
+  assert.equal(await roomExists(offline, 'ROOMHERE'), null)
+})
+
+test('claimClock reads the server time off a fresh 2 minute claim, so a fast phone still counts 2 minutes', () => {
+  const serverNow = 1_000_000
+  const phoneNow = serverNow + 90_000 // the phone is 90 seconds ahead
+  const offset = claimClock(serverNow + 120_000, phoneNow)
+  assert.equal(offset, -90_000)
+  assert.equal(secondsLeft(serverNow + 120_000, offset, phoneNow), 120)
 })

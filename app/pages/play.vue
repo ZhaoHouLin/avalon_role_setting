@@ -1,5 +1,5 @@
 <script setup>
-import { createMultiplayerApi, normalizeRoomCode, joinUrl, moveUrl, serverClock, secondsLeft } from '~/utils/multiplayer.js'
+import { createMultiplayerApi, normalizeRoomCode, joinUrl, moveUrl, serverClock, secondsLeft, roomExists, claimClock } from '~/utils/multiplayer.js'
 import { explain, explainClose, notice } from '~/utils/multiplayer-text.js'
 import { connectRoom } from '~/utils/live-room.js'
 import { createSeatStore } from '~/utils/seat-store.js'
@@ -22,6 +22,7 @@ let claimSecret = null
 let pollTimer = null
 let ticker = null
 let stateVersion = 0
+let unmounted = false
 
 const mode = ref('loading') // loading | entry | claim | room
 const roomCode = ref('')
@@ -39,7 +40,7 @@ const transfer = ref(null)
 const transferPanel = ref(null)
 const linkedRoom = ref(false)
 const form = reactive({ createName: '', joinCode: '', joinName: '' })
-const claim = reactive({ step: 'pick', code: '', players: [], approvals: 0, needed: 2, until: 0, check: '', error: null })
+const claim = reactive({ step: 'pick', code: '', players: [], approvals: 0, needed: 2, until: 0, offset: 0, check: '', error: null })
 
 const inviteUrl = computed(() => (import.meta.client && roomCode.value ? joinUrl(location.origin, baseURL, roomCode.value) : ''))
 const players = computed(() => view.value?.players ?? [])
@@ -57,7 +58,7 @@ const startReason = computed(() => {
 const recent = computed(() => (liveInfo.value?.notices ?? []).slice(-3).reverse().map(notice).filter(Boolean))
 const claims = computed(() => liveInfo.value?.claims ?? [])
 const transferLeft = computed(() => (transfer.value ? secondsLeft(transfer.value.until, offset.value, tick.value) : 0))
-const claimLeft = computed(() => secondsLeft(claim.until, 0, tick.value))
+const claimLeft = computed(() => secondsLeft(claim.until, claim.offset, tick.value))
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 const claimLeftFor = (item) => secondsLeft(item.until, offset.value, tick.value)
 
@@ -81,6 +82,8 @@ function onEnd(code) {
 }
 
 function enterRoom(code, data) {
+  // An answer that arrives after the page was left must not open anything.
+  if (unmounted) return
   stopPolling()
   roomCode.value = code
   seat = data
@@ -94,7 +97,8 @@ function enterRoom(code, data) {
   room?.close()
   room = connectRoom({
     baseUrl: apiBase, code, token: data.token, playerId: data.playerId,
-    onState, onStatus: (status) => { conn.value = status }, onEnd
+    onState, onStatus: (status) => { conn.value = status }, onEnd,
+    checkRoom: () => roomExists(api, code)
   })
   router.replace({ path: route.path, query: { room: code } })
 }
@@ -260,6 +264,7 @@ function chooseSeat(playerId) {
     claim.approvals = result.approvals
     claim.needed = result.needed
     claim.until = result.expiresAt
+    claim.offset = claimClock(result.expiresAt)
     claim.error = null
     claim.step = 'wait'
     startPolling()
@@ -333,8 +338,6 @@ function onVisible() {
 function onOnline() {
   if (room && !closed.value) room.retry()
 }
-
-let unmounted = false
 
 onMounted(() => {
   let storage = null
@@ -474,7 +477,10 @@ onBeforeUnmount(() => {
           <p>{{ closed.next }}</p>
           <button v-if="closed.code === 4000 || closed.code === 'mismatch'" class="play-button" type="button" @click="resume">{{ closed.code === 4000 ? '在這裡繼續' : '再試一次' }}</button>
           <button v-else-if="closed.code === 4401" class="play-button" type="button" @click="rejoin">重新加入</button>
-          <NuxtLink v-else-if="closed.code === 4404" class="play-button" to="/">回首頁</NuxtLink>
+          <template v-else-if="closed.code === 4404">
+            <button class="play-button" type="button" @click="toEntry('')">開新房間</button>
+            <NuxtLink class="text-button" to="/">回首頁</NuxtLink>
+          </template>
           <button v-else class="play-button" type="button" @click="toEntry('')">離開這個畫面</button>
         </div>
 

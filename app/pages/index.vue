@@ -1,5 +1,6 @@
 <script setup>
 import { createSeatStore } from '~/utils/seat-store.js'
+import { createMultiplayerApi, roomExists } from '~/utils/multiplayer.js'
 
 const playerCounts = [5, 6, 7, 8, 9, 10]
 const { app } = useRuntimeConfig()
@@ -7,13 +8,18 @@ const tableUrl = computed(() => `${app.baseURL}roles/round-table.svg`)
 const multiplayerApi = useRuntimeConfig().public.multiplayerApi
 const lastRoom = ref('')
 
-onMounted(() => {
+onMounted(async () => {
   if (!multiplayerApi) return
-  try {
-    const store = createSeatStore(window.localStorage)
-    const code = store.last()
-    if (code && store.load(code)) lastRoom.value = code
-  } catch { /* blocked storage: nothing to go back to */ }
+  let store
+  try { store = createSeatStore(window.localStorage) } catch { return /* blocked storage: nothing to go back to */ }
+  const code = store.last()
+  if (!code || !store.load(code)) return
+  lastRoom.value = code
+  // A room that has been cleared away is not offered again; one that cannot be checked still is.
+  if ((await roomExists(createMultiplayerApi(multiplayerApi), code)) === false) {
+    store.forget(code)
+    lastRoom.value = ''
+  }
 })
 </script>
 
