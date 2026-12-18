@@ -36,6 +36,7 @@ const problem = ref(null)
 const copied = ref('')
 const showLink = ref(false)
 const transfer = ref(null)
+const transferPanel = ref(null)
 const linkedRoom = ref(false)
 const form = reactive({ createName: '', joinCode: '', joinName: '' })
 const claim = reactive({ step: 'pick', code: '', players: [], approvals: 0, needed: 2, until: 0, check: '', error: null })
@@ -195,6 +196,9 @@ function makeTransfer() {
   return run('transfer', 'transfer', async () => {
     const result = await api.transferSeat(roomCode.value, seat.token)
     transfer.value = { url: moveUrl(location.origin, baseURL, roomCode.value, result.code), until: result.expiresAt }
+    // The panel sits at the end of the page; bring the QR code into view.
+    await nextTick()
+    transferPanel.value?.scrollIntoView({ block: 'start', behavior: 'smooth' })
   })
 }
 
@@ -549,7 +553,7 @@ onBeforeUnmount(() => {
           </ul>
 
           <!-- Moving to another phone while this one is at hand -->
-          <div v-if="transfer" class="play-panel">
+          <div v-if="transfer" ref="transferPanel" class="play-panel">
             <h2 class="play-title small">用新手機掃這個 QR code</h2>
             <template v-if="transferLeft > 0">
               <QrCode :text="transfer.url" label="換手機的 QR code" />
