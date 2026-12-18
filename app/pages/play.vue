@@ -1,0 +1,556 @@
+<script setup>
+import { createMultiplayerApi, normalizeRoomCode, joinUrl, moveUrl, serverClock, secondsLeft } from '~/utils/multiplayer.js'
+import { explain, explainClose, notice } from '~/utils/multiplayer-text.js'
+import { connectRoom } from '~/utils/live-room.js'
+import { createSeatStore } from '~/utils/seat-store.js'
+
+const config = useRuntimeConfig()
+const baseURL = config.app.baseURL
+const apiBase = config.public.multiplayerApi
+const api = createMultiplayerApi(apiBase)
+const route = useRoute()
+const router = useRouter()
+
+const PRESENCE = { online: '在線', away: '暫離', offline: '離線' }
+const CONNECTION = { connecting: '連線中', live: '已連線', retrying: '重新連線中' }
+
+// Tokens, claim keys and move codes stay in plain variables: nothing here is rendered.
+let store = createSeatStore(null)
+let seat = null
+let room = null
+let claimSecret = null
+let pollTimer = null
+let ticker = null
+let stateVersion = 0
+
+const mode = ref('loading') // loading | entry | claim | room
+const roomCode = ref('')
+const view = ref(null)
+const liveInfo = ref(null)
+const conn = ref('connecting')
+const closed = ref(null)
+const offset = ref(0)
+const tick = ref(Date.now())
+const busy = ref('')
+const problem = ref(null)
+const copied = ref('')
+const showLink = ref(false)
+const transfer = ref(null)
+const form = reactive({ createName: '', joinCode: '', joinName: '' })
+const claim = reactive({ step: 'pick', code: '', players: [], approvals: 0, needed: 2, until: 0, check: '', error: null })
+
+const inviteUrl = computed(() => (import.meta.client && roomCode.value ? joinUrl(location.origin, baseURL, roomCode.value) : ''))
+const players = computed(() => view.value?.players ?? [])
+const me = computed(() => players.value.find((player) => player.id === view.value?.playerId) ?? null)
+const inLobby = computed(() => view.value?.phase === 'lobby')
+const inGame = computed(() => view.value?.phase === 'playing')
+const connLabel = computed(() => CONNECTION[conn.value])
+const presenceOf = (index) => PRESENCE[liveInfo.value?.presence?.[index]] ?? ''
+const isOffline = (index) => liveInfo.value?.presence?.[index] === 'offline'
+const startReason = computed(() => {
+  if (players.value.length < 5 || players.value.length > 10) return '要 5 到 10 人才能開始'
+  if (players.value.some((player) => !player.ready)) return '要全員都按「準備好了」才能開始'
+  return ''
+})
+const recent = computed(() => (liveInfo.value?.notices ?? []).slice(-3).reverse().map(notice).filter(Boolean))
+const claims = computed(() => liveInfo.value?.claims ?? [])
+const transferLeft = computed(() => (transfer.value ? secondsLeft(transfer.value.until, offset.value, tick.value) : 0))
+const claimLeft = computed(() => secondsLeft(claim.until, 0, tick.value))
+const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+const claimLeftFor = (item) => secondsLeft(item.until, offset.value, tick.value)
+
+function onState(message) {
+  stateVersion += 1
+  view.value = message.state
+  liveInfo.value = message.live
+  offset.value = serverClock(message.now)
+  closed.value = null
+}
+
+function onEnd(code) {
+  closed.value = { code, ...explainClose(code) }
+  if (code === 4001 || code === 4401 || code === 4404) {
+    store.forget(roomCode.value)
+    seat = null
+    room?.close()
+    room = null
+    transfer.value = null
+  }
+}
+
+function enterRoom(code, data) {
+  stopPolling()
+  roomCode.value = code
+  seat = data
+  view.value = null
+  liveInfo.value = null
+  closed.value = null
+  transfer.value = null
+  problem.value = null
+  conn.value = 'connecting'
+  mode.value = 'room'
+  room?.close()
+  room = connectRoom({
+    baseUrl: apiBase, code, token: data.token, playerId: data.playerId,
+    onState, onStatus: (status) => { conn.value = status }, onEnd
+  })
+  router.replace({ path: route.path, query: { room: code } })
+}
+
+function toEntry(code = '') {
+  room?.close()
+  room = null
+  seat = null
+  stopPolling()
+  roomCode.value = ''
+  view.value = null
+  liveInfo.value = null
+  closed.value = null
+  transfer.value = null
+  problem.value = null
+  form.joinCode = code
+  mode.value = 'entry'
+  router.replace({ path: route.path, query: code ? { room: code } : {} })
+}
+
+// Runs one request. The same call can be offered again from the error box.
+async function run(name, action, task) {
+  if (busy.value) return
+  busy.value = name
+  problem.value = null
+  const version = stateVersion
+  try {
+    await task(version)
+  } catch (error) {
+    problem.value = {
+      ...explain(error, action),
+      again: () => run(name, action, task),
+      moved: action === 'join' && error?.status === 409 && error?.message === 'Game already started'
+    }
+  } finally {
+    busy.value = ''
+  }
+}
+
+// An HTTP answer only fills the gap until the live message arrives, and never overwrites a newer one.
+function adopt(partial, version) {
+  if (version === stateVersion && view.value) view.value = { ...view.value, ...partial }
+}
+
+const validName = (text) => text.length >= 1 && [...text].length <= 24
+
+function createRoom() {
+  return run('create', 'create', async () => {
+    const name = form.createName.trim()
+    if (!validName(name)) throw Object.assign(new Error('Name must be 1 to 24 characters'), { status: 400 })
+    const result = await api.createRoom(name)
+    const data = { token: result.token, playerId: result.playerId }
+    store.save(result.roomCode, data)
+    enterRoom(result.roomCode, data)
+  })
+}
+
+function joinRoom() {
+  return run('join', 'join', async () => {
+    const code = normalizeRoomCode(form.joinCode)
+    if (!code) {
+      problem.value = { title: '房碼不正確', next: '房碼是 8 個英文字母或數字，請再確認一次', again: null, moved: false }
+      return
+    }
+    const name = form.joinName.trim()
+    if (!validName(name)) throw Object.assign(new Error('Name must be 1 to 24 characters'), { status: 400 })
+    const result = await api.joinRoom(code, name)
+    const data = { token: result.token, playerId: result.playerId }
+    store.save(code, data)
+    enterRoom(code, data)
+  })
+}
+
+function toggleReady() {
+  return run('ready', 'ready', async (version) => {
+    const result = await api.setReady(roomCode.value, seat.token, !me.value?.ready)
+    adopt({ players: result.players }, version)
+  })
+}
+
+const startGame = () => run('start', 'start', () => api.startGame(roomCode.value, seat.token))
+
+function kick(playerId) {
+  return run('kick', 'kick', async (version) => {
+    adopt(await api.kickPlayer(roomCode.value, seat.token, playerId), version)
+  })
+}
+
+function leave() {
+  return run('leave', 'leave', async () => {
+    await api.leaveRoom(roomCode.value, seat.token)
+    store.forget(roomCode.value)
+    toEntry('')
+  })
+}
+
+function makeTransfer() {
+  return run('transfer', 'transfer', async () => {
+    const result = await api.transferSeat(roomCode.value, seat.token)
+    transfer.value = { url: moveUrl(location.origin, baseURL, roomCode.value, result.code), until: result.expiresAt }
+  })
+}
+
+function approve(item) {
+  return run(`approve-${item.id}`, 'approve', async (version) => {
+    adopt(await api.approveClaim(roomCode.value, seat.token, item.id), version)
+  })
+}
+
+async function copyLink() {
+  try {
+    await navigator.clipboard.writeText(inviteUrl.value)
+    copied.value = '已複製連結'
+  } catch {
+    copied.value = '無法自動複製，請長按下方連結來複製'
+    showLink.value = true
+  }
+}
+
+function resume() {
+  closed.value = null
+  conn.value = 'connecting'
+  room?.retry()
+}
+
+function rejoin() {
+  const code = roomCode.value
+  toEntry(code)
+}
+
+// --- A phone that has lost its seat asks for it back -------------------------------------
+
+function stopPolling() {
+  clearInterval(pollTimer)
+  pollTimer = null
+}
+
+function openClaim() {
+  return run('claim-list', 'claim-seat', async () => {
+    const code = normalizeRoomCode(form.joinCode)
+    if (!code) {
+      problem.value = { title: '房碼不正確', next: '房碼是 8 個英文字母或數字，請再確認一次', again: null, moved: false }
+      return
+    }
+    const result = await api.getRoom(code)
+    claim.code = code
+    claim.players = result.players.map(({ id, name }) => ({ id, name }))
+    claim.step = 'pick'
+    claim.error = null
+    mode.value = 'claim'
+  })
+}
+
+function chooseSeat(playerId) {
+  return run('claim-seat', 'claim-seat', async () => {
+    const result = await api.requestSeat(claim.code, playerId, store.load(claim.code)?.token ?? '')
+    claimSecret = { id: result.claim, key: result.key }
+    claim.check = result.check
+    claim.approvals = result.approvals
+    claim.needed = result.needed
+    claim.until = result.expiresAt
+    claim.error = null
+    claim.step = 'wait'
+    startPolling()
+  })
+}
+
+function startPolling() {
+  stopPolling()
+  pollTimer = setInterval(pollOnce, 2000)
+}
+
+let polling = false
+async function pollOnce() {
+  if (polling || !claimSecret) return
+  polling = true
+  try {
+    const result = await api.pollSeat(claim.code, claimSecret.id, claimSecret.key)
+    if (!result.done) {
+      claim.approvals = result.approvals
+      claim.needed = result.needed
+      claim.until = result.expiresAt
+      return
+    }
+    stopPolling()
+    const data = { token: result.token, playerId: result.state.playerId }
+    claimSecret = null
+    store.save(claim.code, data)
+    enterRoom(claim.code, data)
+  } catch (error) {
+    stopPolling()
+    claim.error = { ...explain(error, 'poll'), canResume: error?.status === 0 }
+  } finally {
+    polling = false
+  }
+}
+
+function resumePolling() {
+  claim.error = null
+  startPolling()
+}
+
+function askAgain() {
+  stopPolling()
+  claimSecret = null
+  claim.error = null
+  return openClaim()
+}
+
+function backToEntry() {
+  stopPolling()
+  claimSecret = null
+  mode.value = 'entry'
+  problem.value = null
+}
+
+// --- Start up ----------------------------------------------------------------------------
+
+function readMoveCode() {
+  const match = /^#move=([^&]+)/.exec(location.hash)
+  if (!match) return null
+  // The code must not stay in the address bar or in the history.
+  history.replaceState(history.state, '', `${location.pathname}${location.search}`)
+  return decodeURIComponent(match[1])
+}
+
+function onVisible() {
+  if (!document.hidden && room && !closed.value) room.retry()
+}
+
+function onOnline() {
+  if (room && !closed.value) room.retry()
+}
+
+onMounted(async () => {
+  let storage = null
+  try { storage = window.localStorage } catch { /* blocked storage: seats are simply not remembered */ }
+  store = createSeatStore(storage)
+  ticker = setInterval(() => { tick.value = Date.now() }, 1000)
+  document.addEventListener('visibilitychange', onVisible)
+  window.addEventListener('online', onOnline)
+
+  const moveCode = readMoveCode()
+  const code = normalizeRoomCode(String(route.query.room ?? ''))
+  form.joinCode = code ?? ''
+  if (!apiBase) {
+    mode.value = 'entry'
+    return
+  }
+  if (code && moveCode) {
+    mode.value = 'entry'
+    await run('claim-code', 'claim-code', async () => {
+      const result = await api.claimWithCode(code, moveCode)
+      const data = { token: result.token, playerId: result.state.playerId }
+      store.save(code, data)
+      enterRoom(code, data)
+    })
+    return
+  }
+  const remembered = code ? store.load(code) : null
+  if (code && remembered) {
+    enterRoom(code, remembered)
+    return
+  }
+  mode.value = 'entry'
+})
+
+onBeforeUnmount(() => {
+  clearInterval(ticker)
+  stopPolling()
+  room?.close()
+  document.removeEventListener('visibilitychange', onVisible)
+  window.removeEventListener('online', onOnline)
+})
+</script>
+
+<template>
+  <section class="play-wrap">
+    <div class="play-scroll">
+      <p v-if="mode === 'loading'" class="play-hint">載入中…</p>
+
+      <div v-else-if="!apiBase" class="play-panel">
+        <h1 class="play-title">多人連線尚未開啟</h1>
+        <p class="play-hint">這個網站沒有設定多人連線的伺服器。</p>
+        <NuxtLink class="play-button" to="/">回首頁</NuxtLink>
+      </div>
+
+      <!-- Create or join -->
+      <template v-else-if="mode === 'entry'">
+        <div v-if="problem" class="play-problem" role="alert">
+          <strong>{{ problem.title }}</strong>
+          <p>{{ problem.next }}</p>
+          <div class="play-row">
+            <button v-if="problem.again" class="play-button" type="button" @click="problem.again()">再試一次</button>
+            <button v-if="problem.moved" class="play-button quiet" type="button" @click="openClaim">我換了手機（原本就在這房）</button>
+          </div>
+        </div>
+
+        <form v-if="!route.query.room" class="play-panel" @submit.prevent="createRoom">
+          <h1 class="play-title">建立房間</h1>
+          <label class="play-label" for="create-name">你的名字</label>
+          <input id="create-name" v-model="form.createName" class="play-input" type="text" maxlength="24" autocomplete="off" placeholder="1 到 24 個字">
+          <button class="play-button" type="submit" :disabled="!!busy">{{ busy === 'create' ? '建立中…' : '建立房間' }}</button>
+        </form>
+
+        <form class="play-panel" @submit.prevent="joinRoom">
+          <h1 class="play-title">加入房間</h1>
+          <label class="play-label" for="join-code">房碼</label>
+          <input id="join-code" v-model="form.joinCode" class="play-input code-input" type="text" autocomplete="off" autocapitalize="characters" placeholder="例如 ABCD 2345">
+          <label class="play-label" for="join-name">你的名字</label>
+          <input id="join-name" v-model="form.joinName" class="play-input" type="text" maxlength="24" autocomplete="off" placeholder="1 到 24 個字">
+          <button class="play-button" type="submit" :disabled="!!busy">{{ busy === 'join' ? '加入中…' : '加入房間' }}</button>
+          <button class="text-button" type="button" :disabled="!!busy" @click="openClaim">我換了手機（原本就在這房）</button>
+        </form>
+        <NuxtLink class="text-button play-back" to="/">← 回首頁</NuxtLink>
+      </template>
+
+      <!-- A new phone asking for a seat -->
+      <template v-else-if="mode === 'claim'">
+        <div v-if="problem" class="play-problem" role="alert">
+          <strong>{{ problem.title }}</strong>
+          <p>{{ problem.next }}</p>
+          <button v-if="problem.again" class="play-button" type="button" @click="problem.again()">再試一次</button>
+        </div>
+
+        <div v-if="claim.step === 'pick'" class="play-panel">
+          <h1 class="play-title">哪一個是你？</h1>
+          <p class="play-hint">選你原本的座位。只有離線的座位可以接回。</p>
+          <ul class="play-list">
+            <li v-for="player in claim.players" :key="player.id" class="play-player">
+              <span class="player-name">{{ player.name }}</span>
+              <button class="play-button small" type="button" :disabled="!!busy" @click="chooseSeat(player.id)">這是我</button>
+            </li>
+          </ul>
+          <button class="text-button" type="button" @click="backToEntry">← 返回</button>
+        </div>
+
+        <div v-else class="play-panel">
+          <h1 class="play-title">等大家同意</h1>
+          <p class="play-hint">請把這組數字唸給在場的人聽，等兩位在線玩家按同意</p>
+          <p class="check-digits" aria-label="確認數字">{{ claim.check }}</p>
+          <p class="play-meta">已同意 {{ claim.approvals }} ／ {{ claim.needed }} 位 · 剩下 {{ clock(claimLeft) }}</p>
+          <div v-if="claim.error" class="play-problem" role="alert">
+            <strong>{{ claim.error.title }}</strong>
+            <p>{{ claim.error.next }}</p>
+            <button v-if="claim.error.canResume" class="play-button" type="button" @click="resumePolling">再試一次</button>
+          </div>
+          <p v-else-if="claimLeft === 0" class="play-hint">申請已經過期。</p>
+          <button class="play-button" type="button" :disabled="!!busy" @click="askAgain">重新申請</button>
+          <button class="text-button" type="button" @click="backToEntry">← 返回</button>
+        </div>
+      </template>
+
+      <!-- In a room -->
+      <template v-else>
+        <div class="play-status" :class="conn" role="status"><span class="status-dot"></span>{{ connLabel }}</div>
+
+        <div v-if="closed" class="play-problem" role="alert">
+          <strong>{{ closed.title }}</strong>
+          <p>{{ closed.next }}</p>
+          <button v-if="closed.code === 4000 || closed.code === 'mismatch'" class="play-button" type="button" @click="resume">{{ closed.code === 4000 ? '在這裡繼續' : '再試一次' }}</button>
+          <button v-else-if="closed.code === 4401" class="play-button" type="button" @click="rejoin">重新加入</button>
+          <NuxtLink v-else-if="closed.code === 4404" class="play-button" to="/">回首頁</NuxtLink>
+          <button v-else class="play-button" type="button" @click="toEntry('')">離開這個畫面</button>
+        </div>
+
+        <p v-if="!view && !closed" class="play-hint">正在取得房間資料…</p>
+
+        <template v-if="view && !closed">
+          <div v-if="problem" class="play-problem" role="alert">
+            <strong>{{ problem.title }}</strong>
+            <p>{{ problem.next }}</p>
+            <button v-if="problem.again" class="play-button" type="button" @click="problem.again()">再試一次</button>
+          </div>
+
+          <!-- Requests for a seat, shown to every connected player -->
+          <div v-for="item in claims" :key="item.id" class="play-panel claim-card">
+            <h2 class="play-title small">{{ item.name }} 的座位要換到新手機</h2>
+            <p class="check-digits" aria-label="確認數字">{{ item.check }}</p>
+            <p class="play-warning">請當面聽本人唸出這組數字再按同意</p>
+            <p class="play-meta">
+              已同意：{{ item.approvals.length ? item.approvals.join('、') : '還沒有人' }} · 剩下 {{ clock(claimLeftFor(item)) }}
+            </p>
+            <template v-if="item.name !== me?.name">
+              <p v-if="item.approvals.includes(me?.name)" class="play-meta strong">你已同意</p>
+              <button v-else class="play-button" type="button" :disabled="!!busy || conn !== 'live'" @click="approve(item)">同意</button>
+            </template>
+            <p v-else class="play-meta">這是你的座位</p>
+          </div>
+
+          <!-- Lobby -->
+          <template v-if="inLobby">
+            <div class="play-panel">
+              <p class="stage-step">房碼</p>
+              <p class="room-code" aria-label="房碼">{{ roomCode }}</p>
+              <QrCode v-if="inviteUrl" :text="inviteUrl" label="加入房間的 QR code" />
+              <button class="play-button quiet" type="button" @click="copyLink">複製連結</button>
+              <p v-if="copied" class="play-meta" role="status">{{ copied }}</p>
+              <p v-if="showLink" class="play-link">{{ inviteUrl }}</p>
+            </div>
+
+            <div class="play-panel">
+              <h2 class="play-title small">玩家（{{ players.length }} ／ 10）</h2>
+              <ul class="play-list">
+                <li v-for="(player, index) in players" :key="player.id" class="play-player">
+                  <span class="player-name">{{ player.name }}<em v-if="player.id === me?.id">（你）</em></span>
+                  <span class="player-tags">
+                    <span v-if="player.isHost" class="tag host">房主</span>
+                    <span v-if="player.ready" class="tag ready">已準備</span>
+                    <span class="tag" :class="liveInfo?.presence?.[index]">{{ presenceOf(index) }}</span>
+                  </span>
+                  <button v-if="me?.isHost && player.id !== me.id && isOffline(index)" class="play-button small danger" type="button" :disabled="!!busy" @click="kick(player.id)">移除</button>
+                </li>
+              </ul>
+              <button class="play-button" type="button" :disabled="!!busy" @click="toggleReady">{{ me?.ready ? '取消準備' : '準備好了' }}</button>
+              <template v-if="me?.isHost">
+                <button class="play-button" type="button" :disabled="!!busy || !!startReason" @click="startGame">開始</button>
+                <p v-if="startReason" class="play-meta">{{ startReason }}</p>
+              </template>
+            </div>
+          </template>
+
+          <!-- Game running -->
+          <template v-else-if="inGame">
+            <PlayRoleCard :role="view.role" />
+            <div class="play-panel">
+              <h2 class="play-title small">遊戲進行中，出任務的畫面下一版加入</h2>
+              <ul class="play-list">
+                <li v-for="(player, index) in players" :key="player.id" class="play-player">
+                  <span class="player-name">{{ player.name }}<em v-if="player.id === me?.id">（你）</em></span>
+                  <span class="player-tags"><span class="tag" :class="liveInfo?.presence?.[index]">{{ presenceOf(index) }}</span></span>
+                </li>
+              </ul>
+            </div>
+          </template>
+
+          <ul v-if="recent.length" class="play-notices">
+            <li v-for="(line, index) in recent" :key="index">{{ line }}</li>
+          </ul>
+
+          <!-- Moving to another phone while this one is at hand -->
+          <div v-if="transfer" class="play-panel">
+            <h2 class="play-title small">用新手機掃這個 QR code</h2>
+            <template v-if="transferLeft > 0">
+              <QrCode :text="transfer.url" label="換手機的 QR code" />
+              <p class="play-meta">只能用一次，剩下 {{ clock(transferLeft) }}</p>
+            </template>
+            <p v-else class="play-hint">已失效</p>
+            <button class="play-button" type="button" :disabled="!!busy" @click="makeTransfer">重新產生</button>
+            <button class="text-button" type="button" @click="transfer = null">關閉</button>
+          </div>
+
+          <div class="play-row end">
+            <button v-if="!transfer" class="text-button" type="button" :disabled="!!busy" @click="makeTransfer">換手機</button>
+            <button v-if="inLobby" class="text-button" type="button" :disabled="!!busy" @click="leave">離開房間</button>
+          </div>
+        </template>
+      </template>
+    </div>
+  </section>
+</template>

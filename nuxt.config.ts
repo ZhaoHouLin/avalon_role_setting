@@ -19,7 +19,7 @@ export default defineNuxtConfig({
   },
   nitro: {
     prerender: {
-      routes: ['/5', '/6', '/7', '/8', '/9', '/10', '/fiveRoles', '/sixRoles', '/sevenRoles', '/eightRoles', '/nineRoles', '/tenRoles']
+      routes: ['/5', '/6', '/7', '/8', '/9', '/10', '/fiveRoles', '/sixRoles', '/sevenRoles', '/eightRoles', '/nineRoles', '/tenRoles', '/play']
     }
   },
   routeRules: {

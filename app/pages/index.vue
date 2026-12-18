@@ -1,7 +1,20 @@
 <script setup>
+import { createSeatStore } from '~/utils/seat-store.js'
+
 const playerCounts = [5, 6, 7, 8, 9, 10]
 const { app } = useRuntimeConfig()
 const tableUrl = computed(() => `${app.baseURL}roles/round-table.svg`)
+const multiplayerApi = useRuntimeConfig().public.multiplayerApi
+const lastRoom = ref('')
+
+onMounted(() => {
+  if (!multiplayerApi) return
+  try {
+    const store = createSeatStore(window.localStorage)
+    const code = store.last()
+    if (code && store.load(code)) lastRoom.value = code
+  } catch { /* blocked storage: nothing to go back to */ }
+})
 </script>
 
 <template>
@@ -9,6 +22,10 @@ const tableUrl = computed(() => `${app.baseURL}roles/round-table.svg`)
     <div class="landing-copy">
       <h1>今夜，<br><em>幾人入席？</em></h1>
       <p class="landing-description">選好人數後，手機沿著圓桌傳遞。<br>每個人只看見自己的身分，不需主持人。</p>
+      <div v-if="multiplayerApi" class="multi-entry">
+        <NuxtLink class="multi-link" to="/play">多人連線（每人一支手機） <span aria-hidden="true">↗</span></NuxtLink>
+        <NuxtLink v-if="lastRoom" class="multi-link quiet" :to="{ path: '/play', query: { room: lastRoom } }">回到房間 {{ lastRoom }}</NuxtLink>
+      </div>
       <div class="landing-footnote"><span>一場遊戲</span><span>五至十位玩家</span><span>不需主持人</span></div>
     </div>
 
