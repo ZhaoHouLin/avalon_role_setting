@@ -21,10 +21,14 @@ describe("opening a connection", () => {
     accepted.webSocket.accept();
   });
 
-  it("holds at most 50 connections in a room", async () => {
+  it("holds at most 20 connections that have not said hello, letting the oldest go", async () => {
     const room = await lobby(1);
-    for (let i = 0; i < 50; i += 1) await connect(room);
-    await expectError(await upgrade(room.code), 503, "Too many connections");
+    const silent = [];
+    for (let i = 0; i < 21; i += 1) silent.push(await connect(room));
+    expect(await silent[0].closed).toBe(4408);
+    const open = await inRoom(room, (_, state) => state.getWebSockets()
+      .filter((ws) => !ws.deserializeAttachment()?.closed).length);
+    expect(open).toBe(20);
   });
 });
 

@@ -6,6 +6,8 @@ import { assassinationHeir, closeVote, evilSeats, forfeitAssassination, passAssa
 export const HELLO_TIMEOUT_MS = 10 * 1000;
 export const MAX_CONNECTIONS = 50;
 export const MAX_SEAT_CONNECTIONS = 3;
+// Connections that have not said hello yet. Seats (10 x 3) plus these make MAX_CONNECTIONS.
+export const MAX_WAITING_CONNECTIONS = 20;
 // A phone that runs out of battery sends no close, so silence counts as gone.
 export const SILENT_MS = 60 * 1000;
 export const OFFLINE_MS = 2 * 60 * 1000;

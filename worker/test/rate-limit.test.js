@@ -42,6 +42,16 @@ describe("rate limiting", () => {
     expect((await join(client(), "ABCDEFGH", "Other")).status).toBe(404);
   });
 
+  it("counts seat claims together with joins", async () => {
+    const call = client();
+    const claim = () => call("/api/rooms/ABCDEFGH/claim", { method: "POST", body: JSON.stringify({ playerId: "x" }) });
+    const { statuses, limited } = await statusesUpToLimit(60, (i) => (i % 2 ? claim() : join(call, "ABCDEFGH", `P${i}`)));
+    expect(statuses.slice(0, 60)).toEqual(Array(60).fill(404));
+    expect(limited).toBeDefined();
+    await expectLimited(limited);
+    expect((await claim()).status).toBe(429);
+  });
+
   it("lets one source fill a room with 10 players", async () => {
     const call = client();
     const { roomCode } = await createRoom(call);

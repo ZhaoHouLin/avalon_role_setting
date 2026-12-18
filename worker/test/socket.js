@@ -1,19 +1,20 @@
 import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { expect } from "vitest";
-import { origin } from "./helpers.js";
+import { newIp, origin } from "./helpers.js";
 
 export const SECOND = 1000;
 export const MINUTE = 60 * SECOND;
 export const HOUR = 60 * MINUTE;
 
+// Every call comes from its own address unless the test names one.
 export const upgrade = (code, headers = {}) => exports.default.fetch(`https://avalon.test/api/rooms/${code}/ws`, {
-  headers: { Origin: origin, Upgrade: "websocket", ...headers },
+  headers: { Origin: origin, Upgrade: "websocket", "CF-Connecting-IP": newIp(), ...headers },
 });
 
 // An open connection that keeps everything it receives.
-export async function connect({ code }) {
-  const response = await upgrade(code);
+export async function connect({ code }, { ip } = {}) {
+  const response = await upgrade(code, ip ? { "CF-Connecting-IP": ip } : {});
   expect(response.status).toBe(101);
   const ws = response.webSocket;
   const inbox = [];
@@ -46,8 +47,8 @@ export async function connect({ code }) {
 }
 
 // Connects and says hello; `first` is the state that answered it.
-export async function enter(room, session) {
-  const connection = await connect(room);
+export async function enter(room, session, options) {
+  const connection = await connect(room, options);
   connection.send({ type: "hello", token: session.token });
   connection.first = await connection.next();
   expect(connection.first.type).toBe("state");

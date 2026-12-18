@@ -88,7 +88,7 @@ Either way the seat keeps its role, readiness, votes and host status. The old to
 
 ### Live updates
 
-`GET /api/rooms/:code/ws` with a WebSocket upgrade and an allowed `Origin`. Failures: `403` origin, `426` no upgrade, `404` no such room, `503` when the room already has 50 connections.
+`GET /api/rooms/:code/ws` with a WebSocket upgrade and an allowed `Origin`. Failures: `403` origin, `426` no upgrade, `429` more than 60 connections a minute from one source, `404` no such room, `503` when the room already has 50 connections. A room keeps at most 20 connections that have not said hello yet; opening one more closes the oldest of them with `4408`, so seats that have said hello are never pushed out.
 
 The first message must be `{"type":"hello","token":"..."}` (at most 4096 bytes), within 10 seconds. Later messages are ignored. The client should send the text `ping` at least every 30 seconds and gets `pong`; a connection silent for 60 seconds counts as gone. A seat may hold 3 connections; a fourth closes the oldest.
 
@@ -146,6 +146,6 @@ Frontend integration is not implemented yet.
 
 Room codes in URLs are case-insensitive; responses always use uppercase.
 
-Creating and joining rooms are rate limited per `CF-Connecting-IP` with Cloudflare Rate Limiting bindings: 10 creations and 60 joins (`claim` requests included) per 60 seconds. Exceeding a limit returns `429` with `{"error":"Too many requests"}`. The counters are kept per Cloudflare location and are approximate, so treat them as abuse protection rather than an exact quota.
+Creating and joining rooms are rate limited per `CF-Connecting-IP` with Cloudflare Rate Limiting bindings: 10 creations, 60 joins (`claim` requests included) and, separately, 60 WebSocket connections per 60 seconds. Exceeding a limit returns `429` with `{"error":"Too many requests"}`. The counters are kept per Cloudflare location and are approximate, so treat them as abuse protection rather than an exact quota.
 
 `ALLOWED_ORIGINS` in `wrangler.jsonc` is the deployed setting and lists only the production frontend. Set local origins in the `dev` script in `package.json`, not in `wrangler.jsonc`; keep origins exact and avoid wildcard origins.

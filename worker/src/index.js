@@ -2,7 +2,7 @@ import { getKnowledge, ROLE_SETS } from "../../app/utils/avalon.js";
 import { applyAction, failsNeeded, newGame, RuleError, teamSize } from "./game.js";
 import {
   addNotice, anyOnline, closeSocket, dropEntry, HELLO_TIMEOUT_MS, isFresh, lastSeen, liveData, makeHost,
-  MAX_CONNECTIONS, MAX_SEAT_CONNECTIONS, moveOn, nextCheck, nextOnline, openSockets, parseHello, prune, seatSockets,
+  MAX_CONNECTIONS, MAX_SEAT_CONNECTIONS, MAX_WAITING_CONNECTIONS, moveOn, nextCheck, nextOnline, openSockets, parseHello, prune, seatSockets,
   settle, SILENT_MS, skipStep, skipTimes, survey,
 } from "./live.js";
 
@@ -280,13 +280,27 @@ export class Room {
 
   async connect() {
     if (!(await this.load())) return error(404, "Room not found");
+    this.makeRoomToWait(Date.now());
     if (openSockets(this.state).length >= MAX_CONNECTIONS) return error(503, "Too many connections");
     const [client, server] = Object.values(new WebSocketPair());
     this.state.acceptWebSocket(server);
-    server.serializeAttachment({});
+    server.serializeAttachment({ openedAt: Date.now() });
     // A timer, not the alarm: setting an alarm is billed as a write.
     this.helloTimers.set(server, setTimeout(() => this.refuse(server, 4408, "No hello"), HELLO_TIMEOUT_MS));
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  // Connections that have not said who they are only compete with each other, and
+  // the newest one wins: a phone says hello at once, so it is never the oldest for long.
+  // The time check also covers timers lost while the room was asleep.
+  makeRoomToWait(now) {
+    const waiting = openSockets(this.state)
+      .filter((ws) => !ws.deserializeAttachment()?.playerId)
+      .sort((a, b) => (a.deserializeAttachment()?.openedAt ?? 0) - (b.deserializeAttachment()?.openedAt ?? 0));
+    waiting.forEach((ws, index) => {
+      const tooOld = now - (ws.deserializeAttachment()?.openedAt ?? 0) >= HELLO_TIMEOUT_MS;
+      if (tooOld || waiting.length - index >= MAX_WAITING_CONNECTIONS) this.refuse(ws, 4408, "No hello");
+    });
   }
 
   forgetTimer(ws) {
@@ -765,6 +779,8 @@ async function route(request, env) {
   const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
   if (action === "ws" && request.method === "GET") {
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return error(426, "Expected a WebSocket upgrade");
+    // Opening a connection needs no session either, so it gets its own limit.
+    if (await overLimit(env.WS_LIMITER, request)) return error(429, "Too many requests");
     return stub.fetch(new Request("https://room.internal/ws", { headers: { Upgrade: "websocket" } }));
   }
   if (action === "join" && request.method === "POST") {
