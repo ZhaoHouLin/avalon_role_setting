@@ -470,7 +470,7 @@ onBeforeUnmount(() => {
 
       <!-- In a room -->
       <template v-else>
-        <div class="play-status" :class="conn" role="status"><span class="status-dot"></span>{{ connLabel }}</div>
+        <div v-if="!closed" class="play-status" :class="conn" role="status"><span class="status-dot"></span>{{ connLabel }}</div>
 
         <div v-if="closed" class="play-problem" role="alert">
           <strong>{{ closed.title }}</strong>
