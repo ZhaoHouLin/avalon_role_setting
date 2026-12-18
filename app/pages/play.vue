@@ -313,11 +313,12 @@ function backToEntry() {
 
 // --- Start up ----------------------------------------------------------------------------
 
-function readMoveCode() {
-  const match = /^#move=([^&]+)/.exec(location.hash)
+function readMoveCode(current) {
+  const match = /^#move=([^&]+)/.exec(current.hash ?? '')
   if (!match) return null
-  // The code must not stay in the address bar or in the history.
+  // The code must not stay in the address bar, the history or the router's memory.
   history.replaceState(history.state, '', `${location.pathname}${location.search}`)
+  router.replace({ path: current.path, query: current.query, hash: '' })
   return decodeURIComponent(match[1])
 }
 
@@ -329,17 +330,25 @@ function onOnline() {
   if (room && !closed.value) room.retry()
 }
 
-onMounted(async () => {
+let unmounted = false
+
+onMounted(() => {
   let storage = null
   try { storage = window.localStorage } catch { /* blocked storage: seats are simply not remembered */ }
   store = createSeatStore(storage)
   ticker = setInterval(() => { tick.value = Date.now() }, 1000)
   document.addEventListener('visibilitychange', onVisible)
   window.addEventListener('online', onOnline)
+  // A prerendered page is first mounted as plain /play; Nuxt puts back the real
+  // address (?room=, #move=) only when hydration ends, so read it after that.
+  onNuxtReady(start)
+})
 
-  const moveCode = readMoveCode()
-  // On a prerendered page route.query is still empty here; the address bar is not.
-  const linked = new URLSearchParams(location.search).get('room')
+async function start() {
+  if (unmounted) return
+  const current = router.currentRoute.value
+  const moveCode = readMoveCode(current)
+  const linked = typeof current.query.room === 'string' ? current.query.room : null
   linkedRoom.value = !!linked
   const code = normalizeRoomCode(linked ?? '')
   form.joinCode = code ?? ''
@@ -363,9 +372,10 @@ onMounted(async () => {
     return
   }
   mode.value = 'entry'
-})
+}
 
 onBeforeUnmount(() => {
+  unmounted = true
   clearInterval(ticker)
   stopPolling()
   room?.close()
