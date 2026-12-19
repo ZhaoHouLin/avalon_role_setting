@@ -195,6 +195,9 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
       <button v-if="isHost" class="play-button" type="button" :disabled="!!busy" @click="sendSimple('rematch')">再玩一場</button>
     </div>
 
+    <!-- This phone's own role card, under what there is to do -->
+    <slot v-if="game.stage !== 'over'" />
+
     <!-- Everybody at the table -->
     <div class="play-panel">
       <h2 class="play-title small">玩家</h2>

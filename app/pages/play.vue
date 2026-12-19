@@ -577,8 +577,9 @@ onBeforeUnmount(() => {
 
           <!-- Game running -->
           <template v-else-if="inGame && view.game">
-            <PlayRoleCard v-if="view.game.stage !== 'over'" :role="view.role" />
-            <PlayGame :view="view" :live="liveInfo" :server-now="tick + offset" :busy="busy" :problem="problem" @act="act" />
+            <PlayGame :view="view" :live="liveInfo" :server-now="tick + offset" :busy="busy" :problem="problem" @act="act">
+              <PlayRoleCard :role="view.role" />
+            </PlayGame>
           </template>
 
           <ul v-if="recent.length" class="play-notices">
