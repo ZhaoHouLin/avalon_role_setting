@@ -79,9 +79,10 @@ async function recordedGame(count) {
     return {
       ...publicData(),
       playerId: room.sessions[seat - 1].playerId,
-      role: { id, ...ROLES[id], seat, hint: known.length ? `你知道的座位：${known.join("、")}` : "" },
+      role: { id, ...ROLES[id], seat, knows: known },
       game: {
         ...record.shared,
+        id: expect.stringMatching(/^[0-9a-f-]{36}$/),
         voted: seatsOf(record.votes),
         played: seatsOf(record.cards),
         myVote: record.votes[seat] ?? null,
@@ -295,7 +296,8 @@ describe("the assassination changing hands", () => {
       }
       return {
         type,
-        state: { ...shared, players: players.map(({ id, ...player }) => player) },
+        // Each room has its own game id; it says nothing about the game.
+        state: { ...shared, game: shared.game && { ...shared.game, id: typeof shared.game.id }, players: players.map(({ id, ...player }) => player) },
         live: { presence: live.presence, skip, notices: live.notices.map(({ at, ...notice }) => notice) },
       };
     });
@@ -404,8 +406,9 @@ describe("quest cards", () => {
       }
     }
     const [first, second] = dumps.map((dump) => {
-      const { roles: dealt, ...rest } = dump.room.game;
+      const { roles: dealt, id, ...rest } = dump.room.game;
       expect(dealt).toEqual(roles);
+      expect(id).toMatch(/^[0-9a-f-]{36}$/);
       return JSON.stringify(rest);
     });
     expect(first).toBe(second);

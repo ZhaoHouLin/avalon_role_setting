@@ -1,4 +1,5 @@
 import { getKnowledge, ROLE_SETS } from "../../app/utils/avalon.js";
+import { overMiddle, SEAT_BOUNDS } from "../../app/utils/table-view.js";
 import { applyAction, failsNeeded, newGame, RuleError, teamSize } from "./game.js";
 import {
   addNotice, anyOnline, closeSocket, dropEntry, HELLO_TIMEOUT_MS, isFresh, lastSeen, liveData, makeHost,
@@ -103,30 +104,49 @@ function seatSpots(spots, count) {
 
 const placed = (room) => room.players.length > 0 && room.players.every((player) => typeof player.x === "number" && typeof player.y === "number");
 
-// A newcomer's place: the spot round the usual seat ring furthest from everybody, measured in
-// seat tags (69 × 77 px on the smallest table drawn, 310 × 403 px).
+// A newcomer's place: one clear of everybody, where a seat may go (inside the box, not over the word
+// in the middle of the table), measured in seat tags (69 × 77 px on the smallest table drawn,
+// 310 × 403 px). Round the usual seat ring first, furthest from everybody; with no room there, the
+// clear place nearest the ring. Null when there is no clear place at all.
+const fourPlaces = (value) => Math.round(value * 10000) / 10000;
 function freeSpot(room) {
-  const ring = (step) => {
-    const angle = -Math.PI / 2 + (step * 2 * Math.PI) / 96;
+  const ring = (angle) => {
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
     if (room.table === "square") {
-      const c = Math.cos(angle);
-      const s = Math.sin(angle);
       const k = Math.min(0.38 / Math.abs(c || 1e-9), 0.4 / Math.abs(s || 1e-9));
       return { x: 0.5 + c * k, y: 0.5 + s * k };
     }
-    const c = Math.cos(angle);
-    const s = Math.sin(angle);
     return { x: 0.5 + 0.36 * Math.sign(c) * Math.abs(c) ** (2 / 3), y: 0.5 + 0.41 * Math.sign(s) * Math.abs(s) ** (2 / 3) };
   };
+  const clearance = (spot) => Math.min(...room.players.map((player) => Math.max((Math.abs(player.x - spot.x) * 310) / 69, (Math.abs(player.y - spot.y) * 403) / 77)));
+  const allowed = (spot) => spot.x * 100 >= SEAT_BOUNDS.left && spot.x * 100 <= SEAT_BOUNDS.right && spot.y * 100 >= SEAT_BOUNDS.top
+    && spot.y * 100 <= SEAT_BOUNDS.bottom && !overMiddle({ x: spot.x * 100, y: spot.y * 100 });
+  const rounded = ({ x, y }) => ({ x: fourPlaces(x), y: fourPlaces(y) });
+  const around = Array.from({ length: 96 }, (_, step) => rounded(ring(-Math.PI / 2 + (step * 2 * Math.PI) / 96)));
   let best = null;
-  let roomiest = -1;
-  for (let step = 0; step < 96; step += 1) {
-    const spot = ring(step);
-    const clear = Math.min(...room.players.map((player) => Math.max((Math.abs(player.x - spot.x) * 310) / 69, (Math.abs(player.y - spot.y) * 403) / 77)));
-    if (clear > roomiest + 1e-9) { roomiest = clear; best = spot; }
+  let roomiest = 1;
+  for (const spot of around) {
+    const clear = clearance(spot);
+    if (allowed(spot) && clear >= roomiest) { roomiest = clear + 1e-9; best = spot; }
   }
-  return { x: Math.round(best.x * 10000) / 10000, y: Math.round(best.y * 10000) / 10000 };
+  if (best) return best;
+  const fromRing = (spot) => Math.min(...around.map((point) => Math.hypot((point.x - spot.x) * 310, (point.y - spot.y) * 403)));
+  let nearest = Infinity;
+  for (let x = SEAT_BOUNDS.left; x <= SEAT_BOUNDS.right; x += 0.5) {
+    for (let y = SEAT_BOUNDS.top; y <= SEAT_BOUNDS.bottom; y += 0.5) {
+      const spot = rounded({ x: x / 100, y: y / 100 });
+      if (!allowed(spot) || clearance(spot) < 1) continue;
+      const far = fromRing(spot);
+      if (far < nearest) { nearest = far; best = spot; }
+    }
+  }
+  return best;
 }
+
+// Names are told apart the way they look: letter case, full-width forms, spaces and invisible
+// characters do not make a name different.
+const nameKey = (name) => name.normalize("NFKC").replace(/[\s\u00ad\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/gu, "").toLocaleLowerCase();
 
 function objectProblem(body) {
   if (body === undefined) return "Invalid JSON";
@@ -159,6 +179,7 @@ const seatList = (bySeat) => Object.keys(bySeat).map(Number).sort((a, b) => a - 
 function gameView(game, seat) {
   if (!game) return null;
   return {
+    id: game.id,
     step: game.step,
     stage: game.stage,
     quest: game.quest,
@@ -213,16 +234,14 @@ function randomBelow(max) {
 function deal(playerCount) {
   const template = ROLE_SETS[playerCount];
   if (!template) throw new RangeError("Unsupported player count");
-  const roles = template.map((role) => ({ ...role, hint: "" }));
+  const roles = template.map((role) => ({ ...role }));
   for (let i = roles.length - 1; i > 0; i -= 1) {
     const j = randomBelow(i + 1);
     [roles[i], roles[j]] = [roles[j], roles[i]];
   }
   roles.forEach((role, index) => { role.seat = index + 1; });
-  for (const role of roles) {
-    const seats = getKnowledge(role.id, roles).sort((a, b) => a - b);
-    if (seats.length) role.hint = `你知道的座位：${seats.join("、")}`;
-  }
+  // Whom each role knows, as seats: the page names them, as there are no numbers on the table.
+  for (const role of roles) role.knows = getKnowledge(role.id, roles).sort((a, b) => a - b);
   return roles;
 }
 
@@ -456,16 +475,19 @@ export class Room {
     if (!room) return error(404, "Room not found");
     if (room.phase !== "lobby") return error(409, "Game already started");
     if (room.players.length >= MAX_PLAYERS) return error(409, "Room is full");
-    if (room.players.some((player) => player.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+    if (room.players.some((player) => nameKey(player.name) === nameKey(name))) {
       return error(409, "Name already in use");
     }
     const newcomer = { id, name, ready: false, isHost: false, token };
-    if (placed(room)) {
+    const spot = placed(room) ? freeSpot(room) : null;
+    if (spot) {
       // Where nobody is in the way, taking its turn by the angle.
-      Object.assign(newcomer, freeSpot(room));
+      Object.assign(newcomer, spot);
       const after = room.players.findIndex((player) => byAngle(player, newcomer) > 0);
       room.players.splice(after < 0 ? room.players.length : after, 0, newcomer);
     } else {
+      // No clear place anywhere: the table goes back to the usual ring, in the same turn order.
+      if (placed(room)) for (const player of room.players) { delete player.x; delete player.y; }
       room.players.push(newcomer);
     }
     if (room.live) room.live.away[id] = Date.now();
@@ -509,6 +531,8 @@ export class Room {
     room.phase = "playing";
     const seatRoles = room.players.map((player) => player.role.id);
     room.game = newGame(seatRoles, randomBelow(seatRoles.length) + 1, room.nextStep);
+    // Tells this game from any other in the room, for what a phone keeps about one game (notes).
+    room.game.id = crypto.randomUUID();
     room.stepAt = Date.now();
     this.seen(room, player);
     await this.save(room);

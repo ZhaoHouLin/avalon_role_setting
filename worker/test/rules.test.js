@@ -97,8 +97,9 @@ describe("dealt roles and knowledge", () => {
 
     for (const role of roles) {
       const seats = roles.flatMap((other, index) => (VISIBLE_TO[role.id].includes(other.id) ? [index + 1] : []));
-      const hint = seats.length ? `你知道的座位：${seats.join("、")}` : "";
-      expect({ id: role.id, hint: role.hint }).toEqual({ id: role.id, hint });
+      // Whom this role knows, as seats; the page shows them by name. No numbers in words.
+      expect({ id: role.id, knows: role.knows }).toEqual({ id: role.id, knows: seats });
+      expect(role).not.toHaveProperty("hint");
     }
   });
 });
@@ -154,6 +155,15 @@ describe("game lifecycle", () => {
     const call = client();
     const { roomCode } = await createRoom(call, "Alice");
     await expectError(await join(call, roomCode, "aLiCE"), 409, "Name already in use");
+  });
+
+  it("refuses a name that only looks different: full-width letters, spaces or invisible characters", async () => {
+    const call = client();
+    const { roomCode } = await createRoom(call, "小明 Lee");
+    for (const name of ["小明Lee", "小明　Ｌｅｅ", "小\u200b明 lee", "\ufeff小明 LEE"]) {
+      await expectError(await join(call, roomCode, name), 409, "Name already in use");
+    }
+    expect((await join(call, roomCode, "小明 Li")).status).toBe(201);
   });
 
   it("forgets the room once it expires", async () => {

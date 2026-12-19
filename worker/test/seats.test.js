@@ -4,6 +4,7 @@ import {
 } from "./helpers.js";
 import { edit, enterAll, stored } from "./socket.js";
 import { vanish } from "./table.js";
+import { overMiddle, seatPositions, SEAT_BOUNDS } from "../../app/utils/table-view.js";
 
 const seats = (room, session, body) => send(room.call, room.code, session, "seats", body);
 const idsOf = (players) => players.map((player) => player.id);
@@ -361,4 +362,66 @@ describe("placing seats anywhere around the table", () => {
       }
     }
   }, 30_000);
+});
+
+describe("a newcomer never sits on anybody", () => {
+  // A seat tag: 69 × 77 px on the smallest table drawn, 310 × 403 px.
+  const apart = (a, b) => Math.abs(a.x - b.x) * 310 >= 69 || Math.abs(a.y - b.y) * 403 >= 77;
+  const fair = (p) => p.x * 100 >= SEAT_BOUNDS.left && p.x * 100 <= SEAT_BOUNDS.right && p.y * 100 >= SEAT_BOUNDS.top && p.y * 100 <= SEAT_BOUNDS.bottom && !overMiddle({ x: p.x * 100, y: p.y * 100 });
+  const angle = ({ x, y }) => { const a = Math.atan2(x - 0.5, (0.5 - y) * 1.3); return a < 0 ? a + 2 * Math.PI : a; };
+  const usual = (n, shape) => seatPositions(n, shape).map(({ x, y }) => [x / 100, y / 100]);
+
+  for (const shape of ["round", "square"]) {
+    it(`on a ${shape} table, after the host moved one seat a little, everybody who joins up to 10 gets a place clear of the others`, async () => {
+      for (let n = 5; n <= 9; n += 1) {
+        const room = await lobby(n);
+        await edit(room, (value) => { value.table = shape; });
+        const ids = room.sessions.map((session) => session.playerId);
+        // The usual places, the top seat moved 10 px aside: every place is now kept.
+        const spots = usual(n, shape).map(([x, y], i) => (i === 0 ? [x + 10 / 310, y] : [x, y]));
+        expect((await seats(room, room.host, { order: ids, spots })).status, `${shape} ${n}`).toBe(200);
+        for (let k = n; k < 10; k += 1) {
+          const joined = await join(room.call, room.code, `New ${k}`);
+          expect(joined.status).toBe(201);
+          const players = (await joined.json()).players;
+          const me = players.find((player) => player.name === `New ${k}`);
+          expect(typeof me.x === "number" && typeof me.y === "number", `${shape} ${n}→${k + 1}`).toBe(true);
+          expect(fair(me), `${shape} ${n}→${k + 1}: ${JSON.stringify(me)}`).toBe(true);
+          for (const other of players) if (other !== me) expect(apart(me, other), `${shape} ${n}→${k + 1}: ${me.name} on ${other.name}`).toBe(true);
+          const angles = players.map(angle);
+          expect(angles.every((value, i) => i === 0 || value >= angles[i - 1])).toBe(true);
+        }
+      }
+    }, 60_000);
+  }
+
+  it("a 9-player room moved once still seats the 10th player clear of everybody", async () => {
+    for (const shape of ["round", "square"]) {
+      const room = await lobby(9);
+      await edit(room, (value) => { value.table = shape; });
+      const ids = room.sessions.map((session) => session.playerId);
+      const spots = usual(9, shape).map(([x, y], i) => (i === 0 ? [x + 10 / 310, y] : [x, y]));
+      expect((await seats(room, room.host, { order: ids, spots })).status).toBe(200);
+      const players = (await (await join(room.call, room.code, "Tenth")).json()).players;
+      const me = players.find((player) => player.name === "Tenth");
+      expect(players.filter((other) => other !== me).every((other) => apart(me, other)), `${shape}: ${JSON.stringify(me)}`).toBe(true);
+    }
+  });
+
+  it("when there is no clear place anywhere, the table goes back to the usual ring in the same turn order, the newcomer last", async () => {
+    const room = await lobby(9);
+    const ids = room.sessions.map((session) => session.playerId);
+    // Three by three across the whole table: no place is clear of all of them.
+    const grid = [0.17, 0.5, 0.83].flatMap((y) => [0.2, 0.5, 0.8].map((x) => [x, y]));
+    const order = grid.map((spot, i) => ({ id: ids[i], a: angle({ x: spot[0], y: spot[1] }), r: Math.hypot(spot[0] - 0.5, (spot[1] - 0.5) * 1.3) }))
+      .sort((p, q) => p.a - q.a || p.r - q.r).map((p) => p.id);
+    expect((await seats(room, room.host, { order: ids, spots: grid })).status).toBe(200);
+    expect(idsOf((await stateOf(room)).players)).toEqual(order);
+    const joined = await join(room.call, room.code, "Tenth");
+    expect(joined.status).toBe(201);
+    const players = (await joined.json()).players;
+    expect(players.every((player) => !("x" in player) && !("y" in player))).toBe(true);
+    expect(idsOf(players)).toEqual([...order, players.at(-1).id]);
+    expect(players.at(-1).name).toBe("Tenth");
+  });
 });
