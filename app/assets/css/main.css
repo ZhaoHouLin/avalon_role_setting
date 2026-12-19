@@ -497,7 +497,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--brass); outline
 .table-view.square .table-top { inset: 21% 23%; border-radius: 4px; }
 .seat-ring { margin: 0; padding: 0; list-style: none; }
 .seat-spot { position: absolute; width: 66px; transform: translate(-50%, -50%); }
-.seat-card { width: 100%; padding: 3px 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; line-height: 1.25; text-align: center; box-shadow: 0 2px 6px #352b1d14; }
+.seat-card { position: relative; width: 100%; padding: 3px 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; line-height: 1.25; text-align: center; box-shadow: 0 2px 6px #352b1d14; }
 button.seat-card { cursor: pointer; }
 .seat-card.me { border: 2px solid var(--night); }
 .seat-card.leader { border-color: var(--brass); box-shadow: 0 0 0 2px var(--brass-light); }
@@ -525,7 +525,8 @@ button.seat-card { cursor: pointer; }
 .seat-drop-label { padding: 0 4px; background: var(--night); color: #fff; font-size: 11px; font-weight: 700; }
 .seat-drop { position: absolute; z-index: 1; width: 66px; height: 44px; display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%); border: 3px dashed var(--night); background: #fffc; color: var(--night); font-size: 12px; font-weight: 700; pointer-events: none; }
 .seat-name { width: 100%; overflow: hidden; color: var(--night); font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.seat-host { margin-right: 1px; color: var(--brass); font-size: 10px; }
+/* The host star sits on the corner of the card, so a five-character name still fits on the line. */
+.seat-host { position: absolute; top: -8px; left: -6px; width: 16px; height: 16px; border: 1px solid var(--brass); border-radius: 50%; background: #fff; color: var(--brass); font-size: 10px; line-height: 14px; text-align: center; }
 .seat-tags, .seat-marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
 .seat-tag, .seat-mark { padding: 0 3px; border: 1px solid var(--line); color: var(--muted); font-size: 10px; line-height: 13px; white-space: nowrap; }
 .seat-tag.leader { border-color: var(--brass); color: var(--brass); font-weight: 700; }
