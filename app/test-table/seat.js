@@ -8,6 +8,9 @@ export function attachTableSeat(slot, hooks) {
   let bot = false
   let timer = null
   let last = { key: '', at: 0 }
+  // What the bot decided and why, for looking into a stuck table from the browser console.
+  const trail = (window.__botTrail = [])
+  const note = (what) => { trail.push(`${new Date().toISOString().slice(11, 23)} ${what}`); if (trail.length > 60) trail.shift() }
 
   const post = (message) => window.parent.postMessage({ source: 'avalon-seat', slot, ...message }, location.origin)
 
@@ -29,14 +32,16 @@ export function attachTableSeat(slot, hooks) {
   function think() {
     clearTimeout(timer)
     if (!bot) return
+    note('think')
     timer = setTimeout(() => {
       if (!bot) return
-      if (hooks.busy() || hooks.conn() !== 'live') return think()
+      if (hooks.busy() || hooks.conn() !== 'live') { note(`wait busy=${hooks.busy()} conn=${hooks.conn()}`); return think() }
       // Only what this seat's own connection delivered goes in.
       const move = botMove(hooks.view(), hooks.live())
+      note(`${hooks.view()?.phase}/${hooks.view()?.game?.stage ?? '-'} -> ${move ? move.type : 'none'}`)
       if (!move) return
       const key = JSON.stringify(move)
-      if (key === last.key && Date.now() - last.at < REPEAT_MS) return think()
+      if (key === last.key && Date.now() - last.at < REPEAT_MS) { note('repeat'); return think() }
       last = { key, at: Date.now() }
       perform(move)
     }, 700 + Math.random() * 900)
