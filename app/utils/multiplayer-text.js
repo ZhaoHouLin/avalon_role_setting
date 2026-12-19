@@ -19,7 +19,9 @@ const BY_MESSAGE = {
   'Too early to skip': { title: '還不能略過', next: '房主等滿 3 分鐘、其他人等滿 6 分鐘才能略過' },
   'Not a possible target': { title: '不能選這位', next: '請選另一位' },
   'Good players cannot fail a quest': { title: '正義方只能出成功', next: '請改按「成功」' },
-  'The game is not over yet': { title: '這一局還沒結束', next: '結束後才能再玩一場' }
+  'The game is not over yet': { title: '這一局還沒結束', next: '結束後才能再玩一場' },
+  'order must list every player exactly once': { title: '座位沒有換成', next: '剛好有人進出房間，畫面已經更新，請再點一次' },
+  'Only the host can change the seats': { title: '只有房主可以調整座位', next: '請房主調整' }
 }
 
 export function explain(error, action) {
@@ -31,6 +33,9 @@ export function explain(error, action) {
   if (status === 400 && /^The team needs \d+ different seats$/.test(message)) return { title: '隊伍人數不對', next: '請選剛好規定的人數，不能重複' }
   if (status === 409 && message === 'Game already started' && action === 'join') {
     return { title: '這局已經開始', next: '如果你原本就在這房，請用「我換了手機」接回座位' }
+  }
+  if (status === 409 && message === 'Game already started' && action === 'seats') {
+    return { title: '遊戲已經開始', next: '座位要在大廳、開始前調整' }
   }
   if (status === 403 && action === 'claim-code') {
     return { title: '這個 QR code 不能用了', next: '它只能用一次、2 分鐘內有效。請在舊手機上重新產生' }
@@ -63,6 +68,7 @@ export function notice(item) {
     case 'leader-skipped': return `${name} 離線，隊長換給下一位`
     case 'left': return `${name} 離開了`
     case 'kicked': return `${name} 被移出房間`
+    case 'seats-changed': return `${name} 調整了座位順序，請照桌上的新號碼坐`
     case 'aborted': return `${name} 中止了這一局`
     case 'skipped': return `${name} 略過了${STAGES[item.stage] ?? '這一步'}`
     case 'seat-moved': return item.by?.length ? `${name} 換了手機，由 ${item.by.join('、')} 同意` : `${name} 用 QR code 換手機`

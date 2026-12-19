@@ -13,6 +13,9 @@ const cases = [
   [err(409, 'Name already in use'), 'join', '這個名字有人用了', '換一個名字再試'],
   [err(400, 'Name must be 1 to 24 characters'), 'join', '名字要 1 到 24 個字', '改一下名字再試'],
   [err(400, 'Host name must be 1 to 24 characters'), 'create', '名字要 1 到 24 個字', '改一下名字再試'],
+  [err(400, 'order must list every player exactly once'), 'seats', '座位沒有換成', '剛好有人進出房間，畫面已經更新，請再點一次'],
+  [err(403, 'Only the host can change the seats'), 'seats', '只有房主可以調整座位', '請房主調整'],
+  [err(409, 'Game already started'), 'seats', '遊戲已經開始', '座位要在大廳、開始前調整'],
   [err(403, 'Invalid code'), 'claim-code', '這個 QR code 不能用了', '它只能用一次、2 分鐘內有效。請在舊手機上重新產生'],
   [err(409, 'Player is not offline'), 'claim-seat', '這個座位還連著', '請用原本的手機按「換手機」；剛斷線要等 2 分鐘'],
   [err(409, 'Somebody is already claiming this seat'), 'claim-seat', '已經有人在申請這個座位', '2 分鐘後再試，或請大家看清楚是誰在申請'],
@@ -54,6 +57,7 @@ test('notice turns each kind of server notice into one sentence', () => {
   assert.equal(notice({ at: 1, type: 'leader-skipped', name: '小明' }), '小明 離線，隊長換給下一位')
   assert.equal(notice({ at: 1, type: 'left', name: '小明' }), '小明 離開了')
   assert.equal(notice({ at: 1, type: 'kicked', name: '小明' }), '小明 被移出房間')
+  assert.equal(notice({ at: 1, type: 'seats-changed', name: '小明' }), '小明 調整了座位順序，請照桌上的新號碼坐')
   assert.equal(notice({ at: 1, type: 'aborted', name: '小明' }), '小明 中止了這一局')
   assert.equal(notice({ at: 1, type: 'skipped', name: '小明', stage: 'vote' }), '小明 略過了投票')
   assert.equal(notice({ at: 1, type: 'skipped', name: '小明', stage: 'team' }), '小明 略過了組隊')

@@ -78,6 +78,8 @@ export function createMultiplayerApi(baseUrl, fetchImpl = (...args) => fetch(...
     getMyRole: async (code, token) => (await request('GET', room(code, '/me'), { token })).data,
     leaveRoom: (code, token) => post(code, '/leave', token),
     kickPlayer: (code, token, playerId) => post(code, '/kick', token, { playerId }),
+    // The host sends the whole new order, every player exactly once.
+    moveSeats: (code, token, order) => post(code, '/seats', token, { order }),
     transferSeat: (code, token) => post(code, '/transfer', token),
     // The new phone has no session yet, so nothing is sent as credentials.
     claimWithCode: async (code, moveCode) => splitToken(await post(code, '/claim', '', { code: moveCode })),

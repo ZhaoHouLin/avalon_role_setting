@@ -504,6 +504,8 @@ button.seat-card { cursor: pointer; }
 .seat-card.leader { border-color: var(--brass); box-shadow: 0 0 0 2px var(--brass-light); }
 .seat-card.team { background: #f5ead6; }
 .seat-card.open { outline: 2px dashed var(--brass); outline-offset: 2px; }
+.seat-card.picked { outline: 3px solid var(--brass); outline-offset: 2px; background: var(--brass-light); }
+.arrange-hint { color: var(--ink); font-weight: 700; }
 .seat-name { width: 100%; overflow: hidden; color: var(--night); font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .seat-no { margin-right: 3px; color: var(--muted); font-size: 10px; font-weight: 700; }
 .seat-host { margin-right: 1px; color: var(--brass); font-size: 10px; }

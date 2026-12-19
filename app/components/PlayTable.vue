@@ -12,6 +12,9 @@ const props = defineProps({
   showNotes: { type: Boolean, default: true },
   canNote: { type: Boolean, default: false },
   open: { type: Number, default: 0 },
+  // The host moving seats around: every seat can be tapped, and `picked` waits for its partner.
+  arrange: { type: Boolean, default: false },
+  picked: { type: Number, default: 0 },
   center: { type: String, default: '' }
 })
 const emit = defineEmits(['seat'])
@@ -32,6 +35,7 @@ function seatInfo(index) {
   return { seat, player, mark, tags, status, away, note, label: words.filter(Boolean).join('，') }
 }
 const seats = computed(() => props.players.map((_, index) => seatInfo(index)))
+const tappable = (seat) => props.arrange || (props.canNote && seat !== props.me)
 </script>
 
 <template>
@@ -45,13 +49,14 @@ const seats = computed(() => props.players.map((_, index) => seatInfo(index)))
         :style="{ left: `${places[index].x}%`, top: `${places[index].y}%` }"
       >
         <component
-          :is="canNote && item.seat !== me ? 'button' : 'div'"
+          :is="tappable(item.seat) ? 'button' : 'div'"
           class="seat-card"
-          :class="{ me: item.seat === me, leader: item.mark.leader, team: item.mark.team, open: open === item.seat, [`p-${presence[index]}`]: !!presence[index] }"
-          :type="canNote && item.seat !== me ? 'button' : undefined"
+          :class="{ me: item.seat === me, leader: item.mark.leader, team: item.mark.team, open: open === item.seat, picked: arrange && picked === item.seat, [`p-${presence[index]}`]: !!presence[index] }"
+          :type="tappable(item.seat) ? 'button' : undefined"
           :aria-label="item.label"
-          :aria-expanded="canNote && item.seat !== me ? open === item.seat : undefined"
-          @click="canNote && item.seat !== me && emit('seat', item.seat)"
+          :aria-expanded="!arrange && tappable(item.seat) ? open === item.seat : undefined"
+          :aria-pressed="arrange ? picked === item.seat : undefined"
+          @click="tappable(item.seat) && emit('seat', item.seat)"
         >
           <span class="seat-name"><span class="seat-no">{{ item.seat }}</span><span v-if="item.player.isHost" class="seat-host">★</span>{{ item.seat === me ? '你' : item.player.name }}</span>
           <span v-if="item.tags.length" class="seat-tags">

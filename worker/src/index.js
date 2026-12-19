@@ -210,6 +210,7 @@ export class Room {
     if (request.method === "GET" && route === "/state") return this.getState();
     if (request.method === "POST" && route === "/leave") return this.leave(request);
     if (request.method === "POST" && route === "/kick") return this.kick(request);
+    if (request.method === "POST" && route === "/seats") return this.seats(request);
     if (request.method === "POST" && route === "/transfer") return this.transfer(request);
     if (request.method === "POST" && route === "/claim") return this.claim(request);
     if (request.method === "POST" && route === "/claim/approve") return this.approve(request);
@@ -726,6 +727,30 @@ export class Room {
     return Response.json(playerView(room, player));
   }
 
+  // The host puts the players in the order they really sit, before a game.
+  async seats(request) {
+    const { refusal, room, player, body } = await this.member(request);
+    if (refusal) return refusal;
+    if (!player.isHost) return error(403, "Only the host can change the seats");
+    if (room.phase !== "lobby") return error(409, "Game already started");
+    const { order } = body;
+    const byId = new Map(room.players.map((candidate) => [candidate.id, candidate]));
+    if (!Array.isArray(order) || order.length !== byId.size || new Set(order).size !== order.length
+      || !order.every((id) => typeof id === "string" && byId.has(id))) {
+      return error(400, "order must list every player exactly once");
+    }
+    const moved = order.map((id) => byId.get(id));
+    if (moved.some((candidate, index) => candidate !== room.players[index])) {
+      // Whoever has to change places says again that they are ready.
+      moved.forEach((candidate, index) => { if (candidate !== room.players[index]) candidate.ready = false; });
+      room.players = moved;
+      addNotice(room, "seats-changed", player.name, Date.now());
+    }
+    this.seen(room, player);
+    await this.save(room);
+    return Response.json(playerView(room, player));
+  }
+
   async getState() {
     const room = await this.load();
     if (!room) return error(404, "Room not found");
@@ -780,7 +805,7 @@ async function route(request, env) {
     return error(503, "Unable to allocate a room");
   }
 
-  const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Za-hj-np-z2-9]{8})(?:\/(join|ready|start|me|ws|team|vote|quest|assassinate|abort|rematch|skip|leave|kick|transfer|claim|claim\/approve))?$/);
+  const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Za-hj-np-z2-9]{8})(?:\/(join|ready|start|me|ws|team|vote|quest|assassinate|abort|rematch|skip|leave|kick|seats|transfer|claim|claim\/approve))?$/);
   if (!match) return error(404, "Not found");
   const [, rawCode, action] = match;
   const code = rawCode.toUpperCase();
@@ -819,10 +844,12 @@ async function route(request, env) {
       headers: { Authorization: request.headers.get("Authorization") || "" },
     }));
   }
-  if ((Object.hasOwn(ACTION_FIELDS, action ?? "") || ["leave", "kick", "transfer", "claim", "claim/approve"].includes(action))
+  if ((Object.hasOwn(ACTION_FIELDS, action ?? "") || ["leave", "kick", "seats", "transfer", "claim", "claim/approve"].includes(action))
     && request.method === "POST") {
-    // A claim needs no session, so it is limited like joining.
-    if (action === "claim" && await overLimit(env.JOIN_LIMITER, request)) return error(429, "Too many requests");
+    // A claim needs no session, so it is limited like joining; so is moving everybody around.
+    if ((action === "claim" || action === "seats") && await overLimit(env.JOIN_LIMITER, request)) {
+      return error(429, "Too many requests");
+    }
     // The text goes on unparsed: the room answers 404 and 401 before it judges the content.
     const text = await readText(request);
     if (text === null) return tooLarge();

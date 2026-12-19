@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { seatPositions, tableMarks, noteOptions, createNoteStore, noteFingerprint } from '../app/utils/table-view.js'
+import { seatPositions, tableMarks, noteOptions, createNoteStore, noteFingerprint, swapSeats } from '../app/utils/table-view.js'
 
 const near = (a, b) => Math.abs(a - b) < 0.01
 
@@ -136,4 +136,15 @@ test('a broken or missing storage just means no notes', () => {
   assert.doesNotThrow(() => createNoteStore(broken).save('ABCD2345', view, { 2: 'evil' }))
   assert.deepEqual(createNoteStore(broken).load('ABCD2345', view), {})
   assert.deepEqual(createNoteStore(null).load('ABCD2345', view), {})
+})
+
+test('swapping two seats gives the full new order of player ids, and the same seat twice changes nothing', () => {
+  const players = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, name: id.toUpperCase() }))
+  assert.deepEqual(swapSeats(players, 2, 5), ['a', 'e', 'c', 'd', 'b'])
+  assert.deepEqual(swapSeats(players, 5, 2), ['a', 'e', 'c', 'd', 'b'])
+  assert.deepEqual(swapSeats(players, 1, 3), ['c', 'b', 'a', 'd', 'e'])
+  assert.deepEqual(swapSeats(players, 4, 4), ['a', 'b', 'c', 'd', 'e'])
+  assert.deepEqual(players.map((p) => p.id), ['a', 'b', 'c', 'd', 'e'])
+  assert.throws(() => swapSeats(players, 0, 2), RangeError)
+  assert.throws(() => swapSeats(players, 2, 6), RangeError)
 })

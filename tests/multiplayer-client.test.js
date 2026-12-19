@@ -19,11 +19,13 @@ test('every remaining method uses the documented path, verb, body and credential
   const { calls, api } = recorder(() => Response.json({}))
   await api.leaveRoom('ABCD2345', 'tok')
   await api.kickPlayer('ABCD2345', 'tok', 'p-2')
+  await api.moveSeats('ABCD2345', 'tok', ['p-2', 'p-1'])
   await api.transferSeat('ABCD2345', 'tok')
   await api.approveClaim('ABCD2345', 'tok', 'claim-1')
   assert.deepEqual(calls, [
     { url: 'https://rooms.example/api/rooms/ABCD2345/leave', method: 'POST', auth: 'Bearer tok', body: {} },
     { url: 'https://rooms.example/api/rooms/ABCD2345/kick', method: 'POST', auth: 'Bearer tok', body: { playerId: 'p-2' } },
+    { url: 'https://rooms.example/api/rooms/ABCD2345/seats', method: 'POST', auth: 'Bearer tok', body: { order: ['p-2', 'p-1'] } },
     { url: 'https://rooms.example/api/rooms/ABCD2345/transfer', method: 'POST', auth: 'Bearer tok', body: {} },
     { url: 'https://rooms.example/api/rooms/ABCD2345/claim/approve', method: 'POST', auth: 'Bearer tok', body: { claim: 'claim-1' } }
   ])
@@ -91,7 +93,7 @@ test('an unconfigured API rejects every method without sending anything', async 
   const calls = [
     () => api.createRoom('a'), () => api.joinRoom('ABCD2345', 'a'), () => api.getRoom('ABCD2345'),
     () => api.setReady('ABCD2345', 't', true), () => api.startGame('ABCD2345', 't'), () => api.getMyRole('ABCD2345', 't'),
-    () => api.leaveRoom('ABCD2345', 't'), () => api.kickPlayer('ABCD2345', 't', 'p'), () => api.transferSeat('ABCD2345', 't'),
+    () => api.leaveRoom('ABCD2345', 't'), () => api.kickPlayer('ABCD2345', 't', 'p'), () => api.moveSeats('ABCD2345', 't', []), () => api.transferSeat('ABCD2345', 't'),
     () => api.claimWithCode('ABCD2345', 'c'), () => api.requestSeat('ABCD2345', 'p', ''), () => api.pollSeat('ABCD2345', 'c', 'k'),
     () => api.approveClaim('ABCD2345', 't', 'c')
   ]

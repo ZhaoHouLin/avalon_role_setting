@@ -139,3 +139,11 @@ export function createNoteStore(storage, space = '') {
     }
   }
 }
+
+// The order of player ids after two seats change places; seats count from 1.
+export function swapSeats(players, a, b) {
+  const order = players.map((player) => player.id)
+  if (![a, b].every((seat) => Number.isInteger(seat) && seat >= 1 && seat <= order.length)) throw new RangeError('No such seat')
+  ;[order[a - 1], order[b - 1]] = [order[b - 1], order[a - 1]]
+  return order
+}
