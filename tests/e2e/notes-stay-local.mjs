@@ -210,6 +210,8 @@ try {
   await click('.game-act button', '確定送出')
   await until(`document.body.innerText.includes('你投了贊成')`, '投票送出')
 
+  // What the page sent so far; a reload starts the page's own list again.
+  const before = await evaluate('window.__out')
   await page('Page.reload')
   await until(`document.querySelectorAll('.seat-card').length === 5`, '重新整理後的桌子')
   await click('#tab-table')
@@ -220,7 +222,7 @@ try {
   await until(`document.body.innerText.includes('準備好了')`, '回到大廳')
   check('回到大廳（再玩一場）筆記就從這支手機刪掉', (await saved()) === null)
 
-  const sent = await evaluate('window.__out')
+  const sent = [...before, ...(await evaluate('window.__out'))]
   const http = sent.filter((item) => item.kind === 'http')
   const ws = sent.filter((item) => item.kind === 'ws')
   check(`送出的東西有記到：${http.length} 個請求、${ws.length} 則即時訊息`, http.some((item) => item.method === 'POST' && item.url.endsWith('/vote')) && ws.filter((item) => item.body.includes('"hello"')).length >= 2)
