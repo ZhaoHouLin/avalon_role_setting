@@ -1,5 +1,5 @@
 <script setup>
-import { guide, questTrack, historyRows, skipState, ending, candidates, mySeat } from '~/utils/game-guide.js'
+import { guide, questTrack, historyRows, skipState, ending, candidates, mySeat, pickSeat } from '~/utils/game-guide.js'
 import { tableMarks, noteOptions } from '~/utils/table-view.js'
 
 const props = defineProps({
@@ -65,10 +65,15 @@ const asking = ref('')
 
 // The seat the assassin has tapped, waiting for the confirmation.
 const aim = ref(0)
+// While this phone chooses seats, a tap on the table either chooses ('pick') or writes a note ('note').
+const tapMode = ref('pick')
+// Said when the leader taps one more seat than the team takes.
+const full = ref('')
 
 watch(() => game.value.step, () => {
   picked.value = []
   aim.value = 0
+  full.value = ''
   pending.value = null
   note.value = ''
   asking.value = ''
@@ -91,7 +96,14 @@ watch(() => choosing.value?.kind, (kind) => {
   if (!kind) return
   tab.value = 'table'
   noteSeat.value = 0
+  tapMode.value = 'pick'
 }, { immediate: true })
+
+function setMode(mode) {
+  tapMode.value = mode
+  noteSeat.value = 0
+  full.value = ''
+}
 
 function onChoose(seat) {
   if (choosing.value?.kind === 'team') togglePick(seat)
@@ -104,7 +116,9 @@ function sendAssassin() {
 }
 
 function togglePick(seat) {
-  picked.value = picked.value.includes(seat) ? picked.value.filter((item) => item !== seat) : [...picked.value, seat].sort((a, b) => a - b)
+  const next = pickSeat(picked.value, seat, game.value.teamSize)
+  picked.value = next.picked
+  full.value = next.full ? `已經選滿 ${game.value.teamSize} 人，先點已選的人取消` : ''
 }
 
 function sendTeam() {
@@ -244,14 +258,20 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
 
     <!-- The table -->
     <div id="page-table" class="play-panel game-page page-table" :class="{ hidden: tab !== 'table' }" role="tabpanel" aria-labelledby="tab-table">
-      <p v-if="choosing" class="choose-hint" role="status">{{ choosing.kind === 'team' ? '現在點座位是選隊員' : '現在點座位是選刺殺對象' }}（筆記等選完再記）</p>
+      <div v-if="choosing" class="tap-mode" role="group" aria-label="點座位要做什麼">
+        <span class="tap-mode-label">點座位：</span>
+        <button class="tap-mode-button" type="button" :aria-pressed="tapMode === 'pick'" @click="setMode('pick')">選人</button>
+        <button class="tap-mode-button" type="button" :aria-pressed="tapMode === 'note'" @click="setMode('note')">記筆記</button>
+      </div>
+      <p v-if="choosing" class="choose-hint" role="status">{{ tapMode === 'note' ? `現在點座位是記筆記（${choosing.kind === 'team' ? '隊伍' : '刺殺對象'}不會變）` : choosing.kind === 'team' ? '現在點座位是選隊員' : '現在點座位是選刺殺對象' }}</p>
       <PlayTable
         :players="players" :me="me" :shape="view.table" :marks="marks" :presence="live?.presence ?? []"
         :notes="notes" :note-labels="noteLabels" :show-notes="showNotes" :can-note="true" :open="noteSeat" :center="center"
-        :choose="choosing" @seat="openNote" @choose="onChoose"
+        :choose="choosing" :tap-notes="!!choosing && tapMode === 'note'" @seat="openNote" @choose="onChoose"
       />
       <div v-if="choosing?.kind === 'team'" class="pick-bar">
         <p class="play-meta" role="status">已選 {{ picked.length }} ／ 需要 {{ game.teamSize }} · {{ pickNote }}</p>
+        <p v-if="full" class="pick-full" role="alert">{{ full }}</p>
         <button class="play-button" type="button" :disabled="!!busy || picked.length !== game.teamSize" @click="sendTeam">送出隊伍</button>
       </div>
       <div v-else-if="choosing?.kind === 'assassin'" class="pick-bar">
@@ -261,7 +281,7 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
           <button v-if="aim" class="play-button quiet" type="button" @click="aim = 0">重選</button>
         </div>
       </div>
-      <div v-if="noteSeat && !choosing" class="note-picker">
+      <div v-if="noteSeat && (!choosing || tapMode === 'note')" class="note-picker">
         <h2 class="play-title small">我猜 {{ noteName }} 是</h2>
         <div class="note-options">
           <button
@@ -274,7 +294,7 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
           <button class="play-button quiet" type="button" @click="noteSeat = 0">關閉</button>
         </div>
       </div>
-      <p v-if="!choosing" class="play-meta">點別人的座位可以記下你猜他是什麼。筆記只存在這支手機，不會送出去</p>
+      <p v-if="!choosing || tapMode === 'note'" class="play-meta">點別人的座位可以記下你猜他是什麼。筆記只存在這支手機，不會送出去</p>
       <button class="text-button" type="button" @click="showNotes = !showNotes">{{ showNotes ? '先把筆記藏起來' : '顯示筆記' }}</button>
     </div>
 

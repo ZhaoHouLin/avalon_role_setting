@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  TEAM_SIZES, questTrack, knownSeats, knownText, guide, historyRows, skipState, ending, candidates
+  TEAM_SIZES, questTrack, knownSeats, knownText, pickSeat, guide, historyRows, skipState, ending, candidates
 } from '../app/utils/game-guide.js'
 import { teamSize, failsNeeded } from '../worker/src/game.js'
 
@@ -156,4 +156,15 @@ test('skip opens for the host after 3 minutes and for everybody after 6', () => 
 test('the assassin can choose anyone but itself and the seats it knows', () => {
   const v = view(5, game({ stage: 'assassin', canAssassinate: true }), 5, { id: 'assassin', allegiance: 'evil', hint: '你知道的座位：4' })
   assert.deepEqual(candidates(v), [1, 2, 3])
+})
+
+test('picking a team stops at the size of the team: another seat is not added, a picked seat still comes off', () => {
+  assert.deepEqual(pickSeat([], 3, 2), { picked: [3], full: false })
+  assert.deepEqual(pickSeat([3], 1, 2), { picked: [1, 3], full: false })
+  assert.deepEqual(pickSeat([1, 3], 5, 2), { picked: [1, 3], full: true })
+  assert.deepEqual(pickSeat([1, 3], 3, 2), { picked: [1], full: false })
+  assert.deepEqual(pickSeat([1, 3], 1, 2), { picked: [3], full: false })
+  // Already too many (an older page): only taking off works.
+  assert.deepEqual(pickSeat([1, 2, 3], 4, 2), { picked: [1, 2, 3], full: true })
+  assert.deepEqual(pickSeat([1, 2, 3], 2, 2), { picked: [1, 3], full: false })
 })

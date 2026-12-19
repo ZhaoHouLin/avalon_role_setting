@@ -10,6 +10,8 @@ const props = defineProps({
   notes: { type: Object, default: () => ({}) },
   noteLabels: { type: Object, default: () => ({}) },
   showNotes: { type: Boolean, default: true },
+  // While seats are chosen, a tap writes a note instead (the chosen seats stay as they are).
+  tapNotes: { type: Boolean, default: false },
   canNote: { type: Boolean, default: false },
   open: { type: Number, default: 0 },
   // The host in the lobby: a seat can be dragged anywhere around the table, or tapped and then
@@ -119,7 +121,7 @@ function up(event) {
 function tap(seat, event) {
   // The click that ends a drag is not a tap; Enter or Space on a seat always is.
   if (dragged && event?.detail !== 0) { dragged = false; return }
-  if (props.choose) {
+  if (picking.value) {
     if (choosable(seat)) emit('choose', seat)
     return
   }
@@ -146,6 +148,8 @@ const dropSpot = computed(() => {
 const swapWith = computed(() => (drag.value?.target?.kind === 'swap' ? drag.value.target.seat : 0))
 
 const choosable = (seat) => !!props.choose && (!props.choose.allowed || props.choose.allowed.includes(seat))
+// Whether a tap chooses a seat now, or writes a note.
+const picking = computed(() => !!props.choose && !props.tapNotes)
 const chosen = (seat) => !!props.choose?.chosen?.includes(seat)
 
 function seatInfo(index) {
@@ -163,11 +167,11 @@ function seatInfo(index) {
   return { seat, player, mark, tags, status, away, note, label: words.filter(Boolean).join('，') }
 }
 const seats = computed(() => props.players.map((_, index) => seatInfo(index)))
-const tappable = (seat) => (props.choose ? choosable(seat) : props.arrange || (props.canNote && seat !== props.me))
+const tappable = (seat) => (picking.value ? choosable(seat) : props.arrange || (props.canNote && seat !== props.me))
 </script>
 
 <template>
-  <div ref="box" class="table-view" :class="[shape, { arranging: arrange, dragging: drag?.moved, choosing: !!choose }]" @contextmenu="arrange && $event.preventDefault()">
+  <div ref="box" class="table-view" :class="[shape, { arranging: arrange, dragging: drag?.moved, choosing: picking }]" @contextmenu="arrange && $event.preventDefault()">
     <div class="table-top" aria-hidden="true"><span>{{ center }}</span></div>
     <ol class="seat-ring" :aria-label="`${shape === 'square' ? '方桌' : '圓桌'}，從上方順時針`">
       <li
@@ -180,11 +184,11 @@ const tappable = (seat) => (props.choose ? choosable(seat) : props.arrange || (p
         <component
           :is="tappable(item.seat) ? 'button' : 'div'"
           class="seat-card"
-          :class="{ me: item.seat === me, leader: item.mark.leader, team: item.mark.team, open: !choose && open === item.seat, picked: arrange && picked === item.seat, target: swapWith === item.seat, chosen: chosen(item.seat), muted: choose && !choosable(item.seat), [`p-${presence[index]}`]: !!presence[index] }"
+          :class="{ me: item.seat === me, leader: item.mark.leader, team: item.mark.team, open: !picking && open === item.seat, picked: arrange && picked === item.seat, target: swapWith === item.seat, chosen: chosen(item.seat), muted: picking && !choosable(item.seat), [`p-${presence[index]}`]: !!presence[index] }"
           :type="tappable(item.seat) ? 'button' : undefined"
           :aria-label="item.label"
-          :aria-expanded="!arrange && !choose && tappable(item.seat) ? open === item.seat : undefined"
-          :aria-pressed="arrange ? picked === item.seat : choose && choosable(item.seat) ? chosen(item.seat) : undefined"
+          :aria-expanded="!arrange && !picking && tappable(item.seat) ? open === item.seat : undefined"
+          :aria-pressed="arrange ? picked === item.seat : picking && choosable(item.seat) ? chosen(item.seat) : undefined"
           @click="tap(item.seat, $event)"
           @pointerdown="down($event, index)"
           @pointermove="move"
@@ -200,7 +204,7 @@ const tappable = (seat) => (props.choose ? choosable(seat) : props.arrange || (p
             <span v-if="item.mark.played" class="seat-mark" :class="{ done: item.mark.played === '已出' }">{{ item.mark.played === '已出' ? '已出' : '未出' }}</span>
             <span v-if="item.away" class="seat-mark away">{{ item.away }}</span>
           </span>
-          <span v-if="item.note && !choose" class="seat-note">猜 {{ item.note }}</span>
+          <span v-if="item.note" class="seat-note">猜 {{ item.note }}</span>
           <span v-if="chosen(item.seat)" class="seat-chosen">✓ {{ CHOSEN[choose.kind] }}</span>
           <span v-if="swapWith === item.seat" class="seat-drop-label">換位</span>
         </component>

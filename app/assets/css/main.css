@@ -519,6 +519,12 @@ button.seat-card { cursor: pointer; }
 .seat-card.muted { opacity: .5; }
 .seat-chosen { padding: 0 4px; background: var(--night); color: #fff; font-size: 11px; font-weight: 700; line-height: 15px; }
 .choose-hint { margin: 0 0 6px; color: var(--ink); font-weight: 700; }
+.tap-mode { display: flex; align-items: stretch; margin: 0 0 6px; }
+.tap-mode-label { display: flex; align-items: center; padding-right: 8px; color: var(--ink); font-weight: 700; white-space: nowrap; }
+.tap-mode-button { flex: 1; min-height: 44px; padding: 0 10px; border: 2px solid var(--night); background: #fff; color: var(--night); font: inherit; font-weight: 700; cursor: pointer; }
+.tap-mode-button + .tap-mode-button { border-left: 0; }
+.tap-mode-button[aria-pressed="true"] { background: var(--night); color: #fff; }
+.pick-full { flex-basis: 100%; margin: 0; color: var(--evil); font-weight: 700; }
 .pick-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 8px 10px; border: 2px solid var(--night); background: #fff; }
 .pick-bar .play-meta { margin: 0; color: var(--ink); font-weight: 700; }
 .pick-bar .choice-row { margin: 0; }

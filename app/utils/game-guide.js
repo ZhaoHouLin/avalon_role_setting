@@ -145,6 +145,13 @@ export function skipState(live, isHost, serverNow) {
   return { can: wait === 0, wait }
 }
 
+// The leader taps a seat: on or off the team. A full team takes nobody more; a picked seat comes off.
+export function pickSeat(picked, seat, size) {
+  if (picked.includes(seat)) return { picked: picked.filter((item) => item !== seat), full: false }
+  if (picked.length >= size) return { picked, full: true }
+  return { picked: [...picked, seat].sort((a, b) => a - b), full: false }
+}
+
 export function candidates(view) {
   const me = mySeat(view)
   const known = knownSeats(view.role)
