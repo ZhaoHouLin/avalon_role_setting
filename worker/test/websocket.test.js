@@ -181,11 +181,11 @@ describe("after hello", () => {
 
   it("adds nothing to the room until someone connects", async () => {
     const room = await lobby(1);
-    expect(Object.keys(await stored(room)).sort()).toEqual(["alarmAt", "createdAt", "phase", "players", "roomCode"]);
+    expect(Object.keys(await stored(room)).sort()).toEqual(["alarmAt", "createdAt", "phase", "players", "roomCode", "table"]);
     await connect(room);
-    expect(Object.keys(await stored(room)).sort()).toEqual(["alarmAt", "createdAt", "phase", "players", "roomCode"]);
+    expect(Object.keys(await stored(room)).sort()).toEqual(["alarmAt", "createdAt", "phase", "players", "roomCode", "table"]);
     await enter(room, room.host);
     expect(Object.keys(await stored(room)).sort())
-      .toEqual(["alarmAt", "createdAt", "live", "phase", "players", "roomCode"]);
+      .toEqual(["alarmAt", "createdAt", "live", "phase", "players", "roomCode", "table"]);
   });
 });

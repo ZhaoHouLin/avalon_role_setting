@@ -67,6 +67,7 @@ async function recordedGame(count) {
   const publicData = () => ({
     roomCode: room.code,
     phase: "playing",
+    table: "round",
     players: room.sessions.map((session, index) => ({
       id: session.playerId, name: index ? `Player ${index + 1}` : "Host", ready: true, isHost: index === 0,
     })),
