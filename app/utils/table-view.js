@@ -5,19 +5,19 @@ import { ROLE_SETS } from './avalon.js'
 const TAU = Math.PI * 2
 // The table box is 1.3 times as tall as it is wide.
 const ASPECT = 1.3
-// Seats per side of a square table, going round from this phone at the bottom:
-// [bottom, left, top, right]. The bottom side holds only this phone.
+// Seats per side of a square table, going clockwise from seat 1 at the top:
+// [top, right, bottom, left]. The top side holds only seat 1.
 const SQUARE_SIDES = { 5: [1, 1, 2, 1], 6: [1, 2, 1, 2], 7: [1, 2, 2, 2], 8: [1, 2, 3, 2], 9: [1, 3, 2, 3], 10: [1, 3, 3, 3] }
 const EDGE = { left: 12, right: 88, top: 10, bottom: 90 }
 const spread = (count, from, to) => Array.from({ length: count }, (_, index) => from + ((index + 0.5) * (to - from)) / count)
 
 function squareSpots(count) {
-  const [, left, top, right] = SQUARE_SIDES[count]
+  const [, right, bottom, left] = SQUARE_SIDES[count]
   return [
-    { x: 50, y: EDGE.bottom },
-    ...spread(left, 80, 20).map((y) => ({ x: EDGE.left, y })),
-    ...spread(top, 16, 84).map((x) => ({ x, y: EDGE.top })),
-    ...spread(right, 20, 80).map((y) => ({ x: EDGE.right, y }))
+    { x: 50, y: EDGE.top },
+    ...spread(right, 20, 80).map((y) => ({ x: EDGE.right, y })),
+    ...spread(bottom, 84, 16).map((x) => ({ x, y: EDGE.bottom })),
+    ...spread(left, 80, 20).map((y) => ({ x: EDGE.left, y }))
   ]
 }
 
@@ -30,7 +30,8 @@ function roundSpots(count) {
     return { x: 50 + 36 * Math.sign(c) * Math.abs(c) ** (2 / 3), y: 50 + 41 * Math.sign(s) * Math.abs(s) ** (2 / 3) }
   }
   const steps = 720
-  const points = Array.from({ length: steps + 1 }, (_, index) => ring(TAU / 4 + (index * TAU) / steps))
+  // From the top, clockwise on the screen.
+  const points = Array.from({ length: steps + 1 }, (_, index) => ring(-TAU / 4 + (index * TAU) / steps))
   const along = [0]
   for (let index = 1; index <= steps; index += 1) {
     const [a, b] = [points[index - 1], points[index]]
@@ -45,16 +46,11 @@ function roundSpots(count) {
   return spots
 }
 
-// Percent positions inside the table box. This phone sits at the bottom middle and the
-// seats follow the join order clockwise, so the next leader is always the next seat along.
-export function seatPositions(count, shape, me) {
+// Percent positions inside the table box. Every phone draws the same table: seat 1 at the
+// top middle and the rest in join order clockwise, the way the leader moves on.
+export function seatPositions(count, shape) {
   const spots = shape === 'square' && SQUARE_SIDES[count] ? squareSpots(count) : roundSpots(count)
-  const start = me >= 1 && me <= count ? me : 1
-  return Array.from({ length: count }, (_, index) => {
-    const seat = index + 1
-    const spot = spots[(seat - start + count) % count]
-    return { seat, x: Math.round(spot.x * 100) / 100, y: Math.round(spot.y * 100) / 100 }
-  })
+  return spots.map((spot, index) => ({ seat: index + 1, x: Math.round(spot.x * 100) / 100, y: Math.round(spot.y * 100) / 100 }))
 }
 
 // The latest vote is public from the moment it closes until the next team is put to the vote.

@@ -4,18 +4,25 @@ import { seatPositions, tableMarks, noteOptions, createNoteStore, noteFingerprin
 
 const near = (a, b) => Math.abs(a - b) < 0.01
 
-test('every seat gets a place inside the box, in seat order, with this phone at the bottom', () => {
+test('every seat gets a place inside the box, in seat order, with seat 1 at the top middle', () => {
   for (const shape of ['round', 'square']) {
     for (let n = 5; n <= 10; n += 1) {
-      for (const me of [1, 3, n]) {
-        const places = seatPositions(n, shape, me)
-        assert.equal(places.length, n)
-        assert.deepEqual(places.map((p) => p.seat), Array.from({ length: n }, (_, i) => i + 1))
-        for (const p of places) assert.ok(p.x >= 5 && p.x <= 95 && p.y >= 5 && p.y <= 95, `${shape} ${n} ${me} ${JSON.stringify(p)}`)
-        const mine = places[me - 1]
-        assert.ok(near(mine.x, 50), `${shape} ${n}: me at the middle`)
-        assert.ok(mine.y === Math.max(...places.map((p) => p.y)), `${shape} ${n}: me at the bottom`)
-      }
+      const places = seatPositions(n, shape)
+      assert.equal(places.length, n)
+      assert.deepEqual(places.map((p) => p.seat), Array.from({ length: n }, (_, i) => i + 1))
+      for (const p of places) assert.ok(p.x >= 5 && p.x <= 95 && p.y >= 5 && p.y <= 95, `${shape} ${n} ${JSON.stringify(p)}`)
+      assert.ok(near(places[0].x, 50), `${shape} ${n}: seat 1 in the middle`)
+      assert.ok(places[0].y === Math.min(...places.map((p) => p.y)), `${shape} ${n}: seat 1 at the top`)
+    }
+  }
+})
+
+test('every phone in the room draws every seat in the same place, whoever is looking', () => {
+  for (const shape of ['round', 'square']) {
+    for (let n = 5; n <= 10; n += 1) {
+      const views = Array.from({ length: n }, (_, index) => JSON.stringify(seatPositions(n, shape, index + 1)))
+      assert.equal(new Set(views).size, 1, `${shape} ${n}`)
+      assert.equal(views[0], JSON.stringify(seatPositions(n, shape)))
     }
   }
 })
@@ -23,7 +30,7 @@ test('every seat gets a place inside the box, in seat order, with this phone at 
 test('neighbours sit apart: no two seats closer than a seat tag on a 360 px phone', () => {
   for (const shape of ['round', 'square']) {
     for (let n = 5; n <= 10; n += 1) {
-      const places = seatPositions(n, shape, 1)
+      const places = seatPositions(n, shape)
       for (const a of places) for (const b of places) {
         if (a === b) continue
         // A seat is 66 px wide and up to 76 px tall; the box is about 310 × 403 px on a 360 px phone.
@@ -35,12 +42,22 @@ test('neighbours sit apart: no two seats closer than a seat tag on a 360 px phon
   }
 })
 
-test('the order goes round the table one way, so the next leader is the next seat along', () => {
-  const places = seatPositions(6, 'round', 1)
-  // Seat 2 is to the left of seat 1 at the bottom, the way the hands of a clock move.
-  assert.ok(places[1].x < places[0].x)
-  const square = seatPositions(8, 'square', 1)
-  assert.ok(square[1].x < square[0].x)
+test('the order goes clockwise from seat 1, so the next leader is the next seat along', () => {
+  for (const shape of ['round', 'square']) {
+    for (let n = 5; n <= 10; n += 1) {
+      const places = seatPositions(n, shape)
+      // Seat 2 is to the right of seat 1 at the top; the last seat is to its left.
+      assert.ok(places[1].x > places[0].x, `${shape} ${n}: seat 2 on the right`)
+      assert.ok(places[n - 1].x < places[0].x, `${shape} ${n}: seat ${n} on the left`)
+      // Going round, every seat turns the same way about the middle of the table.
+      for (let i = 0; i < n; i += 1) {
+        const a = places[i]
+        const b = places[(i + 1) % n]
+        const turn = (a.x - 50) * (b.y - 50) - (a.y - 50) * (b.x - 50)
+        assert.ok(turn > 0, `${shape} ${n}: seats ${a.seat} to ${b.seat} go clockwise`)
+      }
+    }
+  }
 })
 
 const game = (extra = {}) => ({ stage: 'team', leader: 2, team: null, voted: [], played: [], history: [], ...extra })

@@ -17,7 +17,8 @@ const props = defineProps({
 const emit = defineEmits(['seat'])
 
 const PRESENCE = { away: '斷線', offline: '離線' }
-const places = computed(() => seatPositions(props.players.length, props.shape, props.me))
+// The same table on every phone; this phone only marks its own seat.
+const places = computed(() => seatPositions(props.players.length, props.shape))
 
 function seatInfo(index) {
   const seat = index + 1
@@ -27,7 +28,7 @@ function seatInfo(index) {
   const status = [mark.mark, mark.played && `${mark.played === '已出' ? '已出牌' : '還沒出牌'}`].filter(Boolean)
   const away = PRESENCE[props.presence[index]] ?? ''
   const note = props.showNotes && seat !== props.me ? props.noteLabels[props.notes[seat]] ?? '' : ''
-  const words = [seat === props.me ? `${player.name}（你）` : player.name, player.isHost && '房主', ...tags, ...status, away && (away === '斷線' ? '連線中斷' : '離線'), note && `我猜：${note}`]
+  const words = [`${seat} 號`, seat === props.me ? `${player.name}（你）` : player.name, player.isHost && '房主', ...tags, ...status, away && (away === '斷線' ? '連線中斷' : '離線'), note && `我猜：${note}`]
   return { seat, player, mark, tags, status, away, note, label: words.filter(Boolean).join('，') }
 }
 const seats = computed(() => props.players.map((_, index) => seatInfo(index)))
@@ -52,7 +53,7 @@ const seats = computed(() => props.players.map((_, index) => seatInfo(index)))
           :aria-expanded="canNote && item.seat !== me ? open === item.seat : undefined"
           @click="canNote && item.seat !== me && emit('seat', item.seat)"
         >
-          <span class="seat-name"><span v-if="item.player.isHost" class="seat-host">★</span>{{ item.seat === me ? '你' : item.player.name }}</span>
+          <span class="seat-name"><span class="seat-no">{{ item.seat }}</span><span v-if="item.player.isHost" class="seat-host">★</span>{{ item.seat === me ? '你' : item.player.name }}</span>
           <span v-if="item.tags.length" class="seat-tags">
             <span v-for="tag in item.tags" :key="tag" class="seat-tag" :class="{ leader: tag === '隊長' }">{{ tag }}</span>
           </span>
@@ -66,5 +67,5 @@ const seats = computed(() => props.players.map((_, index) => seatInfo(index)))
       </li>
     </ol>
   </div>
-  <p class="play-meta table-legend">★ 房主 · 框線加粗的是你 · 黃底是這次的隊伍</p>
+  <p class="play-meta table-legend"><strong>從 1 號開始順時針坐，隊長也照這個方向輪</strong><br>★ 房主 · 框線加粗的是你 · 黃底是這次的隊伍</p>
 </template>

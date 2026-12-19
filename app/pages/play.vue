@@ -601,7 +601,7 @@ onBeforeUnmount(() => {
             <div class="play-panel lobby-table">
               <h2 class="play-title small">{{ view.table === 'square' ? '方桌' : '圓桌' }} · 玩家（{{ players.length }} ／ 10）</h2>
               <PlayTable :players="players" :me="mySeatNumber" :shape="view.table" :marks="lobbyMarks" :presence="liveInfo?.presence ?? []" :center="`${players.length} 人`" />
-              <p class="play-meta">照加入的順序入座，隊長也照這個順序輪</p>
+              <p class="play-meta">號碼照加入的順序排，請大家照桌上的號碼坐好</p>
               <ul v-if="me?.isHost && offlineOthers.length" class="play-list">
                 <li v-for="player in offlineOthers" :key="player.id" class="play-player">
                   <span class="player-name">{{ player.name }}</span>
