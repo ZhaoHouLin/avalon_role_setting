@@ -6,6 +6,9 @@ const KEEP = 'avalon-test-table'
 
 const count = ref(5)
 const zoom = ref(0.6)
+const SIZES = { phone: { w: 360, h: 640, label: '手機 360×640' }, tablet: { w: 768, h: 1024, label: '平板 768×1024' } }
+const size = ref('phone')
+const box = computed(() => SIZES[size.value])
 const botRest = ref(true)
 const slots = ref([])
 const roomCode = ref('')
@@ -116,6 +119,11 @@ onBeforeUnmount(() => window.removeEventListener('message', onMessage))
       <button class="play-button small quiet" type="button" :disabled="!roomCode" @click="sendAll({ cmd: 'ready' })">全部準備</button>
       <button class="play-button small quiet" type="button" :disabled="!roomCode" @click="sendAll({ cmd: 'start' })">開始</button>
       <button class="play-button small quiet" type="button" :disabled="!roomCode" @click="sendAll({ cmd: 'rematch' })">再玩一場</button>
+      <label>寬度
+        <select v-model="size">
+          <option v-for="(item, key) in SIZES" :key="key" :value="key">{{ item.label }}</option>
+        </select>
+      </label>
       <label>縮放
         <select v-model.number="zoom">
           <option :value="1">100%</option><option :value="0.75">75%</option><option :value="0.6">60%</option><option :value="0.5">50%</option>
@@ -125,17 +133,17 @@ onBeforeUnmount(() => window.removeEventListener('message', onMessage))
     <p class="table-message" role="status">{{ message }}</p>
     <p class="play-meta">只在測試版出現。每一格是一支獨立的手機，只拿自己座位的憑證和畫面；機器人也只看自己那一格收到的資料。</p>
     <div class="table-grid">
-      <div v-for="item in slots" :key="item.key" class="table-seat" :style="{ width: `${360 * zoom}px` }">
+      <div v-for="item in slots" :key="item.key" class="table-seat" :style="{ width: `${box.w * zoom}px` }">
         <div class="table-seat-head">
           <strong>第 {{ item.slot }} 格</strong>
           <span>{{ item.status.name || '—' }}</span>
           <label><input type="checkbox" :checked="item.bot" @change="setBot(item, $event.target.checked)"> 機器人</label>
         </div>
-        <div class="table-frame" :style="{ width: `${360 * zoom}px`, height: `${640 * zoom}px` }">
+        <div class="table-frame" :style="{ width: `${box.w * zoom}px`, height: `${box.h * zoom}px` }">
           <iframe
             :ref="(el) => { if (el) frames.set(item.slot, el); else frames.delete(item.slot) }"
             :name="`avalon-table-${item.slot}`" :src="item.src" :title="`第 ${item.slot} 格`"
-            width="360" height="640" :style="{ transform: `scale(${zoom})` }"
+            :width="box.w" :height="box.h" :style="{ transform: `scale(${zoom})` }"
           ></iframe>
         </div>
       </div>
