@@ -3,6 +3,7 @@ import {
   bearer, client, current, join, lobby, play, readMe, readyAndStart, send, voteAll,
 } from "./helpers.js";
 import { edit, enterAll, stored } from "./socket.js";
+import { vanish } from "./table.js";
 
 const seats = (room, session, body) => send(room.call, room.code, session, "seats", body);
 const idsOf = (players) => players.map((player) => player.id);
@@ -99,6 +100,22 @@ describe("changing the seats", () => {
       expect((await stateOf(room)).players[next.leader - 1].id).toBe(order[leader % 5]);
       ({ leader, step } = next);
     }
+  });
+
+  it("passes an offline leader's turn to the next seat in the new order", async () => {
+    const room = await lobby(5);
+    const order = [0, 3, 1, 4, 2].map((index) => room.sessions[index].playerId);
+    expect((await seats(room, room.host, { order })).status).toBe(200);
+    follow(room, order);
+    await readyAndStart({ ...room, sessions: [room.host, ...room.sessions.filter((session) => session !== room.host)] });
+    await edit(room, (value) => { value.game.leader = 2; });
+    room.connections = await enterAll(room);
+    await vanish(room, 2);
+    const value = await stored(room);
+    expect(value.game.leader).toBe(3);
+    expect(value.players[2].id).toBe(order[2]);
+    expect(value.live.notices.filter(({ type }) => type === "leader-skipped").map(({ name }) => name)).toEqual(["Player 4"]);
+    expect(value.players[2].name).toBe("Player 2");
   });
 
   it("hands the host on to the next seat in the new order", async () => {
