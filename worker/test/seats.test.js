@@ -212,3 +212,134 @@ describe("changing the seats", () => {
     }
   }, 30_000);
 });
+
+describe("placing seats anywhere on the table edge", () => {
+  const AT_ERROR = "at must give every seat a place, going round the table";
+  const placed = (players) => players.map(({ id, at }) => [id, at]);
+
+  it("keeps each seat's place, puts the players in that order, and everybody gets the places", async () => {
+    const room = await lobby(5);
+    const connections = await enterAll(room);
+    const [a, b, c, d, e] = room.sessions.map((session) => session.playerId);
+    const order = [a, c, b, e, d];
+    const at = [0, 0.1, 0.3, 0.55, 0.8];
+    const response = await seats(room, room.host, { order, at });
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(placed(body.players)).toEqual(order.map((id, i) => [id, at[i]]));
+    expect(placed((await stateOf(room)).players)).toEqual(order.map((id, i) => [id, at[i]]));
+    for (const connection of connections) {
+      const message = await connection.until((item) => item.type === "state" && item.state.players[0].at === 0);
+      expect(placed(message.state.players)).toEqual(order.map((id, i) => [id, at[i]]));
+    }
+  });
+
+  it("is still only for the host and only in the lobby", async () => {
+    const room = await lobby(5);
+    const ids = room.sessions.map((session) => session.playerId);
+    const at = [0, 0.2, 0.4, 0.6, 0.8];
+    await expectError(await seats(room, room.sessions[1], { order: ids, at }), 403, "Only the host can change the seats");
+    await readyAndStart(room);
+    await expectError(await seats(room, room.host, { order: ids, at }), 409, "Game already started");
+    expect((await stateOf(room)).players.every((player) => player.at === undefined)).toBe(true);
+  });
+
+  it("answers 400 to places that are not one number per seat, from 0 up to 1, going round", async () => {
+    const room = await lobby(5);
+    const ids = room.sessions.map((session) => session.playerId);
+    for (const at of [
+      null, "0,0.2", 5, {}, { 0: 0 }, [], [0, 0.2, 0.4, 0.6], [0, 0.2, 0.4, 0.6, 0.8, 0.9],
+      [0, 0.2, 0.4, 0.6, "0.8"], [0, 0.2, 0.4, 0.6, null], [0, 0.2, 0.4, 0.6, [0.8]], [0, 0.2, 0.4, 0.6, { at: 0.8 }],
+      [-0.1, 0.2, 0.4, 0.6, 0.8], [0, 0.2, 0.4, 0.6, 1], [0, 0.2, 0.4, 0.6, 1.5], [0, 0.2, 0.4, 0.6, 1e308 * 10],
+      [0.2, 0, 0.4, 0.6, 0.8], [0, 0.2, 0.2, 0.6, 0.8], [0, 0.2, 0.2001, 0.6, 0.8], [0.0002, 0.2, 0.4, 0.6, 0.9999],
+    ]) {
+      await expectError(await seats(room, room.host, { order: ids, at }), 400, AT_ERROR);
+    }
+    const raw = (text) => room.call(`/api/rooms/${room.code}/seats`, { method: "POST", headers: bearer(room.host), body: text });
+    await expectError(await raw(`{"order":${JSON.stringify(ids)},"at":{"__proto__":[0,0.2,0.4,0.6,0.8]}}`), 400, AT_ERROR);
+    await expectError(await raw(`{"order":${JSON.stringify(ids)},"__proto__":{"at":[0,0.2,0.4,0.6,0.8]},"at":"x"}`), 400, AT_ERROR);
+    // A bad order is still answered as before, whatever the places.
+    await expectError(await seats(room, room.host, { order: ids.slice(0, 4), at: [0, 0.2, 0.4, 0.6] }), 400, ORDER_ERROR);
+    expect((await stateOf(room)).players.every((player) => player.at === undefined)).toBe(true);
+  });
+
+  it("moves people between the places when only an order comes, so a swap keeps every place", async () => {
+    const room = await lobby(5);
+    const [a, b, c, d, e] = room.sessions.map((session) => session.playerId);
+    expect((await seats(room, room.host, { order: [a, b, c, d, e], at: [0.05, 0.25, 0.4, 0.6, 0.85] })).status).toBe(200);
+    expect((await seats(room, room.host, { order: [a, d, c, b, e] })).status).toBe(200);
+    expect(placed((await stateOf(room)).players)).toEqual([[a, 0.05], [d, 0.25], [c, 0.4], [b, 0.6], [e, 0.85]]);
+  });
+
+  it("asks only those whose number changed to say they are ready again; a seat moved along without passing anyone keeps its number", async () => {
+    const room = await lobby(5);
+    await enterAll(room);
+    for (const session of room.sessions) await send(room.call, room.code, session, "ready", { ready: true });
+    const ids = room.sessions.map((session) => session.playerId);
+    expect((await seats(room, room.host, { order: ids, at: [0, 0.2, 0.4, 0.6, 0.8] })).status).toBe(200);
+    expect((await stateOf(room)).players.map((player) => player.ready)).toEqual([true, true, true, true, true]);
+    expect((await stored(room)).live.notices.at(-1)).toMatchObject({ type: "seats-changed" });
+    expect((await seats(room, room.host, { order: [ids[0], ids[2], ids[1], ids[3], ids[4]], at: [0, 0.2, 0.4, 0.6, 0.8] })).status).toBe(200);
+    expect((await stateOf(room)).players.map((player) => player.ready)).toEqual([true, false, false, true, true]);
+    const kept = await stored(room);
+    expect((await seats(room, room.host, { order: [ids[0], ids[2], ids[1], ids[3], ids[4]], at: [0, 0.2, 0.4, 0.6, 0.8] })).status).toBe(200);
+    expect((await stored(room)).live.notices).toEqual(kept.live.notices);
+  });
+
+  it("seats a newcomer in the middle of the widest gap, numbered by place; an old room just adds them at the end", async () => {
+    const room = await lobby(5);
+    const ids = room.sessions.map((session) => session.playerId);
+    expect((await seats(room, room.host, { order: ids, at: [0, 0.1, 0.2, 0.3, 0.4] })).status).toBe(200);
+    const joined = await (await join(room.call, room.code, "Newcomer")).json();
+    expect(joined.players.map(({ id }) => id)).toEqual([...ids, joined.playerId]);
+    expect(joined.players.at(-1).at).toBe(0.7);
+    const second = await (await join(room.call, room.code, "Second")).json();
+    // The widest gap is now 0.4 to 0.7; the newcomer sits at 0.55, between them in the numbering too.
+    expect(placed(second.players).map(([, at]) => at)).toEqual([0, 0.1, 0.2, 0.3, 0.4, 0.55, 0.7]);
+    expect(second.players[5].id).toBe(second.playerId);
+
+    const old = await lobby(5);
+    const late = await (await join(old.call, old.code, "Late")).json();
+    expect(late.players.at(-1).id).toBe(late.playerId);
+    expect(late.players.every((player) => !("at" in player))).toBe(true);
+  });
+
+  it("keeps the places through a game and back in the lobby, and after somebody leaves", async () => {
+    const room = await lobby(6);
+    const ids = room.sessions.map((session) => session.playerId);
+    const at = [0, 0.15, 0.3, 0.5, 0.7, 0.85];
+    expect((await seats(room, room.host, { order: ids, at })).status).toBe(200);
+    expect((await send(room.call, room.code, room.sessions[5], "leave", {})).status).toBe(200);
+    room.sessions = room.sessions.slice(0, 5);
+    expect(placed((await stateOf(room)).players)).toEqual(ids.slice(0, 5).map((id, i) => [id, at[i]]));
+    await readyAndStart(room);
+    expect(placed((await stateOf(room)).players)).toEqual(ids.slice(0, 5).map((id, i) => [id, at[i]]));
+    await play(room, 1, "abort", { step: (await current(room)).step });
+    expect(placed((await stateOf(room)).players)).toEqual(ids.slice(0, 5).map((id, i) => [id, at[i]]));
+  });
+
+  it("never lets the numbering and the places disagree, whatever comes in at once", async () => {
+    for (let round = 0; round < 6; round += 1) {
+      const room = await lobby(5);
+      const [host, second] = room.sessions;
+      const ids = room.sessions.map((session) => session.playerId);
+      const order = [ids[0], ids[3], ids[1], ids[4], ids[2]];
+      const requests = [
+        () => seats(room, host, { order, at: [0.02, 0.2, 0.41, 0.6, 0.83] }),
+        () => join(room.call, room.code, `New ${round}`),
+        () => send(room.call, room.code, second, "leave", {}),
+        () => seats(room, host, { order: ids }),
+      ];
+      const turned = requests.map((_, i) => requests[(i + round) % requests.length]);
+      await Promise.all(turned.map((request) => request()));
+      const players = (await stateOf(room)).players;
+      expect(new Set(players.map(({ id }) => id)).size).toBe(players.length);
+      expect(players.length).toBe(5);
+      const ats = players.map(({ at }) => at);
+      if (ats.some((value) => value !== undefined)) {
+        expect(ats.every((value) => typeof value === "number")).toBe(true);
+        expect(ats.every((value, i) => i === 0 || value > ats[i - 1])).toBe(true);
+      }
+    }
+  }, 30_000);
+});

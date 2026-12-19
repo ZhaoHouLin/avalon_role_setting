@@ -223,12 +223,13 @@ function setNote(seatNumber, value) {
   notesKept = noteStore.save(roomCode.value, view.value, next)
 }
 
-// The host's seat change: the first seat tapped waits for a second one, then the two swap.
+// The host's seat change: a seat dragged to anywhere on the table edge, or the first seat tapped
+// waiting for a second one, then the two swap.
 const arranging = ref(false)
 const pickedId = ref('')
 const pickedSeat = computed(() => players.value.findIndex((player) => player.id === pickedId.value) + 1)
 const arrangeHint = computed(() => {
-  if (!pickedSeat.value) return '點一個人，再點要和他換位子的人，兩位就互換號碼'
+  if (!pickedSeat.value) return '按住一個人拖到桌邊放開：放在別人身上就互換，放在兩人中間就插進去，空的地方也可以放。也可以點一個人、再點另一個人互換'
   const who = pickedSeat.value === mySeatNumber.value ? '你' : players.value[pickedSeat.value - 1].name
   return `已選 ${pickedSeat.value} 號 ${who}，再點要換過去的位子（點同一位取消）`
 })
@@ -249,9 +250,23 @@ function pickSeat(seatNumber) {
   }
   pickedId.value = ''
   if (first === seatNumber) return
-  const order = swapSeats(players.value, first, seatNumber)
+  return swapTwo(first, seatNumber)
+}
+
+function swapTwo(a, b) {
+  pickedId.value = ''
+  if (!arranging.value || busy.value || a === b || !players.value[a - 1] || !players.value[b - 1]) return
+  const order = swapSeats(players.value, a, b)
   return run('seats', 'seats', async (version) => {
     adopt(await api.moveSeats(roomCode.value, seat.token, order), version)
+  })
+}
+
+function placeSeats({ order, at }) {
+  pickedId.value = ''
+  if (!arranging.value || busy.value) return
+  return run('seats', 'seats', async (version) => {
+    adopt(await api.moveSeats(roomCode.value, seat.token, order, at), version)
   })
 }
 
@@ -631,7 +646,7 @@ onBeforeUnmount(() => {
 
             <div class="play-panel lobby-table">
               <h2 class="play-title small">{{ view.table === 'square' ? '方桌' : '圓桌' }} · 玩家（{{ players.length }} ／ 10）</h2>
-              <PlayTable :players="players" :me="mySeatNumber" :shape="view.table" :marks="lobbyMarks" :presence="liveInfo?.presence ?? []" :center="`${players.length} 人`" :arrange="arranging" :picked="pickedSeat" @seat="pickSeat" />
+              <PlayTable :players="players" :me="mySeatNumber" :shape="view.table" :marks="lobbyMarks" :presence="liveInfo?.presence ?? []" :center="`${players.length} 人`" :arrange="arranging" :picked="pickedSeat" :busy="!!busy" @seat="pickSeat" @swap="swapTwo" @place="placeSeats" />
               <p v-if="arranging" class="play-meta arrange-hint" role="status">{{ arrangeHint }}</p>
               <p v-else-if="me?.isHost" class="play-meta">號碼先照加入的順序排；要照大家實際坐的位置，按「調整座位」</p>
               <p v-else class="play-meta">請照桌上的號碼坐；房主可以照大家實際坐的位置調整</p>

@@ -506,6 +506,16 @@ button.seat-card { cursor: pointer; }
 .seat-card.open { outline: 2px dashed var(--brass); outline-offset: 2px; }
 .seat-card.picked { outline: 3px solid var(--brass); outline-offset: 2px; background: var(--brass-light); }
 .arrange-hint { color: var(--ink); font-weight: 700; }
+/* Dragging seats: no scrolling, selecting or long-press menu on the table while arranging. */
+.table-view.arranging { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.table-view.arranging .seat-card { touch-action: none; cursor: grab; }
+.table-view.dragging, .table-view.dragging .seat-card { cursor: grabbing; }
+.table-view.arranging .seat-spot { transition: left .15s ease, top .15s ease; }
+.table-view.arranging .seat-spot.lifted { z-index: 5; transition: none; }
+.seat-spot.lifted .seat-card { transform: scale(1.08); box-shadow: 0 8px 18px #352b1d44; opacity: .92; }
+.seat-card.target { outline: 3px dashed var(--night); outline-offset: 3px; background: var(--brass-light); }
+.seat-drop-label { padding: 0 4px; background: var(--night); color: #fff; font-size: 11px; font-weight: 700; }
+.seat-drop { position: absolute; z-index: 1; width: 66px; height: 44px; display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%); border: 3px dashed var(--night); background: #fffc; color: var(--night); font-size: 12px; font-weight: 700; pointer-events: none; }
 .seat-name { width: 100%; overflow: hidden; color: var(--night); font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .seat-no { margin-right: 3px; color: var(--muted); font-size: 10px; font-weight: 700; }
 .seat-host { margin-right: 1px; color: var(--brass); font-size: 10px; }
