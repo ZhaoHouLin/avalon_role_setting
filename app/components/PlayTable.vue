@@ -36,16 +36,16 @@ const seats = computed(() => props.players.map((_, index) => seatInfo(index)))
 <template>
   <div class="table-view" :class="shape">
     <div class="table-top" aria-hidden="true"><span>{{ center }}</span></div>
-    <ol class="table-seats" :aria-label="`${shape === 'square' ? '方桌' : '圓桌'}，照座位順序`">
+    <ol class="seat-ring" :aria-label="`${shape === 'square' ? '方桌' : '圓桌'}，照座位順序`">
       <li
         v-for="(item, index) in seats"
         :key="item.player.id"
-        class="table-seat-spot"
+        class="seat-spot"
         :style="{ left: `${places[index].x}%`, top: `${places[index].y}%` }"
       >
         <component
           :is="canNote && item.seat !== me ? 'button' : 'div'"
-          class="table-seat"
+          class="seat-card"
           :class="{ me: item.seat === me, leader: item.mark.leader, team: item.mark.team, open: open === item.seat, [`p-${presence[index]}`]: !!presence[index] }"
           :type="canNote && item.seat !== me ? 'button' : undefined"
           :aria-label="item.label"
