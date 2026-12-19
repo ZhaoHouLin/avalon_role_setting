@@ -60,10 +60,14 @@ function cleanName(value) {
   return name.length > 0 && [...name].length <= 24 ? name : null;
 }
 
+const TABLES = ["round", "square"];
+
 function publicRoom(room) {
   return {
     roomCode: room.roomCode,
     phase: room.phase,
+    // Rooms made before the host could choose have no shape stored.
+    table: room.table ?? "round",
     players: room.players.map(({ id, name, ready, isHost }) => ({ id, name, ready, isHost })),
   };
 }
@@ -387,11 +391,12 @@ export class Room {
   // load(): any await on something other than storage between load() and put()
   // lets another request interleave and overwrite the room.
   async create(request) {
-    const { roomCode: code, hostName, hostId, hostToken } = await request.json();
+    const { roomCode: code, hostName, hostId, hostToken, table } = await request.json();
     if (await this.load()) return error(409, "Room code collision");
     const room = {
       roomCode: code,
       phase: "lobby",
+      table,
       createdAt: Date.now(),
       players: [{ id: hostId, name: hostName, ready: false, isHost: true, token: hostToken }],
     };
@@ -758,12 +763,15 @@ async function route(request, env) {
     if (!body || typeof body !== "object" || Array.isArray(body)) return error(400, "Invalid request body");
     const hostName = cleanName(body.hostName);
     if (!hostName) return error(400, "Host name must be 1 to 24 characters");
+    // Chosen once, when the room is made; nothing later changes it.
+    const table = body.table === undefined ? "round" : body.table;
+    if (!TABLES.includes(table)) return error(400, "table must be round or square");
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const code = roomCode();
       const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
       const hostId = crypto.randomUUID();
       const hostToken = opaqueToken();
-      const response = await stub.fetch(jsonRequest("/internal/create", { roomCode: code, hostName, hostId, hostToken }));
+      const response = await stub.fetch(jsonRequest("/internal/create", { roomCode: code, hostName, hostId, hostToken, table }));
       if (response.status === 409) continue;
       if (!response.ok) return response;
       const publicData = await response.json();

@@ -188,6 +188,6 @@ describe("refused actions", () => {
     const room = await lobby(5);
     const started = await readyAndStart(room);
     const state = await (await call(`/api/rooms/${room.code}`)).json();
-    for (const body of [started, state]) expect(Object.keys(body).sort()).toEqual(["phase", "players", "roomCode"]);
+    for (const body of [started, state]) expect(Object.keys(body).sort()).toEqual(["phase", "players", "roomCode", "table"]);
   });
 });

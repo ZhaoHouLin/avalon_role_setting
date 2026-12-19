@@ -111,7 +111,7 @@ describe("secrecy", () => {
     const sessions = [host];
     for (let i = 2; i <= 10; i += 1) {
       const body = await (await join(call, code, `Player ${i}`)).json();
-      expect(Object.keys(body).sort()).toEqual(["phase", "playerId", "players", "roomCode", "token"]);
+      expect(Object.keys(body).sort()).toEqual(["phase", "playerId", "players", "roomCode", "table", "token"]);
       expectPublicPlayers(body.players);
       expectNoTokens(body, sessions);
       sessions.push(body);
@@ -121,7 +121,7 @@ describe("secrecy", () => {
     const started = await (await start(call, code, host)).json();
     const playingState = await (await call(`/api/rooms/${code}`)).json();
     for (const body of [lobbyState, started, playingState]) {
-      expect(Object.keys(body).sort()).toEqual(["phase", "players", "roomCode"]);
+      expect(Object.keys(body).sort()).toEqual(["phase", "players", "roomCode", "table"]);
       expect(body.players).toHaveLength(10);
       expectPublicPlayers(body.players);
       expectNoTokens(body, sessions);
