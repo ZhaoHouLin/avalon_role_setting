@@ -1,4 +1,8 @@
+import { fileURLToPath } from 'node:url'
+
 const baseURL = process.env.NUXT_APP_BASE_URL || '/'
+// The test table and its bots exist only in a build made with AVALON_TEST_TABLE=1.
+const testTable = process.env.AVALON_TEST_TABLE === '1'
 const basePath = (path: string) => `${baseURL.endsWith('/') ? baseURL.slice(0, -1) : baseURL}${path}`
 
 export default defineNuxtConfig({
@@ -19,7 +23,7 @@ export default defineNuxtConfig({
   },
   nitro: {
     prerender: {
-      routes: ['/5', '/6', '/7', '/8', '/9', '/10', '/fiveRoles', '/sixRoles', '/sevenRoles', '/eightRoles', '/nineRoles', '/tenRoles', '/play']
+      routes: ['/5', '/6', '/7', '/8', '/9', '/10', '/fiveRoles', '/sixRoles', '/sevenRoles', '/eightRoles', '/nineRoles', '/tenRoles', '/play', ...(testTable ? ['/test-table'] : [])]
     }
   },
   routeRules: {
@@ -33,5 +37,11 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: { multiplayerApi: process.env.NUXT_PUBLIC_MULTIPLAYER_API || '' }
   },
+  hooks: {
+    'pages:extend'(pages) {
+      if (testTable) pages.push({ name: 'test-table', path: '/test-table', file: fileURLToPath(new URL('./app/test-table/TestTable.vue', import.meta.url)) })
+    }
+  },
+  vite: { define: { __AVALON_TEST_TABLE__: JSON.stringify(testTable) } },
   css: ['~/assets/css/main.css']
 })

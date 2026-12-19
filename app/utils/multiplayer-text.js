@@ -12,7 +12,14 @@ const BY_MESSAGE = {
   'Name already in use': { title: '這個名字有人用了', next: '換一個名字再試' },
   'Somebody is already claiming this seat': { title: '已經有人在申請這個座位', next: '2 分鐘後再試，或請大家看清楚是誰在申請' },
   'You already have a seat': { title: '你在這房已經有座位', next: '不能再申請別人的座位' },
-  'Only a connected player can approve': { title: '你目前沒有連線', next: '等畫面顯示「已連線」再按同意' }
+  'Only a connected player can approve': { title: '你目前沒有連線', next: '等畫面顯示「已連線」再按同意' },
+  'The game has moved on': { title: '這一步已經過了', next: '畫面已經更新，請看現在輪到誰' },
+  'Already voted': { title: '你已經投過了', next: '投票送出後不能改' },
+  'Already played': { title: '你已經出過牌了', next: '任務牌送出後不能改' },
+  'Too early to skip': { title: '還不能略過', next: '房主等滿 3 分鐘、其他人等滿 6 分鐘才能略過' },
+  'Not a possible target': { title: '不能選這位', next: '請選另一位' },
+  'Good players cannot fail a quest': { title: '正義方只能出成功', next: '請改按「成功」' },
+  'The game is not over yet': { title: '這一局還沒結束', next: '結束後才能再玩一場' }
 }
 
 export function explain(error, action) {
@@ -21,6 +28,7 @@ export function explain(error, action) {
   if (status === 0) return { title: '連不上伺服器', next: '檢查網路後再試一次' }
   if (status === 429) return { title: '操作太頻繁', next: '請等一分鐘再試' }
   if (status === 400 && /1 to 24 characters/.test(message)) return { title: '名字要 1 到 24 個字', next: '改一下名字再試' }
+  if (status === 400 && /^The team needs \d+ different seats$/.test(message)) return { title: '隊伍人數不對', next: '請選剛好規定的人數，不能重複' }
   if (status === 409 && message === 'Game already started' && action === 'join') {
     return { title: '這局已經開始', next: '如果你原本就在這房，請用「我換了手機」接回座位' }
   }

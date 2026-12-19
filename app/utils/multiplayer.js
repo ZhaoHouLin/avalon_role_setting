@@ -33,6 +33,8 @@ export async function roomExists(api, code) {
 const CLAIM_MS = 2 * 60 * 1000
 export const claimClock = (expiresAt, localNow = Date.now()) => expiresAt - CLAIM_MS - localNow
 
+const GAME_ACTIONS = ['team', 'vote', 'quest', 'assassinate', 'skip', 'abort', 'rematch']
+
 function failure(status, message) {
   const error = new Error(message)
   error.status = status
@@ -86,6 +88,11 @@ export function createMultiplayerApi(baseUrl, fetchImpl = (...args) => fetch(...
       if (status === 202) return { done: false, approvals: data.approvals, needed: data.needed, expiresAt: data.expiresAt }
       return { done: true, ...splitToken(data) }
     },
-    approveClaim: (code, token, claim) => post(code, '/claim/approve', token, { claim })
+    approveClaim: (code, token, claim) => post(code, '/claim/approve', token, { claim }),
+    // Game actions: the body carries the step and the action's own field.
+    act: async (code, token, type, body) => {
+      if (!GAME_ACTIONS.includes(type)) throw failure(0, 'Unknown action')
+      return post(code, `/${type}`, token, body)
+    }
   }
 }

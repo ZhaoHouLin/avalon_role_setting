@@ -457,3 +457,32 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--brass); outline
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Game screens */
+.game { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.quest-track { width: 100%; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; list-style: none; }
+.quest-dot { min-width: 0; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 1px solid var(--line); background: #fff; }
+.quest-dot.current { border: 2px solid var(--brass); }
+.quest-dot.success { border-color: var(--good); background: #eef4ee; }
+.quest-dot.fail { border-color: var(--evil); background: #f8ece6; }
+.quest-size { color: var(--night); font-size: 20px; font-weight: 700; line-height: 1.1; }
+.quest-label { color: var(--muted); font-size: 11px; }
+.quest-dot.success .quest-label { color: var(--good); font-weight: 700; }
+.quest-dot.fail .quest-label { color: var(--evil); font-weight: 700; }
+.quest-star { color: var(--evil); font-size: 10px; line-height: 1.2; }
+.game-guide { align-items: stretch; text-align: left; }
+.guide-waiting { margin: 0; color: var(--muted); font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.guide-task { margin: 0; color: var(--night); font-size: 16px; font-weight: 700; line-height: 1.5; }
+.choice-row { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pick-list { width: 100%; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; list-style: none; }
+.pick-button { width: 100%; min-height: 44px; padding: 6px 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 15px; cursor: pointer; overflow-wrap: anywhere; }
+.pick-button[aria-pressed="true"] { border: 2px solid var(--brass); background: #f5ead6; font-weight: 700; }
+.pick-button:disabled { cursor: not-allowed; color: var(--muted); }
+.game-end.good .play-title { color: var(--good); }
+.game-end.evil .play-title { color: var(--evil); }
+.game-history { align-items: stretch; text-align: left; }
+.game-history summary { color: var(--brass); font-size: 14px; font-weight: 700; cursor: pointer; }
+.history-list { margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; list-style: none; }
+.history-list li { padding: 8px 0 0; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid #e2d9c9; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.history-list li.quest strong { color: var(--brass); }
+.game-tools { align-items: stretch; }

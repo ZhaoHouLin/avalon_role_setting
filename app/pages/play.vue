@@ -23,6 +23,7 @@ let pollTimer = null
 let ticker = null
 let stateVersion = 0
 let unmounted = false
+let tableSeat = null
 
 const mode = ref('loading') // loading | entry | claim | room
 const roomCode = ref('')
@@ -63,6 +64,8 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
 const claimLeftFor = (item) => secondsLeft(item.until, offset.value, tick.value)
 
 function onState(message) {
+  // A message about a later step makes an old complaint moot.
+  if (message.state?.game?.step !== view.value?.game?.step) problem.value = null
   stateVersion += 1
   view.value = message.state
   liveInfo.value = message.live
@@ -181,6 +184,13 @@ function toggleReady() {
 }
 
 const startGame = () => run('start', 'start', () => api.startGame(roomCode.value, seat.token))
+
+// A game action; the live message follows, the HTTP answer only fills the gap.
+function act(type, body) {
+  return run(type, type, async (version) => {
+    adopt(await api.act(roomCode.value, seat.token, type, body), version)
+  })
+}
 
 function kick(playerId) {
   return run('kick', 'kick', async (version) => {
@@ -342,7 +352,10 @@ function onOnline() {
 onMounted(() => {
   let storage = null
   try { storage = window.localStorage } catch { /* blocked storage: seats are simply not remembered */ }
-  store = createSeatStore(storage)
+  let slot = null
+  if (__AVALON_TEST_TABLE__) slot = /^avalon-table-(\d{1,2})$/.exec(window.name)?.[1] ?? null
+  store = createSeatStore(storage, slot ? `t${slot}:` : '')
+  if (__AVALON_TEST_TABLE__ && slot) attachToTable(Number(slot))
   ticker = setInterval(() => { tick.value = Date.now() }, 1000)
   document.addEventListener('visibilitychange', onVisible)
   window.addEventListener('online', onOnline)
@@ -381,8 +394,30 @@ async function start() {
   mode.value = 'entry'
 }
 
+// Test table only; the whole branch is left out of a normal build.
+function attachToTable(slot) {
+  if (!__AVALON_TEST_TABLE__) return
+  import('~/test-table/seat.js').then(({ attachTableSeat }) => {
+    if (unmounted) return
+    tableSeat = attachTableSeat(slot, {
+      view: () => view.value,
+      live: () => liveInfo.value,
+      busy: () => busy.value,
+      conn: () => conn.value,
+      roomCode: () => roomCode.value,
+      create: (name) => { form.createName = name; return createRoom() },
+      join: (code, name) => { form.joinCode = code; form.joinName = name; return joinRoom() },
+      toggleReady,
+      start: startGame,
+      act
+    })
+  })
+}
+if (__AVALON_TEST_TABLE__) watch([view, liveInfo, busy, conn, roomCode], () => tableSeat?.update())
+
 onBeforeUnmount(() => {
   unmounted = true
+  tableSeat?.detach()
   clearInterval(ticker)
   stopPolling()
   room?.close()
@@ -487,7 +522,7 @@ onBeforeUnmount(() => {
         <p v-if="!view && !closed" class="play-hint">正在取得房間資料…</p>
 
         <template v-if="view && !closed">
-          <div v-if="problem" class="play-problem" role="alert">
+          <div v-if="problem && !inGame" class="play-problem" role="alert">
             <strong>{{ problem.title }}</strong>
             <p>{{ problem.next }}</p>
             <button v-if="problem.again" class="play-button" type="button" @click="problem.again()">再試一次</button>
@@ -541,17 +576,9 @@ onBeforeUnmount(() => {
           </template>
 
           <!-- Game running -->
-          <template v-else-if="inGame">
-            <PlayRoleCard :role="view.role" />
-            <div class="play-panel">
-              <h2 class="play-title small">遊戲進行中，出任務的畫面下一版加入</h2>
-              <ul class="play-list">
-                <li v-for="(player, index) in players" :key="player.id" class="play-player">
-                  <span class="player-name">{{ player.name }}<em v-if="player.id === me?.id">（你）</em></span>
-                  <span class="player-tags"><span class="tag" :class="liveInfo?.presence?.[index]">{{ presenceOf(index) }}</span></span>
-                </li>
-              </ul>
-            </div>
+          <template v-else-if="inGame && view.game">
+            <PlayRoleCard v-if="view.game.stage !== 'over'" :role="view.role" />
+            <PlayGame :view="view" :live="liveInfo" :server-now="tick + offset" :busy="busy" :problem="problem" @act="act" />
           </template>
 
           <ul v-if="recent.length" class="play-notices">

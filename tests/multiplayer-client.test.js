@@ -147,3 +147,25 @@ test('claimClock reads the server time off a fresh 2 minute claim, so a fast pho
   assert.equal(offset, -90_000)
   assert.equal(secondsLeft(serverNow + 120_000, offset, phoneNow), 120)
 })
+
+test('game actions post the step and their field to the documented paths with the seat token', async () => {
+  const { calls, api } = recorder(() => Response.json({ ok: true }))
+  await api.act('ABCD2345', 'tok', 'team', { step: 3, seats: [1, 2] })
+  await api.act('ABCD2345', 'tok', 'vote', { step: 4, approve: false })
+  await api.act('ABCD2345', 'tok', 'quest', { step: 5, success: true })
+  await api.act('ABCD2345', 'tok', 'assassinate', { step: 6, seat: 2 })
+  await api.act('ABCD2345', 'tok', 'skip', { step: 7 })
+  await api.act('ABCD2345', 'tok', 'abort', { step: 8 })
+  await api.act('ABCD2345', 'tok', 'rematch', { step: 9 })
+  assert.deepEqual(calls.map(({ url, method, auth, body }) => [url.split('/').pop(), method, auth, body]), [
+    ['team', 'POST', 'Bearer tok', { step: 3, seats: [1, 2] }],
+    ['vote', 'POST', 'Bearer tok', { step: 4, approve: false }],
+    ['quest', 'POST', 'Bearer tok', { step: 5, success: true }],
+    ['assassinate', 'POST', 'Bearer tok', { step: 6, seat: 2 }],
+    ['skip', 'POST', 'Bearer tok', { step: 7 }],
+    ['abort', 'POST', 'Bearer tok', { step: 8 }],
+    ['rematch', 'POST', 'Bearer tok', { step: 9 }]
+  ])
+  await assert.rejects(() => api.act('ABCD2345', 'tok', 'kick', {}), /Unknown action/)
+  assert.equal(calls.length, 7)
+})

@@ -69,3 +69,22 @@ test('notice for a moved seat names who approved, or says a QR code was used', (
 test('notice gives an empty sentence for a kind it does not know', () => {
   assert.equal(notice({ at: 1, type: 'something-new', name: '小明' }), '')
 })
+
+const gameCases = [
+  [err(409, 'The game has moved on'), 'vote', '這一步已經過了', '畫面已經更新，請看現在輪到誰'],
+  [err(409, 'Already voted'), 'vote', '你已經投過了', '投票送出後不能改'],
+  [err(409, 'Already played'), 'quest', '你已經出過牌了', '任務牌送出後不能改'],
+  [err(409, 'Too early to skip'), 'skip', '還不能略過', '房主等滿 3 分鐘、其他人等滿 6 分鐘才能略過'],
+  [err(400, 'Not a possible target'), 'assassinate', '不能選這位', '請選另一位'],
+  [err(400, 'The team needs 3 different seats'), 'team', '隊伍人數不對', '請選剛好規定的人數，不能重複'],
+  [err(409, 'The game is not over yet'), 'rematch', '這一局還沒結束', '結束後才能再玩一場']
+]
+for (const [error, action, title, next] of gameCases) {
+  test(`explain ${error.status} ${error.message} during ${action}`, () => {
+    assert.deepEqual(explain(error, action), { title, next })
+  })
+}
+
+test('a good player who tries to fail a quest is answered without naming any side but their own', () => {
+  assert.deepEqual(explain(err(403, 'Good players cannot fail a quest'), 'quest'), { title: '正義方只能出成功', next: '請改按「成功」' })
+})

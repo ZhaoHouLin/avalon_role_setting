@@ -75,3 +75,22 @@ test('a missing storage behaves as an empty one', () => {
   assert.equal(store.load('ABCD2345'), null)
   assert.equal(store.last(), null)
 })
+
+test('stores in different spaces never see each other, and the default space is unchanged', () => {
+  const data = new Map()
+  const storage = { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: (k) => data.delete(k) }
+  const plain = createSeatStore(storage)
+  const one = createSeatStore(storage, 't1:')
+  const two = createSeatStore(storage, 't2:')
+  one.save('ABCD2345', { token: 'tok-1', playerId: 'p1' })
+  two.save('ABCD2345', { token: 'tok-2', playerId: 'p2' })
+  assert.deepEqual(one.load('ABCD2345'), { token: 'tok-1', playerId: 'p1' })
+  assert.deepEqual(two.load('ABCD2345'), { token: 'tok-2', playerId: 'p2' })
+  assert.equal(plain.load('ABCD2345'), null)
+  assert.equal(plain.last(), null)
+  assert.equal(one.last(), 'ABCD2345')
+  one.forget('ABCD2345')
+  assert.deepEqual(two.load('ABCD2345'), { token: 'tok-2', playerId: 'p2' })
+  plain.save('WXYZ2345', { token: 't', playerId: 'p' })
+  assert.deepEqual([...data.keys()].sort(), ['avalon-seat:WXYZ2345', 'avalon-seat:last', 'avalon-seat:t2:ABCD2345', 'avalon-seat:t2:last'])
+})

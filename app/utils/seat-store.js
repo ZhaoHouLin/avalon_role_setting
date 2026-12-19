@@ -1,8 +1,8 @@
-const PREFIX = 'avalon-seat:'
-const LAST = `${PREFIX}last`
-
 // Storage can be missing, full or blocked (private mode); every failure means "no seat".
-export function createSeatStore(storage) {
+// A space keeps several seats in one browser apart (the test table's phones).
+export function createSeatStore(storage, space = '') {
+  const PREFIX = `avalon-seat:${space}`
+  const LAST = `${PREFIX}last`
   const read = (key) => {
     try { return storage?.getItem(key) ?? null } catch { return null }
   }
