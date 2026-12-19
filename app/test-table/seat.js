@@ -29,11 +29,12 @@ export function attachTableSeat(slot, hooks) {
     else await hooks.act(move.type, move.body)
   }
 
+  // A pending turn is kept: updates from the other seats would otherwise keep pushing it back.
   function think() {
-    clearTimeout(timer)
-    if (!bot) return
+    if (!bot || timer) return
     note('think')
     timer = setTimeout(() => {
+      timer = null
       if (!bot) return
       if (hooks.busy() || hooks.conn() !== 'live') { note(`wait busy=${hooks.busy()} conn=${hooks.conn()}`); return think() }
       // Only what this seat's own connection delivered goes in.
@@ -56,7 +57,11 @@ export function attachTableSeat(slot, hooks) {
     switch (message.cmd) {
       case 'create': await hooks.create(message.name); break
       case 'join': await hooks.join(message.code, message.name); break
-      case 'bot': bot = !!message.on; think(); break
+      case 'bot':
+        bot = !!message.on
+        if (!bot) { clearTimeout(timer); timer = null }
+        think()
+        break
       case 'ready': if (view?.phase === 'lobby' && me && !me.ready) await hooks.toggleReady(); break
       case 'start': if (view?.phase === 'lobby' && me?.isHost) await hooks.start(); break
       case 'rematch':
