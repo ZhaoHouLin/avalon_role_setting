@@ -528,6 +528,11 @@ onBeforeUnmount(() => {
             <button v-if="problem.again" class="play-button" type="button" @click="problem.again()">再試一次</button>
           </div>
 
+          <!-- What just happened in the room: who left, whose turn passed, who skipped -->
+          <ul v-if="recent.length" class="play-notices" role="status">
+            <li v-for="(line, index) in recent" :key="index">{{ line }}</li>
+          </ul>
+
           <!-- Requests for a seat, shown to every connected player -->
           <div v-for="item in claims" :key="item.id" class="play-panel claim-card">
             <h2 class="play-title small">{{ item.name }} 的座位要換到新手機</h2>
@@ -581,10 +586,6 @@ onBeforeUnmount(() => {
               <PlayRoleCard :role="view.role" />
             </PlayGame>
           </template>
-
-          <ul v-if="recent.length" class="play-notices">
-            <li v-for="(line, index) in recent" :key="index">{{ line }}</li>
-          </ul>
 
           <!-- Moving to another phone while this one is at hand -->
           <div v-if="transfer" ref="transferPanel" class="play-panel">
