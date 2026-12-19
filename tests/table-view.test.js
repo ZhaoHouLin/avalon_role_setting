@@ -1,0 +1,122 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { seatPositions, tableMarks, noteOptions, createNoteStore, noteFingerprint } from '../app/utils/table-view.js'
+
+const near = (a, b) => Math.abs(a - b) < 0.01
+
+test('every seat gets a place inside the box, in seat order, with this phone at the bottom', () => {
+  for (const shape of ['round', 'square']) {
+    for (let n = 5; n <= 10; n += 1) {
+      for (const me of [1, 3, n]) {
+        const places = seatPositions(n, shape, me)
+        assert.equal(places.length, n)
+        assert.deepEqual(places.map((p) => p.seat), Array.from({ length: n }, (_, i) => i + 1))
+        for (const p of places) assert.ok(p.x >= 5 && p.x <= 95 && p.y >= 5 && p.y <= 95, `${shape} ${n} ${me} ${JSON.stringify(p)}`)
+        const mine = places[me - 1]
+        assert.ok(near(mine.x, 50), `${shape} ${n}: me at the middle`)
+        assert.ok(mine.y === Math.max(...places.map((p) => p.y)), `${shape} ${n}: me at the bottom`)
+      }
+    }
+  }
+})
+
+test('neighbours sit apart: no two seats closer than a seat tag on a 360 px phone', () => {
+  for (const shape of ['round', 'square']) {
+    for (let n = 5; n <= 10; n += 1) {
+      const places = seatPositions(n, shape, 1)
+      for (const a of places) for (const b of places) {
+        if (a === b) continue
+        // A seat is 66 px wide; the box is about 310 px wide and 356 px tall on a 360 px phone.
+        const dx = Math.abs(a.x - b.x) * 3.1
+        const dy = Math.abs(a.y - b.y) * 3.56
+        assert.ok(dx >= 68 || dy >= 60, `${shape} ${n}: seats ${a.seat} and ${b.seat} overlap (${dx.toFixed(0)}, ${dy.toFixed(0)})`)
+      }
+    }
+  }
+})
+
+test('the order goes round the table one way, so the next leader is the next seat along', () => {
+  const places = seatPositions(6, 'round', 1)
+  // Seat 2 is to the left of seat 1 at the bottom, the way the hands of a clock move.
+  assert.ok(places[1].x < places[0].x)
+  const square = seatPositions(8, 'square', 1)
+  assert.ok(square[1].x < square[0].x)
+})
+
+const game = (extra = {}) => ({ stage: 'team', leader: 2, team: null, voted: [], played: [], history: [], ...extra })
+
+test('during a vote the table shows who has voted, never which way', () => {
+  const marks = tableMarks(game({ stage: 'vote', team: [1, 2], voted: [1, 3], myVote: true }), 5)
+  assert.deepEqual(marks.map((m) => m.mark), ['已投', '還沒', '已投', '還沒', '還沒'])
+  assert.ok(marks.every((m) => m.vote === null))
+  assert.deepEqual(marks.map((m) => m.team), [true, true, false, false, false])
+  assert.deepEqual(marks.map((m) => m.leader), [false, true, false, false, false])
+})
+
+test('after the vote every seat shows approve or reject until the next team is sent', () => {
+  const history = [{ quest: 1, leader: 1, team: [1, 2], votes: { 1: true, 2: true, 3: false, 5: false }, approved: false }]
+  const team = tableMarks(game({ stage: 'team', leader: 2, history }), 5)
+  assert.deepEqual(team.map((m) => m.vote), ['approve', 'approve', 'reject', null, 'reject'])
+  assert.deepEqual(team.map((m) => m.mark), ['贊成', '贊成', '反對', '沒投', '反對'])
+  const quest = tableMarks(game({ stage: 'quest', team: [1, 2], played: [2], history: [{ ...history[0], approved: true }] }), 5)
+  assert.deepEqual(quest.map((m) => m.vote), ['approve', 'approve', 'reject', null, 'reject'])
+  assert.deepEqual(quest.map((m) => m.played), ['還沒', '已出', null, null, null])
+  const next = tableMarks(game({ stage: 'vote', team: [2, 3], voted: [], history }), 5)
+  assert.ok(next.every((m) => m.vote === null))
+})
+
+test('quest cards never reach the table: only who has played', () => {
+  const marks = tableMarks(game({ stage: 'quest', team: [1, 3], played: [1, 3], myCard: false, results: [{ quest: 1, fails: 1 }], history: [] }), 5)
+  assert.equal(JSON.stringify(marks).includes('失敗'), false)
+  assert.equal(JSON.stringify(marks).includes('成功'), false)
+})
+
+test('the lobby shows who is ready', () => {
+  const marks = tableMarks(null, 3, [{ ready: true }, { ready: false }, { ready: true }])
+  assert.deepEqual(marks.map((m) => m.mark), ['已準備', '', '已準備'])
+})
+
+test('note choices are the roles of this game, then good, evil and unsure', () => {
+  assert.deepEqual(noteOptions(5).map((o) => o.label), ['梅林', '派西維爾', '亞瑟的忠臣', '莫甘娜', '刺客', '好人', '壞人', '不確定'])
+  assert.deepEqual(noteOptions(10).map((o) => o.id), ['merlin', 'percival', 'loyal', 'mordred', 'morgana', 'assassin', 'oberon', 'good', 'evil', 'unsure'])
+  for (const option of noteOptions(10)) assert.ok([...option.short].length <= 3, option.short)
+})
+
+function memory() {
+  const data = new Map()
+  return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)), removeItem: (k) => data.delete(k) }
+}
+
+test('notes survive a reload of the same game and are gone for the next one', () => {
+  const storage = memory()
+  const notes = createNoteStore(storage)
+  const view = (extra) => ({ role: { id: 'merlin', hint: '你知道的座位：4、5' }, game: { history: [], results: [], ...extra } })
+  notes.save('ABCD2345', view(), { 2: 'evil', 4: 'merlin' })
+  assert.deepEqual(notes.load('ABCD2345', view({ history: [{}] })), { 2: 'evil', 4: 'merlin' })
+  // Another game: a different role, or fewer votes than when the notes were written.
+  assert.deepEqual(notes.load('ABCD2345', { role: { id: 'loyal', hint: '' }, game: { history: [{}], results: [] } }), {})
+  notes.save('ABCD2345', view({ history: [{}, {}] }), { 3: 'good' })
+  assert.deepEqual(notes.load('ABCD2345', view({ history: [] })), {})
+  notes.clear('ABCD2345')
+  assert.equal(storage.data.size, 0)
+})
+
+test('notes are kept per seat space and never hold anything but seat numbers and choices', () => {
+  const storage = memory()
+  const view = { role: { id: 'loyal', hint: '' }, game: { history: [], results: [] } }
+  createNoteStore(storage, 't1:').save('ABCD2345', view, { 2: 'evil', 9: 'bogus', x: 'good' })
+  createNoteStore(storage, 't2:').save('ABCD2345', view, { 3: 'good' })
+  assert.deepEqual(createNoteStore(storage, 't1:').load('ABCD2345', view), { 2: 'evil' })
+  assert.deepEqual(createNoteStore(storage, 't2:').load('ABCD2345', view), { 3: 'good' })
+  assert.deepEqual([...storage.data.keys()].sort(), ['avalon-notes:t1:ABCD2345', 'avalon-notes:t2:ABCD2345'])
+  assert.ok(!noteFingerprint(view).includes('loyal'))
+  assert.ok(!storage.data.get('avalon-notes:t1:ABCD2345').includes('loyal'))
+})
+
+test('a broken or missing storage just means no notes', () => {
+  const broken = { getItem() { throw new Error('x') }, setItem() { throw new Error('x') }, removeItem() { throw new Error('x') } }
+  const view = { role: { id: 'loyal', hint: '' }, game: { history: [], results: [] } }
+  assert.doesNotThrow(() => createNoteStore(broken).save('ABCD2345', view, { 2: 'evil' }))
+  assert.deepEqual(createNoteStore(broken).load('ABCD2345', view), {})
+  assert.deepEqual(createNoteStore(null).load('ABCD2345', view), {})
+})

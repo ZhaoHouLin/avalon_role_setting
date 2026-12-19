@@ -3,6 +3,7 @@ import { createMultiplayerApi, normalizeRoomCode, joinUrl, moveUrl, serverClock,
 import { explain, explainClose, notice } from '~/utils/multiplayer-text.js'
 import { connectRoom } from '~/utils/live-room.js'
 import { createSeatStore } from '~/utils/seat-store.js'
+import { createNoteStore, noteFingerprint, tableMarks } from '~/utils/table-view.js'
 
 const config = useRuntimeConfig()
 const baseURL = config.app.baseURL
@@ -11,11 +12,12 @@ const api = createMultiplayerApi(apiBase)
 const route = useRoute()
 const router = useRouter()
 
-const PRESENCE = { online: '在線', away: '暫離', offline: '離線' }
 const CONNECTION = { connecting: '連線中', live: '已連線', retrying: '重新連線中' }
 
 // Tokens, claim keys and move codes stay in plain variables: nothing here is rendered.
 let store = createSeatStore(null)
+let noteStore = createNoteStore(null)
+let notesFor = ''
 let seat = null
 let room = null
 let claimSecret = null
@@ -40,7 +42,9 @@ const showLink = ref(false)
 const transfer = ref(null)
 const transferPanel = ref(null)
 const linkedRoom = ref(false)
-const form = reactive({ createName: '', joinCode: '', joinName: '' })
+const form = reactive({ createName: '', createTable: 'round', joinCode: '', joinName: '' })
+// This phone's guesses about the other seats; never sent anywhere.
+const notes = ref({})
 const claim = reactive({ step: 'pick', code: '', players: [], approvals: 0, needed: 2, until: 0, offset: 0, check: '', error: null })
 
 const inviteUrl = computed(() => (import.meta.client && roomCode.value ? joinUrl(location.origin, baseURL, roomCode.value) : ''))
@@ -49,13 +53,15 @@ const me = computed(() => players.value.find((player) => player.id === view.valu
 const inLobby = computed(() => view.value?.phase === 'lobby')
 const inGame = computed(() => view.value?.phase === 'playing')
 const connLabel = computed(() => CONNECTION[conn.value])
-const presenceOf = (index) => PRESENCE[liveInfo.value?.presence?.[index]] ?? ''
 const isOffline = (index) => liveInfo.value?.presence?.[index] === 'offline'
 const startReason = computed(() => {
   if (players.value.length < 5 || players.value.length > 10) return '要 5 到 10 人才能開始'
   if (players.value.some((player) => !player.ready)) return '要全員都按「準備好了」才能開始'
   return ''
 })
+const lobbyMarks = computed(() => tableMarks(null, players.value.length, players.value))
+const mySeatNumber = computed(() => players.value.findIndex((player) => player.id === view.value?.playerId) + 1)
+const offlineOthers = computed(() => players.value.filter((player, index) => player.id !== me.value?.id && isOffline(index)))
 const recent = computed(() => (liveInfo.value?.notices ?? []).slice(-3).reverse().map(notice).filter(Boolean))
 const claims = computed(() => liveInfo.value?.claims ?? [])
 const transferLeft = computed(() => (transfer.value ? secondsLeft(transfer.value.until, offset.value, tick.value) : 0))
@@ -77,6 +83,7 @@ function onEnd(code) {
   closed.value = { code, ...explainClose(code) }
   if (code === 4001 || code === 4401 || code === 4404) {
     store.forget(roomCode.value)
+    noteStore.clear(roomCode.value)
     seat = null
     room?.close()
     room = null
@@ -153,7 +160,7 @@ function createRoom() {
   return run('create', 'create', async () => {
     const name = form.createName.trim()
     if (!validName(name)) throw Object.assign(new Error('Name must be 1 to 24 characters'), { status: 400 })
-    const result = await api.createRoom(name)
+    const result = await api.createRoom(name, form.createTable === 'square' ? 'square' : 'round')
     const data = { token: result.token, playerId: result.playerId }
     store.save(result.roomCode, data)
     enterRoom(result.roomCode, data)
@@ -192,6 +199,31 @@ function act(type, body) {
   })
 }
 
+// Notes belong to one game: a new deal, or the room going back to the lobby, starts them afresh.
+watch(() => [view.value?.phase, view.value && noteFingerprint(view.value), roomCode.value], () => {
+  const current = view.value
+  if (!current) return
+  if (current.phase !== 'playing') {
+    noteStore.clear(roomCode.value)
+    notesFor = ''
+    notes.value = {}
+    return
+  }
+  const key = `${roomCode.value}|${noteFingerprint(current)}`
+  if (key !== notesFor) {
+    notesFor = key
+    notes.value = noteStore.load(roomCode.value, current)
+  }
+})
+
+function setNote(seatNumber, value) {
+  const next = { ...notes.value }
+  if (value) next[seatNumber] = value
+  else delete next[seatNumber]
+  notes.value = next
+  noteStore.save(roomCode.value, view.value, next)
+}
+
 function kick(playerId) {
   return run('kick', 'kick', async (version) => {
     adopt(await api.kickPlayer(roomCode.value, seat.token, playerId), version)
@@ -202,6 +234,7 @@ function leave() {
   return run('leave', 'leave', async () => {
     await api.leaveRoom(roomCode.value, seat.token)
     store.forget(roomCode.value)
+    noteStore.clear(roomCode.value)
     toEntry('')
   })
 }
@@ -355,6 +388,7 @@ onMounted(() => {
   let slot = null
   if (__AVALON_TEST_TABLE__) slot = /^avalon-table-(\d{1,2})$/.exec(window.name)?.[1] ?? null
   store = createSeatStore(storage, slot ? `t${slot}:` : '')
+  noteStore = createNoteStore(storage, slot ? `t${slot}:` : '')
   if (__AVALON_TEST_TABLE__ && slot) attachToTable(Number(slot))
   ticker = setInterval(() => { tick.value = Date.now() }, 1000)
   document.addEventListener('visibilitychange', onVisible)
@@ -405,7 +439,7 @@ function attachToTable(slot) {
       busy: () => busy.value,
       conn: () => conn.value,
       roomCode: () => roomCode.value,
-      create: (name) => { form.createName = name; return createRoom() },
+      create: (name, table) => { form.createName = name; form.createTable = table; return createRoom() },
       join: (code, name) => { form.joinCode = code; form.joinName = name; return joinRoom() },
       toggleReady,
       start: startGame,
@@ -428,7 +462,7 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="play-wrap">
-    <div class="play-scroll">
+    <div class="play-scroll" :class="{ wide: mode === 'room' && !!view }">
       <p v-if="mode === 'loading'" class="play-hint">載入中…</p>
 
       <div v-else-if="!apiBase" class="play-panel">
@@ -452,6 +486,11 @@ onBeforeUnmount(() => {
           <h1 class="play-title">建立房間</h1>
           <label class="play-label" for="create-name">你的名字</label>
           <input id="create-name" v-model="form.createName" class="play-input" type="text" maxlength="24" autocomplete="off" placeholder="1 到 24 個字">
+          <fieldset class="table-choice">
+            <legend class="play-label">桌子（建好後不能改）</legend>
+            <label><input v-model="form.createTable" type="radio" name="create-table" value="round"> 圓桌</label>
+            <label><input v-model="form.createTable" type="radio" name="create-table" value="square"> 方桌</label>
+          </fieldset>
           <button class="play-button" type="submit" :disabled="!!busy">{{ busy === 'create' ? '建立中…' : '建立房間' }}</button>
         </form>
 
@@ -549,7 +588,7 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- Lobby -->
-          <template v-if="inLobby">
+          <div v-if="inLobby" class="lobby-grid">
             <div class="play-panel">
               <p class="stage-step">房碼</p>
               <p class="room-code" aria-label="房碼">{{ roomCode }}</p>
@@ -559,17 +598,15 @@ onBeforeUnmount(() => {
               <p v-if="showLink" class="play-link">{{ inviteUrl }}</p>
             </div>
 
-            <div class="play-panel">
-              <h2 class="play-title small">玩家（{{ players.length }} ／ 10）</h2>
-              <ul class="play-list">
-                <li v-for="(player, index) in players" :key="player.id" class="play-player">
-                  <span class="player-name">{{ player.name }}<em v-if="player.id === me?.id">（你）</em></span>
-                  <span class="player-tags">
-                    <span v-if="player.isHost" class="tag host">房主</span>
-                    <span v-if="player.ready" class="tag ready">已準備</span>
-                    <span class="tag" :class="liveInfo?.presence?.[index]">{{ presenceOf(index) }}</span>
-                  </span>
-                  <button v-if="me?.isHost && player.id !== me.id && isOffline(index)" class="play-button small danger" type="button" :disabled="!!busy" @click="kick(player.id)">移除</button>
+            <div class="play-panel lobby-table">
+              <h2 class="play-title small">{{ view.table === 'square' ? '方桌' : '圓桌' }} · 玩家（{{ players.length }} ／ 10）</h2>
+              <PlayTable :players="players" :me="mySeatNumber" :shape="view.table" :marks="lobbyMarks" :presence="liveInfo?.presence ?? []" :center="`${players.length} 人`" />
+              <p class="play-meta">照加入的順序入座，隊長也照這個順序輪</p>
+              <ul v-if="me?.isHost && offlineOthers.length" class="play-list">
+                <li v-for="player in offlineOthers" :key="player.id" class="play-player">
+                  <span class="player-name">{{ player.name }}</span>
+                  <span class="tag offline">離線</span>
+                  <button class="play-button small danger" type="button" :disabled="!!busy" @click="kick(player.id)">移除</button>
                 </li>
               </ul>
               <button class="play-button" type="button" :disabled="!!busy" @click="toggleReady">{{ me?.ready ? '取消準備' : '準備好了' }}</button>
@@ -578,11 +615,11 @@ onBeforeUnmount(() => {
                 <p v-if="startReason" class="play-meta">{{ startReason }}</p>
               </template>
             </div>
-          </template>
+          </div>
 
           <!-- Game running -->
           <template v-else-if="inGame && view.game">
-            <PlayGame :view="view" :live="liveInfo" :server-now="tick + offset" :busy="busy" :problem="problem" @act="act">
+            <PlayGame :view="view" :live="liveInfo" :server-now="tick + offset" :busy="busy" :problem="problem" :notes="notes" @act="act" @note="setNote">
               <PlayRoleCard :role="view.role" />
             </PlayGame>
           </template>

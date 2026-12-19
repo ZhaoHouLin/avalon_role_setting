@@ -55,7 +55,7 @@ export function attachTableSeat(slot, hooks) {
     const view = hooks.view()
     const me = view?.players?.find((player) => player.id === view.playerId)
     switch (message.cmd) {
-      case 'create': await hooks.create(message.name); break
+      case 'create': await hooks.create(message.name, message.table === 'square' ? 'square' : 'round'); break
       case 'join': await hooks.join(message.code, message.name); break
       case 'bot':
         bot = !!message.on

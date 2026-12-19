@@ -70,7 +70,7 @@ export function createMultiplayerApi(baseUrl, fetchImpl = (...args) => fetch(...
   }
 
   return {
-    createRoom: async (name) => (await request('POST', '/api/rooms', { body: { hostName: name } })).data,
+    createRoom: async (name, table) => (await request('POST', '/api/rooms', { body: table ? { hostName: name, table } : { hostName: name } })).data,
     joinRoom: (code, name) => post(code, '/join', '', { name }),
     getRoom: async (code) => (await request('GET', room(code))).data,
     setReady: (code, token, ready) => post(code, '/ready', token, { ready }),

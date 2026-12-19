@@ -5,6 +5,7 @@ const playUrl = `${app.baseURL}play/`
 const KEEP = 'avalon-test-table'
 
 const count = ref(5)
+const shape = ref('round')
 const zoom = ref(0.6)
 const SIZES = { phone: { w: 360, h: 640, label: '手機 360×640' }, tablet: { w: 768, h: 1024, label: '平板 768×1024' } }
 const size = ref('phone')
@@ -60,7 +61,7 @@ async function build() {
     message.value = '等每一格載入…'
     await until(() => slots.value.every((item) => item.hello))
     message.value = '第 1 格建房中…'
-    send(1, { cmd: 'create', name: '玩家1' })
+    send(1, { cmd: 'create', name: '玩家1', table: shape.value })
     await until(() => slots.value[0].status.phase === 'lobby' && slots.value[0].status.code)
     const code = slots.value[0].status.code
     roomCode.value = code
@@ -112,6 +113,11 @@ onBeforeUnmount(() => window.removeEventListener('message', onMessage))
       <label>人數
         <select v-model.number="count" :disabled="working">
           <option v-for="n in [5, 6, 7, 8, 9, 10]" :key="n" :value="n">{{ n }} 人</option>
+        </select>
+      </label>
+      <label>桌子
+        <select v-model="shape" :disabled="working">
+          <option value="round">圓桌</option><option value="square">方桌</option>
         </select>
       </label>
       <label><input v-model="botRest" type="checkbox"> 第 2 格以後交給機器人</label>

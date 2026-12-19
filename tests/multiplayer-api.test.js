@@ -11,12 +11,14 @@ test('creates and joins rooms with the documented API request shapes', async () 
 
   await api.createRoom('Host')
   await api.joinRoom('ABCD2345', 'Guest')
+  await api.createRoom('Host', 'square')
 
   assert.equal(calls[0].url, 'https://rooms.example/api/rooms')
   assert.equal(calls[0].options.method, 'POST')
   assert.deepEqual(JSON.parse(calls[0].options.body), { hostName: 'Host' })
   assert.equal(calls[1].url, 'https://rooms.example/api/rooms/ABCD2345/join')
   assert.deepEqual(JSON.parse(calls[1].options.body), { name: 'Guest' })
+  assert.deepEqual(JSON.parse(calls[2].options.body), { hostName: 'Host', table: 'square' })
 })
 
 test('sends bearer authorization only for player-specific operations', async () => {
