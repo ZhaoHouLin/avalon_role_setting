@@ -78,7 +78,9 @@ function up(event) {
   if (!current || event.pointerId !== current.pointer) return
   drag.value = null
   if (!current.moved) return
+  // A mouse release is followed by a click in the same turn; a finger lifted after a drag is not.
   dragged = true
+  setTimeout(() => { dragged = false }, 0)
   const { target } = current
   if (!target || event.type === 'pointercancel') return
   if (target.kind === 'swap') {
@@ -89,9 +91,9 @@ function up(event) {
   emit('place', orderByPlace(props.players, target.at))
 }
 
-function tap(seat) {
-  // The click that ends a drag is not a tap.
-  if (dragged) { dragged = false; return }
+function tap(seat, event) {
+  // The click that ends a drag is not a tap; Enter or Space on a seat always is.
+  if (dragged && event?.detail !== 0) { dragged = false; return }
   if (tappable(seat)) emit('seat', seat)
 }
 
@@ -141,7 +143,7 @@ const tappable = (seat) => props.arrange || (props.canNote && seat !== props.me)
           :aria-label="item.label"
           :aria-expanded="!arrange && tappable(item.seat) ? open === item.seat : undefined"
           :aria-pressed="arrange ? picked === item.seat : undefined"
-          @click="tap(item.seat)"
+          @click="tap(item.seat, $event)"
           @pointerdown="down($event, index)"
           @pointermove="move"
           @pointerup="up"
