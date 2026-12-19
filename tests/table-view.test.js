@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { seatPositions, tableMarks, noteOptions, createNoteStore, swapSeats, edgePoint, edgeAt, seatPlaces, placeSeat, orderByPlace } from '../app/utils/table-view.js'
+import { seatPositions, tableMarks, noteOptions, createNoteStore, swapSeats, seatPlaces, turnOrder, freePlace, moveSeat, onTable, SEAT_BOUNDS } from '../app/utils/table-view.js'
 
 const near = (a, b) => Math.abs(a - b) < 0.01
 
@@ -185,136 +185,94 @@ test('swapping two seats gives the full new order of player ids, and the same se
   assert.throws(() => swapSeats(players, 2, 6), RangeError)
 })
 
-// Card 486: seats placed freely along the table edge.
+// Card 487: seats anywhere around the table, turns by the angle about the middle.
 const SHAPES = ['round', 'square']
 const COUNTS = [5, 6, 7, 8, 9, 10]
-// The same rule as above: a seat is 66 px wide and up to 76 px tall in a 310 × 403 px box.
-const apart = (a, b) => Math.abs(a.x - b.x) * 3.1 >= 68 || Math.abs(a.y - b.y) * 4.03 >= 76
-const overlaps = (points) => {
-  const found = []
-  points.forEach((a, i) => points.forEach((b, j) => { if (i < j && !apart(a, b)) found.push([i + 1, j + 1]) }))
-  return found
-}
-const round = (at) => Math.abs(at - Math.round(at))
-const people = (n, ats) => Array.from({ length: n }, (_, i) => ({ id: `p-${i + 1}`, name: `P${i + 1}`, ...(ats ? { at: ats[i] } : {}) }))
-// The others' order round the table, starting after `from`.
-const cycle = (ats, skip) => ats.map((at, i) => ({ at, i })).filter(({ i }) => i !== skip)
-  .sort((a, b) => ((a.at - ats[skip] + 1) % 1) - ((b.at - ats[skip] + 1) % 1)).map(({ i }) => i)
-const sameCycle = (a, b) => a.length === b.length && a.some((_, k) => JSON.stringify([...a.slice(k), ...a.slice(0, k)]) === JSON.stringify(b))
+// A seat tag is 69 × 77 px on the smallest table drawn (310 × 403 px), in percent of the box.
+const apart = (a, b) => Math.abs(a.x - b.x) * 3.1 >= 69 || Math.abs(a.y - b.y) * 4.03 >= 77
+const people = (n, spots) => Array.from({ length: n }, (_, i) => ({ id: `p-${i + 1}`, name: `P${i + 1}`, ...(spots ? { x: spots[i][0], y: spots[i][1] } : {}) }))
+const allowed = (shape, p) => p.x >= SEAT_BOUNDS.left && p.x <= SEAT_BOUNDS.right && p.y >= SEAT_BOUNDS.top && p.y <= SEAT_BOUNDS.bottom && !onTable(shape, p)
+let seed = 11
+const random = () => (seed = (seed * 9301 + 49297) % 233280) / 233280
 
-test('the table edge starts at the top middle and goes clockwise, and a point on it maps back to its place', () => {
+test('a room whose seats were never moved is drawn as before; placed seats are drawn exactly where they were put', () => {
   for (const shape of SHAPES) {
-    const top = edgePoint(shape, 0)
-    assert.ok(near(top.x, 50), `${shape}: starts in the middle`)
-    assert.ok(edgePoint(shape, 0.25).x > 60 && edgePoint(shape, 0.5).y > 60 && edgePoint(shape, 0.75).x < 40, `${shape}: clockwise`)
-    for (let k = 0; k < 40; k += 1) {
-      const at = k / 40
-      const p = edgePoint(shape, at)
-      assert.ok(p.y >= top.y - 0.01 && p.x >= 5 && p.x <= 95 && p.y <= 95, `${shape} ${at}: inside the box`)
-      if (shape === 'square') assert.ok([12, 88].some((x) => near(p.x, x)) || [10, 90].some((y) => near(p.y, y)), `square ${at}: on a side ${JSON.stringify(p)}`)
-      const back = edgeAt(shape, p.x, p.y)
-      assert.ok(round(back.at - at) < 0.002 && back.distance < 1, `${shape} ${at}: maps back (${back.at}, ${back.distance})`)
+    for (const n of COUNTS) {
+      assert.deepEqual(seatPlaces(people(n), shape), seatPositions(n, shape), `${shape} ${n}`)
+      // The usual places are fair places to put a seat.
+      for (const place of seatPlaces(people(n), shape)) assert.ok(allowed(shape, place), `${shape} ${n} ${JSON.stringify(place)}`)
     }
-    // A point off the edge is that far from it, in px on a 360 px phone.
-    assert.ok(edgeAt(shape, 50, 50).distance > 100, `${shape}: the middle is far from the edge`)
+  }
+  const spots = [[0.5, 0.08], [0.8, 0.15], [0.85, 0.5], [0.5, 0.92], [0.15, 0.5]]
+  assert.deepEqual(seatPlaces(people(5, spots), 'round').map(({ x, y }) => [x, y]), spots.map(([x, y]) => [x * 100, y * 100]))
+  // Half placed (an old record) falls back to the usual places.
+  const half = people(5, spots).map((p, i) => (i === 2 ? { id: p.id, name: p.name } : p))
+  assert.deepEqual(seatPlaces(half, 'square'), seatPositions(5, 'square'))
+})
+
+test('turns go clockwise from straight up about the middle of the table, as drawn, the same way the room does it', () => {
+  const spots = { a: [0.5, 0.08], b: [0.15, 0.5], c: [0.85, 0.5], d: [0.5, 0.92], e: [0.8, 0.15] }
+  assert.deepEqual(turnOrder(Object.entries(spots).map(([id, [x, y]]) => ({ id, x, y }))).map((s) => s.id), ['a', 'e', 'c', 'd', 'b'])
+  // Straight up is first, just left of it is last.
+  assert.deepEqual(turnOrder([{ id: 'l', x: 0.49, y: 0.1 }, { id: 'r', x: 0.51, y: 0.1 }, { id: 'u', x: 0.5, y: 0.1 }]).map((s) => s.id), ['u', 'r', 'l'])
+  // The usual places are already in turn order.
+  for (const shape of SHAPES) for (const n of COUNTS) {
+    const places = seatPositions(n, shape).map((p, i) => ({ id: String(i), x: p.x / 100, y: p.y / 100 }))
+    assert.deepEqual(turnOrder(places).map((p) => p.id), places.map((p) => p.id), `${shape} ${n}`)
   }
 })
 
-test('a room whose seats were never moved is drawn exactly as before, and every seat has its place on the edge', () => {
+test('a seat put down in open space stays exactly there: no pulling to the edge, nobody pushed', () => {
   for (const shape of SHAPES) {
-    for (const n of COUNTS) {
-      const places = seatPlaces(people(n), shape)
-      const old = seatPositions(n, shape)
-      assert.deepEqual(places.map(({ seat, x, y }) => ({ seat, x, y })), old, `${shape} ${n}`)
-      places.forEach((place, i) => {
-        const p = edgePoint(shape, place.at)
-        assert.ok(Math.abs(p.x - place.x) < 0.6 && Math.abs(p.y - place.y) < 0.6, `${shape} ${n} seat ${i + 1}: on the edge`)
-        if (i) assert.ok(place.at > places[i - 1].at, `${shape} ${n}: places go round in seat order`)
-      })
+    const others = seatPositions(5, shape).slice(1)
+    for (const spot of [{ x: 20, y: 12 }, { x: 80, y: 88 }, { x: 15, y: 90 }]) {
+      if (!others.every((o) => apart(o, spot))) continue
+      assert.deepEqual(freePlace(shape, others, spot.x, spot.y), spot, `${shape} ${JSON.stringify(spot)}`)
     }
   }
 })
 
-test('a seat dragged anywhere on the edge lands there or at the nearest free place, nobody overlaps, and the others keep their order', () => {
+test('a seat put down on somebody, on the table top or past the edge of the box moves the least it takes to fit; far outside, nothing', () => {
   for (const shape of SHAPES) {
     for (const n of COUNTS) {
-      const base = seatPlaces(people(n), shape).map((place) => place.at)
-      for (const index of new Set([0, 1, Math.floor(n / 2), n - 1])) {
-        for (let k = 0; k < 48; k += 1) {
-          const want = k / 48
-          const ats = placeSeat(shape, base, index, want)
-          const points = ats.map((at) => edgePoint(shape, at))
-          assert.deepEqual(overlaps(points), [], `${shape} ${n}: seat ${index + 1} to ${want}`)
-          assert.ok(ats.every((at) => at >= 0 && at < 1), `${shape} ${n}: places stay in range`)
-          // It may land a little further on when making room would push seat 1 past the top (most of all
-          // right beside seat 1), or when the table is full: a few px, at most about 30 on a 360 px phone.
-          const close = n <= 9 && round(want) > 0.15
-          assert.ok(round(ats[index] - want) <= (close ? 0.01 : 0.04), `${shape} ${n}: seat ${index + 1} wanted ${want}, got ${ats[index]}`)
-          assert.ok(sameCycle(cycle(ats, index), cycle(base.map((at, i) => (i === index ? want : at)), index)), `${shape} ${n}: the others keep their order`)
+      const others = seatPositions(n, shape).slice(1)
+      for (let k = 0; k < 60; k += 1) {
+        const want = { x: -5 + random() * 110, y: -5 + random() * 110 }
+        const got = freePlace(shape, others, want.x, want.y)
+        assert.ok(got, `${shape} ${n}: ${JSON.stringify(want)}`)
+        assert.ok(allowed(shape, got) && others.every((o) => apart(o, got)), `${shape} ${n}: ${JSON.stringify(want)} → ${JSON.stringify(got)}`)
+        // No place that fits is clearly nearer (checked on a 1 % grid).
+        const d = (p) => Math.hypot((p.x - want.x) * 3.1, (p.y - want.y) * 4.03)
+        for (let x = 0; x <= 100; x += 1) for (let y = 0; y <= 100; y += 1) {
+          const p = { x, y }
+          if (allowed(shape, p) && others.every((o) => apart(o, p))) assert.ok(d(p) >= d(got) - 4, `${shape} ${n}: ${JSON.stringify(want)} → ${JSON.stringify(got)}, but ${x},${y} is nearer`)
         }
       }
+      assert.equal(freePlace(shape, others, 50, 160), null, `${shape} ${n}: far below the box`)
     }
   }
+  assert.ok(onTable('round', { x: 50, y: 50 }) && onTable('square', { x: 50, y: 50 }))
+  assert.ok(!onTable('round', { x: 50, y: 12 }) && !onTable('square', { x: 12, y: 50 }))
 })
 
-test('dropping between two neighbours squeezes in and moves them along; dropping on an empty stretch moves nobody else', () => {
-  for (const shape of SHAPES) {
-    const base = seatPlaces(people(8), shape).map((place) => place.at)
-    const squeezed = placeSeat(shape, base, 7, (base[2] + base[3]) / 2)
-    // Seat 8 now sits between seats 3 and 4; going round, the order is 1 2 3 8 4 5 6 7.
-    assert.ok(sameCycle(cycle(squeezed, 0), [1, 2, 7, 3, 4, 5, 6]), `${shape}: ${JSON.stringify(squeezed)}`)
-    const moved = (i) => ((squeezed[i] - base[i] + 1.5) % 1) - 0.5
-    assert.ok(moved(2) < 0 && moved(3) > 0, `${shape}: the two neighbours make room`)
-    assert.deepEqual(overlaps(squeezed.map((at) => edgePoint(shape, at))), [])
+test('moving a seat gives the new turn order and every place, rounded the way the room keeps them; dropped where it was, nothing', () => {
+  const players = people(5)
+  const places = seatPlaces(players, 'round')
+  // The last seat (left side) moved to the right, between seats 2 and 3.
+  const between = { x: (places[1].x + places[2].x) / 2 + 6, y: (places[1].y + places[2].y) / 2 }
+  const moved = moveSeat('round', players, places, 4, between.x, between.y)
+  assert.deepEqual(moved.order, ['p-1', 'p-2', 'p-5', 'p-3', 'p-4'])
+  assert.equal(moved.spots.length, 5)
+  for (const [x, y] of moved.spots) assert.ok(Math.round(x * 10000) / 10000 === x && Math.round(y * 10000) / 10000 === y && x >= 0 && x <= 1 && y >= 0 && y <= 1)
+  assert.deepEqual(turnOrder(moved.order.map((id, i) => ({ id, x: moved.spots[i][0], y: moved.spots[i][1] }))).map((s) => s.id), moved.order)
+  // Everybody else keeps their place.
+  for (const [i, id] of moved.order.entries()) if (id !== 'p-5') {
+    const was = places[players.findIndex((p) => p.id === id)]
+    assert.ok(Math.abs(moved.spots[i][0] * 100 - was.x) < 0.01 && Math.abs(moved.spots[i][1] * 100 - was.y) < 0.01, id)
   }
-
-  const sparse = [0, 0.15, 0.3, 0.45, 0.6]
-  const moved = placeSeat('round', sparse, 1, 0.8)
-  assert.deepEqual(moved.map((at) => Math.round(at * 1000) / 1000), [0, 0.8, 0.3, 0.45, 0.6])
-  const placed = orderByPlace(people(5), moved)
-  assert.deepEqual(placed.order, ['p-1', 'p-3', 'p-4', 'p-5', 'p-2'])
-  assert.deepEqual(placed.at, [...moved].sort((x, y) => x - y))
-})
-
-test('places that crowd each other, as a newcomer or an old record can leave them, are drawn apart in the same order', () => {
-  for (const shape of SHAPES) {
-    for (const n of COUNTS) {
-      const crowded = Array.from({ length: n }, (_, i) => 0.3 + i * 0.001)
-      const places = seatPlaces(people(n, crowded), shape)
-      assert.deepEqual(overlaps(places), [], `${shape} ${n}`)
-      const offsets = places.map((p) => (p.at - places[0].at + 1) % 1)
-      assert.ok(offsets.every((d, i) => i === 0 || d > offsets[i - 1]), `${shape} ${n}: order kept`)
-      assert.ok(round(places[0].at - 0.3) < 0.002, `${shape} ${n}: seat 1 stays where it was`)
-      // Places that already fit are drawn where they are.
-      const spaced = seatPlaces(people(n), shape).map((p) => p.at)
-      assert.deepEqual(seatPlaces(people(n, spaced), shape).map((p) => p.at), spaced.map((at) => Math.round(at * 1440) / 1440), `${shape} ${n}: kept as they are`)
-    }
-  }
-})
-
-test('seats pushed aside never slide past the top, so nobody else gets a new number when one seat moves', () => {
-  // A crowded 10-seat square table: seat 4 dragged up toward seat 3. Room has to come from seats 3, 2
-  // and 1, and pushing seat 1 past the top would renumber everyone.
-  const ats = [0, 158, 258, 358, 458, 558, 658, 748, 838, 976].map((step) => step / 1440)
-  const moved = placeSeat('square', ats, 3, 308 / 1440)
-  const others = (list) => list.map((at, i) => ({ at, i })).filter(({ i }) => i !== 3).sort((a, b) => a.at - b.at).map(({ i }) => i)
-  assert.deepEqual(others(moved), others(ats), JSON.stringify(moved.map((at) => Math.round(at * 1440))))
-  assert.deepEqual(overlaps(moved.map((at) => edgePoint('square', at))), [])
-  for (const shape of SHAPES) {
-    for (const n of COUNTS) {
-      const base = seatPlaces(people(n), shape).map((place) => place.at)
-      for (const index of new Set([1, Math.floor(n / 2), n - 1])) {
-        for (let k = 1; k < 48; k += 1) {
-          const result = placeSeat(shape, base, index, k / 48)
-          const rest = (list) => list.map((at, i) => ({ at, i })).filter(({ i }) => i !== index).sort((a, b) => a.at - b.at).map(({ i }) => i)
-          assert.deepEqual(rest(result), rest(base), `${shape} ${n}: seat ${index + 1} to ${k / 48}`)
-        }
-      }
-    }
-  }
-})
-
-test('the new order numbers the seats clockwise from the top', () => {
-  const players = people(4)
-  assert.deepEqual(orderByPlace(players, [0.7, 0.1, 0.95, 0.4]), { order: ['p-2', 'p-4', 'p-1', 'p-3'], at: [0.1, 0.4, 0.7, 0.95] })
+  assert.equal(moveSeat('round', players, places, 4, places[4].x + 0.1, places[4].y), null)
+  assert.equal(moveSeat('round', players, places, 4, 50, 170), null)
+  // Moved across the top: it now comes first.
+  const top = moveSeat('square', people(6), seatPlaces(people(6), 'square'), 5, 62, 9)
+  assert.equal(top.order[1], 'p-6')
 })

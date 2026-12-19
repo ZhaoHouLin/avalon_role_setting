@@ -1,5 +1,5 @@
 <script setup>
-import { edgeAt, edgePoint, orderByPlace, placeSeat, seatPlaces } from '~/utils/table-view.js'
+import { freePlace, moveSeat, seatPlaces } from '~/utils/table-view.js'
 
 const props = defineProps({
   players: { type: Array, required: true },
@@ -12,29 +12,34 @@ const props = defineProps({
   showNotes: { type: Boolean, default: true },
   canNote: { type: Boolean, default: false },
   open: { type: Number, default: 0 },
-  // The host moving seats around: a seat can be dragged anywhere on the table edge, or tapped
-  // and then swapped with the next one tapped (`picked` waits for its partner).
+  // The host in the lobby: a seat can be dragged anywhere around the table, or tapped and then
+  // swapped with the next one tapped (`picked` waits for its partner).
   arrange: { type: Boolean, default: false },
   picked: { type: Number, default: 0 },
   busy: { type: Boolean, default: false },
+  // Picking seats on the table, for the team or the assassination: { kind, chosen, allowed }.
+  // While it is on, tapping a seat picks it, never opens a note.
+  choose: { type: Object, default: null },
   center: { type: String, default: '' }
 })
-const emit = defineEmits(['seat', 'swap', 'place'])
+const emit = defineEmits(['seat', 'swap', 'place', 'choose'])
 
 const PRESENCE = { away: '斷線', offline: '離線' }
+const CHOSEN = { team: '出任務', assassin: '刺殺' }
 // The same table on every phone; this phone only marks its own seat.
 const places = computed(() => seatPlaces(props.players, props.shape))
 
-// Dragging a seat while arranging. The seat follows the pointer; dropped on another seat the two
-// swap, dropped near the edge it goes there and the others make room. Anywhere else, nothing changes.
+// Dragging a seat. The seat stays under the pointer; dropped on another seat the two swap, dropped
+// anywhere else around the table it stays there, moved only as far as it must to clear the others
+// and the table top. Dropped well outside the table, or where it was, nothing changes.
 const box = ref(null)
 const drag = ref(null)
-// The places just dropped, shown until the room answers.
+// The place just dropped, shown until the room answers: { index, x, y }.
 const pending = ref(null)
 let dragged = false
+let frame = 0
 const MOVE = 8
 const ON_SEAT = 28
-const NEAR_EDGE = 60
 watch(() => props.players, () => { pending.value = null })
 watch(() => [props.busy, props.arrange], ([busy, arrange]) => {
   if (!busy) pending.value = null
@@ -42,17 +47,14 @@ watch(() => [props.busy, props.arrange], ([busy, arrange]) => {
 })
 
 function targetAt(index, x, y, rect) {
-  if (x < -8 || x > 108 || y < -8 || y > 108) return null
   for (const [other, place] of places.value.entries()) {
     const dx = (Math.abs(place.x - x) * rect.width) / 100
     const dy = (Math.abs(place.y - y) * rect.height) / 100
-    if (dx < ON_SEAT && dy < ON_SEAT) return other === index ? null : { kind: 'swap', seat: other + 1 }
+    if (other !== index && dx < ON_SEAT && dy < ON_SEAT) return { kind: 'swap', seat: other + 1 }
   }
-  const edge = edgeAt(props.shape, x, y)
-  if (edge.distance > NEAR_EDGE) return null
-  const at = placeSeat(props.shape, places.value.map((place) => place.at), index, edge.at)
-  if (at.every((value, other) => Math.abs(value - places.value[other].at) < 1e-9)) return null
-  return { kind: 'place', at, spot: edgePoint(props.shape, at[index]) }
+  const moved = moveSeat(props.shape, props.players, places.value, index, x, y)
+  if (!moved) return null
+  return { kind: 'place', moved, spot: freePlace(props.shape, places.value.filter((_, other) => other !== index), x, y) }
 }
 
 function down(event, index) {
@@ -70,44 +72,65 @@ function move(event) {
   const rect = box.value.getBoundingClientRect()
   const x = ((event.clientX - rect.left) / rect.width) * 100
   const y = ((event.clientY - rect.top) / rect.height) * 100
-  drag.value = { ...current, moved: true, x, y, target: targetAt(current.index, x, y, rect) }
+  drag.value = { ...current, moved: true, x, y }
+  // Where it would land is worked out once a frame, not on every pointer event.
+  cancelAnimationFrame(frame)
+  frame = requestAnimationFrame(() => {
+    if (drag.value?.pointer === current.pointer) drag.value = { ...drag.value, target: targetAt(current.index, x, y, rect) }
+  })
 }
 
 function up(event) {
   const current = drag.value
   if (!current || event.pointerId !== current.pointer) return
+  cancelAnimationFrame(frame)
   drag.value = null
   if (!current.moved) return
   // A mouse release is followed by a click in the same turn; a finger lifted after a drag is not.
   dragged = true
   setTimeout(() => { dragged = false }, 0)
-  const { target } = current
-  if (!target || event.type === 'pointercancel') return
+  if (event.type === 'pointercancel') return
+  const rect = box.value.getBoundingClientRect()
+  const x = ((event.clientX - rect.left) / rect.width) * 100
+  const y = ((event.clientY - rect.top) / rect.height) * 100
+  const target = targetAt(current.index, x, y, rect)
+  if (!target) return
   if (target.kind === 'swap') {
     emit('swap', current.index + 1, target.seat)
     return
   }
-  pending.value = target.at
-  emit('place', orderByPlace(props.players, target.at))
+  pending.value = { index: current.index, ...target.spot }
+  emit('place', target.moved)
 }
 
 function tap(seat, event) {
   // The click that ends a drag is not a tap; Enter or Space on a seat always is.
   if (dragged && event?.detail !== 0) { dragged = false; return }
+  if (props.choose) {
+    if (choosable(seat)) emit('choose', seat)
+    return
+  }
   if (tappable(seat)) emit('seat', seat)
 }
 
-// Where each seat is drawn right now: under the pointer while dragged, and the others where
-// they would go if it were dropped here.
-const shown = computed(() => {
-  const preview = drag.value?.target?.kind === 'place' ? drag.value.target.at : pending.value
-  return places.value.map((place, index) => {
-    if (drag.value?.moved && drag.value.index === index) return { x: drag.value.x, y: drag.value.y }
-    return preview ? edgePoint(props.shape, preview[index]) : place
-  })
+// Where each seat is drawn right now: under the pointer while dragged.
+const shown = computed(() => places.value.map((place, index) => {
+  if (drag.value?.moved && drag.value.index === index) return { x: drag.value.x, y: drag.value.y }
+  if (pending.value?.index === index) return pending.value
+  return place
+}))
+// The drop marker, only where the seat would not land right under the pointer.
+const dropSpot = computed(() => {
+  const target = drag.value?.target
+  if (target?.kind !== 'place' || !box.value) return null
+  const rect = box.value.getBoundingClientRect()
+  const off = Math.hypot(((target.spot.x - drag.value.x) * rect.width) / 100, ((target.spot.y - drag.value.y) * rect.height) / 100)
+  return off > 3 ? target.spot : null
 })
-const dropSpot = computed(() => (drag.value?.target?.kind === 'place' ? drag.value.target.spot : null))
 const swapWith = computed(() => (drag.value?.target?.kind === 'swap' ? drag.value.target.seat : 0))
+
+const choosable = (seat) => !!props.choose && (!props.choose.allowed || props.choose.allowed.includes(seat))
+const chosen = (seat) => !!props.choose?.chosen?.includes(seat)
 
 function seatInfo(index) {
   const seat = index + 1
@@ -117,17 +140,20 @@ function seatInfo(index) {
   const status = [mark.mark, mark.played && `${mark.played === '已出' ? '已出牌' : '還沒出牌'}`].filter(Boolean)
   const away = PRESENCE[props.presence[index]] ?? ''
   const note = props.showNotes && seat !== props.me ? props.noteLabels[props.notes[seat]] ?? '' : ''
-  const words = [`${seat} 號`, seat === props.me ? `${player.name}（你）` : player.name, player.isHost && '房主', ...tags, ...status, away && (away === '斷線' ? '連線中斷' : '離線'), note && `我猜：${note}`]
+  const words = [
+    `從上方順時針第 ${seat} 位`, seat === props.me ? `${player.name}（你）` : player.name, player.isHost && '房主', ...tags, ...status,
+    away && (away === '斷線' ? '連線中斷' : '離線'), note && `我猜：${note}`, chosen(seat) && `已選${CHOSEN[props.choose.kind]}`
+  ]
   return { seat, player, mark, tags, status, away, note, label: words.filter(Boolean).join('，') }
 }
 const seats = computed(() => props.players.map((_, index) => seatInfo(index)))
-const tappable = (seat) => props.arrange || (props.canNote && seat !== props.me)
+const tappable = (seat) => (props.choose ? choosable(seat) : props.arrange || (props.canNote && seat !== props.me))
 </script>
 
 <template>
-  <div ref="box" class="table-view" :class="[shape, { arranging: arrange, dragging: drag?.moved }]" @contextmenu="arrange && $event.preventDefault()">
+  <div ref="box" class="table-view" :class="[shape, { arranging: arrange, dragging: drag?.moved, choosing: !!choose }]" @contextmenu="arrange && $event.preventDefault()">
     <div class="table-top" aria-hidden="true"><span>{{ center }}</span></div>
-    <ol class="seat-ring" :aria-label="`${shape === 'square' ? '方桌' : '圓桌'}，照座位順序`">
+    <ol class="seat-ring" :aria-label="`${shape === 'square' ? '方桌' : '圓桌'}，從上方順時針`">
       <li
         v-for="(item, index) in seats"
         :key="item.player.id"
@@ -138,18 +164,18 @@ const tappable = (seat) => props.arrange || (props.canNote && seat !== props.me)
         <component
           :is="tappable(item.seat) ? 'button' : 'div'"
           class="seat-card"
-          :class="{ me: item.seat === me, leader: item.mark.leader, team: item.mark.team, open: open === item.seat, picked: arrange && picked === item.seat, target: swapWith === item.seat, [`p-${presence[index]}`]: !!presence[index] }"
+          :class="{ me: item.seat === me, leader: item.mark.leader, team: item.mark.team, open: !choose && open === item.seat, picked: arrange && picked === item.seat, target: swapWith === item.seat, chosen: chosen(item.seat), muted: choose && !choosable(item.seat), [`p-${presence[index]}`]: !!presence[index] }"
           :type="tappable(item.seat) ? 'button' : undefined"
           :aria-label="item.label"
-          :aria-expanded="!arrange && tappable(item.seat) ? open === item.seat : undefined"
-          :aria-pressed="arrange ? picked === item.seat : undefined"
+          :aria-expanded="!arrange && !choose && tappable(item.seat) ? open === item.seat : undefined"
+          :aria-pressed="arrange ? picked === item.seat : choose && choosable(item.seat) ? chosen(item.seat) : undefined"
           @click="tap(item.seat, $event)"
           @pointerdown="down($event, index)"
           @pointermove="move"
           @pointerup="up"
           @pointercancel="up"
         >
-          <span class="seat-name"><span class="seat-no">{{ item.seat }}</span><span v-if="item.player.isHost" class="seat-host">★</span>{{ item.seat === me ? '你' : item.player.name }}</span>
+          <span class="seat-name"><span v-if="item.player.isHost" class="seat-host">★</span>{{ item.seat === me ? '你' : item.player.name }}</span>
           <span v-if="item.tags.length" class="seat-tags">
             <span v-for="tag in item.tags" :key="tag" class="seat-tag" :class="{ leader: tag === '隊長' }">{{ tag }}</span>
           </span>
@@ -158,12 +184,13 @@ const tappable = (seat) => props.arrange || (props.canNote && seat !== props.me)
             <span v-if="item.mark.played" class="seat-mark" :class="{ done: item.mark.played === '已出' }">{{ item.mark.played === '已出' ? '已出' : '未出' }}</span>
             <span v-if="item.away" class="seat-mark away">{{ item.away }}</span>
           </span>
-          <span v-if="item.note" class="seat-note">猜 {{ item.note }}</span>
+          <span v-if="item.note && !choose" class="seat-note">猜 {{ item.note }}</span>
+          <span v-if="chosen(item.seat)" class="seat-chosen">✓ {{ CHOSEN[choose.kind] }}</span>
           <span v-if="swapWith === item.seat" class="seat-drop-label">換位</span>
         </component>
       </li>
     </ol>
     <div v-if="dropSpot" class="seat-drop" :style="{ left: `${dropSpot.x}%`, top: `${dropSpot.y}%` }" aria-hidden="true">放這裡</div>
   </div>
-  <p class="play-meta table-legend"><strong>從 1 號開始順時針坐，隊長也照這個方向輪</strong><br>★ 房主 · 框線加粗的是你 · 黃底是這次的隊伍</p>
+  <p class="play-meta table-legend"><strong>隊長照順時針輪</strong><br>★ 房主 · 框線加粗的是你 · 黃底是這次的隊伍</p>
 </template>

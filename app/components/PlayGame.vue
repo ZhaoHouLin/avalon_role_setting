@@ -63,8 +63,12 @@ const pending = ref(null) // { type, body, label }
 const note = ref('')
 const asking = ref('')
 
+// The seat the assassin has tapped, waiting for the confirmation.
+const aim = ref(0)
+
 watch(() => game.value.step, () => {
   picked.value = []
+  aim.value = 0
   pending.value = null
   note.value = ''
   asking.value = ''
@@ -76,6 +80,28 @@ const pickNote = computed(() => {
   if (missing < 0) return `多選了 ${-missing} 人`
   return '人數剛好'
 })
+
+// When it is this phone's turn to pick seats, the table picks them; notes wait.
+const choosing = computed(() => {
+  if (game.value.stage === 'team' && game.value.leader === me.value) return { kind: 'team', chosen: picked.value, allowed: null }
+  if (game.value.stage === 'assassin' && game.value.canAssassinate) return { kind: 'assassin', chosen: aim.value ? [aim.value] : [], allowed: targets.value }
+  return null
+})
+watch(() => choosing.value?.kind, (kind) => {
+  if (!kind) return
+  tab.value = 'table'
+  noteSeat.value = 0
+}, { immediate: true })
+
+function onChoose(seat) {
+  if (choosing.value?.kind === 'team') togglePick(seat)
+  else if (choosing.value?.kind === 'assassin') aim.value = aim.value === seat ? 0 : seat
+}
+
+function sendAssassin() {
+  if (!aim.value || !targets.value.includes(aim.value)) return
+  emit('act', 'assassinate', { step: game.value.step, seat: aim.value })
+}
 
 function togglePick(seat) {
   picked.value = picked.value.includes(seat) ? picked.value.filter((item) => item !== seat) : [...picked.value, seat].sort((a, b) => a - b)
@@ -156,15 +182,8 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
       <!-- Team -->
       <div v-else-if="game.stage === 'team' && game.leader === me" class="play-panel">
         <h2 class="play-title small">選 {{ game.teamSize }} 人出任務</h2>
-        <ul class="pick-list">
-          <li v-for="(player, index) in players" :key="player.id">
-            <button class="pick-button" type="button" :aria-pressed="picked.includes(index + 1)" @click="togglePick(index + 1)">
-              {{ player.name }}<em v-if="index + 1 === me">（你）</em>
-            </button>
-          </li>
-        </ul>
-        <p class="play-meta">已選 {{ picked.length }} ／ {{ game.teamSize }} · {{ pickNote }}</p>
-        <button class="play-button" type="button" :disabled="!!busy || picked.length !== game.teamSize" @click="sendTeam">送出隊伍</button>
+        <p class="play-meta">直接點桌上的座位選人（可以選自己），再點一次取消；選好在桌子下面按「送出隊伍」</p>
+        <p class="play-meta strong">已選 {{ picked.length }} ／ 需要 {{ game.teamSize }}</p>
       </div>
 
       <!-- Vote -->
@@ -195,11 +214,7 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
       <div v-else-if="game.stage === 'assassin'" class="play-panel">
         <template v-if="game.canAssassinate">
           <h2 class="play-title small">誰是梅林？</h2>
-          <ul class="pick-list">
-            <li v-for="seat in targets" :key="seat">
-              <button class="pick-button" type="button" :disabled="!!busy" @click="choose('assassinate', { seat }, `刺殺 ${players[seat - 1]?.name}`)">{{ players[seat - 1]?.name }}</button>
-            </li>
-          </ul>
+          <p class="play-meta">直接點桌上的座位選人，在桌子下面確認後才送出</p>
         </template>
         <h2 v-else class="play-title small">刺客正在選</h2>
       </div>
@@ -229,12 +244,24 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
 
     <!-- The table -->
     <div id="page-table" class="play-panel game-page page-table" :class="{ hidden: tab !== 'table' }" role="tabpanel" aria-labelledby="tab-table">
+      <p v-if="choosing" class="choose-hint" role="status">{{ choosing.kind === 'team' ? '現在點座位是選隊員' : '現在點座位是選刺殺對象' }}（筆記等選完再記）</p>
       <PlayTable
         :players="players" :me="me" :shape="view.table" :marks="marks" :presence="live?.presence ?? []"
         :notes="notes" :note-labels="noteLabels" :show-notes="showNotes" :can-note="true" :open="noteSeat" :center="center"
-        @seat="openNote"
+        :choose="choosing" @seat="openNote" @choose="onChoose"
       />
-      <div v-if="noteSeat" class="note-picker">
+      <div v-if="choosing?.kind === 'team'" class="pick-bar">
+        <p class="play-meta" role="status">已選 {{ picked.length }} ／ 需要 {{ game.teamSize }} · {{ pickNote }}</p>
+        <button class="play-button" type="button" :disabled="!!busy || picked.length !== game.teamSize" @click="sendTeam">送出隊伍</button>
+      </div>
+      <div v-else-if="choosing?.kind === 'assassin'" class="pick-bar">
+        <p class="play-meta" role="status">{{ aim ? `要刺殺 ${players[aim - 1]?.name} 嗎？送出後不能改` : '還沒選人' }}</p>
+        <div class="choice-row">
+          <button class="play-button" type="button" :disabled="!!busy || !aim" @click="sendAssassin">確定刺殺</button>
+          <button v-if="aim" class="play-button quiet" type="button" @click="aim = 0">重選</button>
+        </div>
+      </div>
+      <div v-if="noteSeat && !choosing" class="note-picker">
         <h2 class="play-title small">我猜 {{ noteName }} 是</h2>
         <div class="note-options">
           <button
@@ -247,7 +274,7 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
           <button class="play-button quiet" type="button" @click="noteSeat = 0">關閉</button>
         </div>
       </div>
-      <p class="play-meta">點別人的座位可以記下你猜他是什麼。筆記只存在這支手機，不會送出去</p>
+      <p v-if="!choosing" class="play-meta">點別人的座位可以記下你猜他是什麼。筆記只存在這支手機，不會送出去</p>
       <button class="text-button" type="button" @click="showNotes = !showNotes">{{ showNotes ? '先把筆記藏起來' : '顯示筆記' }}</button>
     </div>
 

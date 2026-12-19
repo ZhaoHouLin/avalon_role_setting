@@ -65,7 +65,7 @@ export function guide(view, live) {
     case 'team':
       waiting = `等 隊長 ${label(game.leader)}`
       task = game.leader === me
-        ? `你是隊長：選 ${game.teamSize} 人出任務（可以選自己），選好按「送出隊伍」`
+        ? `你是隊長：在桌上點 ${game.teamSize} 個人出任務（可以點自己），選好按「送出隊伍」`
         : '隊長正在選人，可以一起討論要派誰'
       break
     case 'vote':
@@ -81,7 +81,7 @@ export function guide(view, live) {
       break
     case 'assassin':
       waiting = '等 刺客'
-      task = game.canAssassinate ? '你要選出你認為是梅林的人，選錯正義方就贏了' : '正義方完成了三次任務。刺客正在找梅林，請等結果'
+      task = game.canAssassinate ? '你要在桌上點出你認為是梅林的人，選錯正義方就贏了' : '正義方完成了三次任務。刺客正在找梅林，請等結果'
       break
     default:
       task = host ? '房主可以按「再玩一場」' : '等房主按「再玩一場」'

@@ -68,7 +68,7 @@ export function notice(item) {
     case 'leader-skipped': return `${name} 離線，隊長換給下一位`
     case 'left': return `${name} 離開了`
     case 'kicked': return `${name} 被移出房間`
-    case 'seats-changed': return `${name} 調整了座位順序，請照桌上的新號碼坐`
+    case 'seats-changed': return `${name} 調整了座位，請照桌上的位置坐`
     case 'aborted': return `${name} 中止了這一局`
     case 'skipped': return `${name} 略過了${STAGES[item.stage] ?? '這一步'}`
     case 'seat-moved': return item.by?.length ? `${name} 換了手機，由 ${item.by.join('、')} 同意` : `${name} 用 QR code 換手機`

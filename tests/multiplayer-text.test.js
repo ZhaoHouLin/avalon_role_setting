@@ -57,7 +57,7 @@ test('notice turns each kind of server notice into one sentence', () => {
   assert.equal(notice({ at: 1, type: 'leader-skipped', name: '小明' }), '小明 離線，隊長換給下一位')
   assert.equal(notice({ at: 1, type: 'left', name: '小明' }), '小明 離開了')
   assert.equal(notice({ at: 1, type: 'kicked', name: '小明' }), '小明 被移出房間')
-  assert.equal(notice({ at: 1, type: 'seats-changed', name: '小明' }), '小明 調整了座位順序，請照桌上的新號碼坐')
+  assert.equal(notice({ at: 1, type: 'seats-changed', name: '小明' }), '小明 調整了座位，請照桌上的位置坐')
   assert.equal(notice({ at: 1, type: 'aborted', name: '小明' }), '小明 中止了這一局')
   assert.equal(notice({ at: 1, type: 'skipped', name: '小明', stage: 'vote' }), '小明 略過了投票')
   assert.equal(notice({ at: 1, type: 'skipped', name: '小明', stage: 'team' }), '小明 略過了組隊')

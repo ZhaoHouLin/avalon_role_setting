@@ -43,7 +43,7 @@ test('team: the leader is told to pick, everybody else whom they wait for', () =
   const leader = guide(view(2, game()), live())
   assert.equal(leader.heading, '第 1 次任務 · 組隊')
   assert.equal(leader.waiting, '等 隊長 阿二（你）')
-  assert.equal(leader.task, '你是隊長：選 2 人出任務（可以選自己），選好按「送出隊伍」')
+  assert.equal(leader.task, '你是隊長：在桌上點 2 個人出任務（可以點自己），選好按「送出隊伍」')
   const other = guide(view(1, game()), live())
   assert.equal(other.waiting, '等 隊長 阿二')
   assert.equal(other.task, '隊長正在選人，可以一起討論要派誰')
@@ -80,7 +80,7 @@ test('assassin: nobody but the assassin learns who it is', () => {
   }
   const assassin = guide(view(5, { ...g, canAssassinate: true }, 5, { id: 'assassin', allegiance: 'evil', hint: '你知道的座位：4' }), live())
   assert.equal(assassin.waiting, '等 刺客')
-  assert.equal(assassin.task, '你要選出你認為是梅林的人，選錯正義方就贏了')
+  assert.equal(assassin.task, '你要在桌上點出你認為是梅林的人，選錯正義方就贏了')
 })
 
 test('a seat that is away or offline is marked, except whoever the assassin is', () => {

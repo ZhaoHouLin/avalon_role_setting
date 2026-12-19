@@ -55,157 +55,81 @@ export function seatPositions(count, shape) {
   return spots.map((spot, index) => ({ seat: index + 1, x: Math.round(spot.x * 100) / 100, y: Math.round(spot.y * 100) / 100 }))
 }
 
-// A seat's place is how far round the table edge it sits: 0 at the top middle, going clockwise,
-// measured as drawn. The host can put seats anywhere on the edge; the room keeps the places.
-// Two seats overlap when their centres are closer than a seat both across and down, on the
-// smallest table drawn: about 310 × 403 px on a 360 px phone, with seats 66 px wide and up to 76 px tall.
-const BOX = { w: 310, h: 403 }
+// Seats can sit anywhere around the table. Places are percent of the table box; the room keeps them
+// as x and y from 0 to 1. Turns go round the seats by their angle about the middle of the table,
+// clockwise from straight up, as drawn; the room works out the same order.
+// Two seats overlap when their centres are closer than a seat both across and down on the smallest
+// table drawn: 310 × 403 px on a 360 px phone, seats 66 px wide and up to 76 px tall.
+const PX = { x: 3.1, y: 4.03 }
 const CLEAR = { x: 69, y: 77 }
-const STEPS = 1440
-const edges = {}
-const wrap = (step) => ((step % STEPS) + STEPS) % STEPS
-const stepOf = (at) => wrap(Math.round(at * STEPS))
-const twoPlaces = (value) => Math.round(value * 100) / 100
+// Where a seat's centre may go: its tag stays inside the box and off the table top.
+export const SEAT_BOUNDS = { left: 11, right: 89, top: 9, bottom: 91 }
+const TABLE_RADIUS = 95
+const SQUARE_TOP = { left: 27, right: 73, top: 25, bottom: 75 }
+const apart = (a, b) => Math.abs(a.x - b.x) * PX.x >= CLEAR.x || Math.abs(a.y - b.y) * PX.y >= CLEAR.y
+const fourPlaces = (value) => Math.round(value * 10000) / 10000
 
-function outline(shape) {
-  if (shape !== 'square') return Array.from({ length: 4001 }, (_, index) => ring(-TAU / 4 + (index * TAU) / 4000))
-  const corners = [[50, EDGE.top], [EDGE.right, EDGE.top], [EDGE.right, EDGE.bottom], [EDGE.left, EDGE.bottom], [EDGE.left, EDGE.top], [50, EDGE.top]]
-  const points = []
-  for (let side = 0; side < corners.length - 1; side += 1) {
-    const [[x1, y1], [x2, y2]] = [corners[side], corners[side + 1]]
-    for (let k = 0; k < 400; k += 1) points.push({ x: x1 + ((x2 - x1) * k) / 400, y: y1 + ((y2 - y1) * k) / 400 })
-  }
-  points.push({ x: 50, y: EDGE.top })
-  return points
+export function onTable(shape, { x, y }) {
+  if (shape === 'square') return x > SQUARE_TOP.left && x < SQUARE_TOP.right && y > SQUARE_TOP.top && y < SQUARE_TOP.bottom
+  return Math.hypot((x - 50) * PX.x, (y - 50) * PX.y) < TABLE_RADIUS
 }
 
-const apart = (a, b) => (Math.abs(a.x - b.x) * BOX.w) / 100 >= CLEAR.x || (Math.abs(a.y - b.y) * BOX.h) / 100 >= CLEAR.y
+const placedSeat = (player) => ['x', 'y'].every((key) => typeof player?.[key] === 'number' && player[key] >= 0 && player[key] <= 1)
 
-// The edge cut into equal steps as drawn, and for every step how many steps on (and back)
-// the nearest place is that a seat there would not overlap.
-function edgeOf(shape) {
-  const key = shape === 'square' ? 'square' : 'round'
-  if (edges[key]) return edges[key]
-  const raw = outline(key)
-  const along = [0]
-  for (let index = 1; index < raw.length; index += 1) {
-    const [a, b] = [raw[index - 1], raw[index]]
-    along.push(along[index - 1] + Math.hypot(((b.x - a.x) * BOX.w) / 100, ((b.y - a.y) * BOX.h) / 100))
-  }
-  const points = []
-  let at = 0
-  for (let step = 0; step < STEPS; step += 1) {
-    const want = (along.at(-1) * step) / STEPS
-    while (along[at + 1] < want) at += 1
-    const part = (want - along[at]) / (along[at + 1] - along[at] || 1)
-    points.push({ x: raw[at].x + (raw[at + 1].x - raw[at].x) * part, y: raw[at].y + (raw[at + 1].y - raw[at].y) * part })
-  }
-  const reach = (step, way) => {
-    let gap = 1
-    while (gap < STEPS && !apart(points[step], points[wrap(step + way * gap)])) gap += 1
-    return gap
-  }
-  edges[key] = { points, next: points.map((_, step) => reach(step, 1)), back: points.map((_, step) => reach(step, -1)) }
-  return edges[key]
-}
-
-export function edgePoint(shape, at) {
-  const point = edgeOf(shape).points[stepOf(at)]
-  return { x: twoPlaces(point.x), y: twoPlaces(point.y) }
-}
-
-// The place on the edge nearest to a point in the box, and how far away that point is in px.
-export function edgeAt(shape, x, y) {
-  const { points } = edgeOf(shape)
-  let best = 0
-  let distance = Infinity
-  points.forEach((point, step) => {
-    const d = Math.hypot(((point.x - x) * BOX.w) / 100, ((point.y - y) * BOX.h) / 100)
-    if (d < distance) { distance = d; best = step }
-  })
-  return { at: best / STEPS, distance }
-}
-
-// Keeps seat `fixed` where it is and moves each other seat, in their order round the table, only
-// as far as it takes for no two to overlap. Null when they cannot all fit with `fixed` there.
-function settle(edge, steps, fixed) {
-  const start = steps[fixed]
-  const others = steps.map((step, index) => ({ index, d: wrap(step - start) }))
-    .filter(({ index }) => index !== fixed)
-    .sort((a, b) => a.d - b.d || a.index - b.index)
-  let previous = 0
-  for (const other of others) {
-    other.d = Math.max(other.d, previous + edge.next[wrap(start + previous)])
-    previous = other.d
-  }
-  let after = STEPS
-  for (let k = others.length - 1; k >= 0; k -= 1) {
-    others[k].d = Math.min(others[k].d, after - edge.back[wrap(start + after)])
-    after = others[k].d
-  }
-  if (others.some((other, k) => other.d <= (k ? others[k - 1].d : 0) || other.d >= STEPS)) return null
-  const result = [...steps]
-  for (const other of others) result[other.index] = wrap(start + other.d)
-  const points = result.map((step) => edge.points[step])
-  for (let i = 0; i < points.length; i += 1) for (let j = i + 1; j < points.length; j += 1) if (!apart(points[i], points[j])) return null
-  return result
-}
-
-// The same, moving `fixed` to the nearest place where everybody fits if they do not fit where it is.
-function settleNear(edge, steps, fixed) {
-  for (let shift = 0; shift <= STEPS / 2; shift += 1) {
-    for (const way of shift ? [shift, -shift] : [0]) {
-      const tried = [...steps]
-      tried[fixed] = wrap(steps[fixed] + way)
-      const result = settle(edge, tried, fixed)
-      if (result) return result
-    }
-  }
-  return steps
-}
-
-// Where every seat is drawn. A room whose seats were never moved is drawn as before; places that
-// crowd each other are drawn apart, keeping seat 1 where it is and everybody's order.
+// Where every seat is drawn: where the host put them, or the usual places for a room never arranged.
 export function seatPlaces(players, shape) {
-  const count = players.length
-  if (count && players.every((player) => typeof player?.at === 'number' && player.at >= 0 && player.at < 1)) {
-    const edge = edgeOf(shape)
-    return settleNear(edge, players.map((player) => stepOf(player.at)), 0).map((step, index) => {
-      const point = edge.points[step]
-      return { seat: index + 1, x: twoPlaces(point.x), y: twoPlaces(point.y), at: step / STEPS }
-    })
-  }
-  return seatPositions(count, shape).map((place) => ({ ...place, at: edgeAt(shape, place.x, place.y).at }))
+  if (players.length && players.every(placedSeat)) return players.map((player, index) => ({ seat: index + 1, x: player.x * 100, y: player.y * 100 }))
+  return seatPositions(players.length, shape)
 }
 
-// Puts one seat at a place on the edge; the others make room. Returns everybody's new place.
-// Seats pushed aside do not slide past the top, which would give everybody a new number: if room
-// can only be made that way, the seat goes to the nearest place where it need not be.
-export function placeSeat(shape, ats, index, at) {
-  const edge = edgeOf(shape)
-  const steps = ats.map(stepOf)
-  const want = stepOf(at)
-  const rest = (list) => list.map((step, other) => ({ step, other })).filter(({ other }) => other !== index)
-    .sort((a, b) => a.step - b.step).map(({ other }) => other).join()
-  const before = rest(steps)
-  let fallback = null
-  for (let shift = 0; shift <= STEPS / 2; shift += 1) {
-    for (const way of shift ? [shift, -shift] : [0]) {
-      const tried = [...steps]
-      tried[index] = wrap(want + way)
-      const result = settle(edge, tried, index)
-      if (!result) continue
-      if (rest(result) === before) return result.map((step) => step / STEPS)
-      fallback ??= result
+// Seats ({ id, x, y }, x and y from 0 to 1) in turn order: by angle, then nearer the middle, then id.
+const seatAngle = ({ x, y }) => { const angle = Math.atan2(x - 0.5, (0.5 - y) * ASPECT); return angle < 0 ? angle + TAU : angle }
+const fromMiddle = ({ x, y }) => Math.hypot(x - 0.5, (y - 0.5) * ASPECT)
+export function turnOrder(seats) {
+  return [...seats].sort((a, b) => seatAngle(a) - seatAngle(b) || fromMiddle(a) - fromMiddle(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+}
+
+function fits(shape, others, p) {
+  return p.x >= SEAT_BOUNDS.left && p.x <= SEAT_BOUNDS.right && p.y >= SEAT_BOUNDS.top && p.y <= SEAT_BOUNDS.bottom
+    && !onTable(shape, p) && others.every((other) => apart(other, p))
+}
+
+// Where a seat put down at (x, y) ends up: right there if it fits, else the nearest place that does.
+// Nobody else moves. Null when put down well outside the table box.
+export function freePlace(shape, others, x, y) {
+  if (x < -15 || x > 115 || y < -15 || y > 115) return null
+  const start = { x: Math.min(SEAT_BOUNDS.right, Math.max(SEAT_BOUNDS.left, x)), y: Math.min(SEAT_BOUNDS.bottom, Math.max(SEAT_BOUNDS.top, y)) }
+  if (fits(shape, others, { x, y })) return { x, y }
+  // Rings round the nearest point inside the box; once one fits, rings as far again as that point is
+  // from where the seat was put down may still hold a nearer one.
+  const outside = Math.hypot((start.x - x) * PX.x, (start.y - y) * PX.y)
+  let best = null
+  let bestCost = Infinity
+  let until = 320
+  for (let r = 1; r <= until; r += 1) {
+    const around = Math.max(8, Math.round(TAU * r))
+    for (let k = 0; k < around; k += 1) {
+      const p = { x: start.x + (r * Math.cos((k * TAU) / around)) / PX.x, y: start.y + (r * Math.sin((k * TAU) / around)) / PX.y }
+      if (!fits(shape, others, p)) continue
+      const cost = Math.hypot((p.x - x) * PX.x, (p.y - y) * PX.y)
+      if (cost < bestCost) { bestCost = cost; best = p }
     }
+    if (best && until === 320) until = Math.min(320, r + Math.ceil(outside) + 1)
   }
-  return (fallback ?? steps).map((step) => step / STEPS)
+  return best
 }
 
-// The order the seats are numbered in after a move: clockwise from the top.
-export function orderByPlace(players, ats) {
-  const sorted = players.map((player, index) => ({ id: player.id, at: ats[index] })).sort((a, b) => a.at - b.at)
-  return { order: sorted.map(({ id }) => id), at: sorted.map(({ at }) => at) }
+// One seat moved to (x, y). Returns what the room is sent: the new turn order and everybody's place
+// in it, as x and y from 0 to 1 rounded to four places. Null when nothing would change.
+export function moveSeat(shape, players, places, index, x, y) {
+  const others = places.filter((_, other) => other !== index)
+  const spot = freePlace(shape, others, x, y)
+  if (!spot || Math.hypot((spot.x - places[index].x) * PX.x, (spot.y - places[index].y) * PX.y) < 2) return null
+  const seats = turnOrder(players.map((player, other) => {
+    const place = other === index ? spot : places[other]
+    return { id: player.id, x: fourPlaces(place.x / 100), y: fourPlaces(place.y / 100) }
+  }))
+  return { order: seats.map((seat) => seat.id), spots: seats.map((seat) => [seat.x, seat.y]) }
 }
 
 // The latest vote is public from the moment it closes until the next team is put to the vote.
