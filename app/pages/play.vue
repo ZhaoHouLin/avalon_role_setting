@@ -3,7 +3,7 @@ import { createMultiplayerApi, normalizeRoomCode, joinUrl, moveUrl, serverClock,
 import { explain, explainClose, notice } from '~/utils/multiplayer-text.js'
 import { connectRoom } from '~/utils/live-room.js'
 import { createSeatStore } from '~/utils/seat-store.js'
-import { createNoteStore, noteFingerprint, swapSeats, tableMarks } from '~/utils/table-view.js'
+import { createNoteStore, swapSeats, tableMarks } from '~/utils/table-view.js'
 
 const config = useRuntimeConfig()
 const baseURL = config.app.baseURL
@@ -17,7 +17,8 @@ const CONNECTION = { connecting: '連線中', live: '已連線', retrying: '重�
 // Tokens, claim keys and move codes stay in plain variables: nothing here is rendered.
 let store = createSeatStore(null)
 let noteStore = createNoteStore(null)
-let notesFor = ''
+// Whether this phone's storage holds the notes on screen; if it cannot, they live only in this page.
+let notesKept = true
 let seat = null
 let room = null
 let claimSecret = null
@@ -199,21 +200,19 @@ function act(type, body) {
   })
 }
 
-// Notes belong to one game: a new deal, or the room going back to the lobby, starts them afresh.
-watch(() => [view.value?.phase, view.value && noteFingerprint(view.value), roomCode.value], () => {
+// Notes belong to one game. The lobby, which every seat passes through before the next deal, clears
+// them. While a game runs they are read back from storage at every step, so a tab that slept through
+// the lobby drops what another tab on this phone cleared.
+watch(() => [view.value?.phase, view.value?.playerId, view.value?.game?.step, roomCode.value], () => {
   const current = view.value
   if (!current) return
   if (current.phase !== 'playing') {
     noteStore.clear(roomCode.value)
-    notesFor = ''
+    notesKept = true
     notes.value = {}
     return
   }
-  const key = `${roomCode.value}|${noteFingerprint(current)}`
-  if (key !== notesFor) {
-    notesFor = key
-    notes.value = noteStore.load(roomCode.value, current)
-  }
+  if (notesKept) notes.value = noteStore.load(roomCode.value, current)
 })
 
 function setNote(seatNumber, value) {
@@ -221,7 +220,7 @@ function setNote(seatNumber, value) {
   if (value) next[seatNumber] = value
   else delete next[seatNumber]
   notes.value = next
-  noteStore.save(roomCode.value, view.value, next)
+  notesKept = noteStore.save(roomCode.value, view.value, next)
 }
 
 // The host's seat change: the first seat tapped waits for a second one, then the two swap.

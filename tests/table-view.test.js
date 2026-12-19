@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { seatPositions, tableMarks, noteOptions, createNoteStore, noteFingerprint, swapSeats } from '../app/utils/table-view.js'
+import { seatPositions, tableMarks, noteOptions, createNoteStore, swapSeats } from '../app/utils/table-view.js'
 
 const near = (a, b) => Math.abs(a - b) < 0.01
 
@@ -104,38 +104,74 @@ function memory() {
   return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)), removeItem: (k) => data.delete(k) }
 }
 
-test('notes survive a reload of the same game and are gone for the next one', () => {
+// A playing view as this phone gets it: everything public, plus this seat's own role and hint.
+const playing = ({ role = 'merlin', hint = '你知道的座位：4、5', player = 'p-1', step = 7, history = [], results = [] } = {}) => ({
+  phase: 'playing', playerId: player, role: { id: role, name: role, hint },
+  game: { step, history, results, roles: null }
+})
+
+test('the saved notes are the same whatever the role, so they cannot tell which role this phone had', () => {
+  const ROLES = [
+    ['merlin', '你知道的座位：4、5'], ['percival', '你知道的座位：1、3'], ['loyal', ''],
+    ['morgana', '你知道的座位：2'], ['assassin', '你知道的座位：3'], ['mordred', '你知道的座位：1'], ['oberon', '']
+  ]
+  const saved = new Set()
+  for (const [role, hint] of ROLES) {
+    const storage = memory()
+    createNoteStore(storage).save('ABCD2345', playing({ role, hint }), { 2: 'evil', 4: 'merlin' })
+    saved.add(JSON.stringify([...storage.data]))
+  }
+  assert.equal(saved.size, 1)
+  // And what is saved under one role is read back under any other: the role takes no part.
+  const storage = memory()
+  createNoteStore(storage).save('ABCD2345', playing({ role: 'merlin' }), { 2: 'evil' })
+  for (const [role, hint] of ROLES) assert.deepEqual(createNoteStore(storage).load('ABCD2345', playing({ role, hint })), { 2: 'evil' })
+  assert.deepEqual(JSON.parse(storage.data.get('avalon-notes:ABCD2345')), { player: 'p-1', step: 7, progress: 0, notes: { 2: 'evil' } })
+})
+
+test('notes survive a reload of the same game, later in it', () => {
   const storage = memory()
   const notes = createNoteStore(storage)
-  const view = (extra) => ({ role: { id: 'merlin', hint: '你知道的座位：4、5' }, game: { history: [], results: [], ...extra } })
-  notes.save('ABCD2345', view(), { 2: 'evil', 4: 'merlin' })
-  assert.deepEqual(notes.load('ABCD2345', view({ history: [{}] })), { 2: 'evil', 4: 'merlin' })
-  // Another game: a different role, or fewer votes than when the notes were written.
-  assert.deepEqual(notes.load('ABCD2345', { role: { id: 'loyal', hint: '' }, game: { history: [{}], results: [] } }), {})
-  notes.save('ABCD2345', view({ history: [{}, {}] }), { 3: 'good' })
-  assert.deepEqual(notes.load('ABCD2345', view({ history: [] })), {})
-  notes.clear('ABCD2345')
-  assert.equal(storage.data.size, 0)
+  notes.save('ABCD2345', playing(), { 2: 'evil', 4: 'merlin' })
+  assert.deepEqual(notes.load('ABCD2345', playing()), { 2: 'evil', 4: 'merlin' })
+  assert.deepEqual(notes.load('ABCD2345', playing({ step: 12, history: [{}], results: [{}] })), { 2: 'evil', 4: 'merlin' })
 })
 
-test('notes are kept per seat space and never hold anything but seat numbers and choices', () => {
+test('notes are not read back by another seat, at an earlier point, or from an older kind of record', () => {
   const storage = memory()
-  const view = { role: { id: 'loyal', hint: '' }, game: { history: [], results: [] } }
-  createNoteStore(storage, 't1:').save('ABCD2345', view, { 2: 'evil', 9: 'bogus', x: 'good' })
-  createNoteStore(storage, 't2:').save('ABCD2345', view, { 3: 'good' })
-  assert.deepEqual(createNoteStore(storage, 't1:').load('ABCD2345', view), { 2: 'evil' })
-  assert.deepEqual(createNoteStore(storage, 't2:').load('ABCD2345', view), { 3: 'good' })
-  assert.deepEqual([...storage.data.keys()].sort(), ['avalon-notes:t1:ABCD2345', 'avalon-notes:t2:ABCD2345'])
-  assert.ok(!noteFingerprint(view).includes('loyal'))
-  assert.ok(!storage.data.get('avalon-notes:t1:ABCD2345').includes('loyal'))
+  const notes = createNoteStore(storage)
+  notes.save('ABCD2345', playing({ step: 9, history: [{}, {}] }), { 3: 'good' })
+  assert.deepEqual(notes.load('ABCD2345', playing({ player: 'p-2', step: 9, history: [{}, {}] })), {})
+  assert.deepEqual(notes.load('ABCD2345', playing({ step: 8, history: [{}, {}] })), {})
+  assert.deepEqual(notes.load('ABCD2345', playing({ step: 10, history: [{}] })), {})
+  storage.setItem('avalon-notes:ABCD2345', JSON.stringify({ game: 'k3x9z', progress: 0, notes: { 2: 'evil' } }))
+  assert.deepEqual(notes.load('ABCD2345', playing()), {})
 })
 
-test('a broken or missing storage just means no notes', () => {
+test('notes are kept per room and per seat space, and clearing one leaves the others', () => {
+  const storage = memory()
+  createNoteStore(storage, 't1:').save('ABCD2345', playing(), { 2: 'evil', 9: 'bogus', x: 'good' })
+  createNoteStore(storage, 't2:').save('ABCD2345', playing(), { 3: 'good' })
+  createNoteStore(storage, 't1:').save('WXYZ6789', playing(), { 5: 'merlin' })
+  assert.deepEqual(createNoteStore(storage, 't1:').load('ABCD2345', playing()), { 2: 'evil' })
+  assert.deepEqual(createNoteStore(storage, 't2:').load('ABCD2345', playing()), { 3: 'good' })
+  assert.deepEqual(createNoteStore(storage, 't1:').load('WXYZ6789', playing()), { 5: 'merlin' })
+  assert.deepEqual(createNoteStore(storage, 't2:').load('WXYZ6789', playing()), {})
+  assert.deepEqual([...storage.data.keys()].sort(), ['avalon-notes:t1:ABCD2345', 'avalon-notes:t1:WXYZ6789', 'avalon-notes:t2:ABCD2345'])
+  createNoteStore(storage, 't1:').clear('ABCD2345')
+  assert.deepEqual(createNoteStore(storage, 't1:').load('ABCD2345', playing()), {})
+  assert.deepEqual(createNoteStore(storage, 't1:').load('WXYZ6789', playing()), { 5: 'merlin' })
+  assert.deepEqual(createNoteStore(storage, 't2:').load('ABCD2345', playing()), { 3: 'good' })
+})
+
+test('a broken or missing storage just means no notes, and saving says whether it worked', () => {
   const broken = { getItem() { throw new Error('x') }, setItem() { throw new Error('x') }, removeItem() { throw new Error('x') } }
-  const view = { role: { id: 'loyal', hint: '' }, game: { history: [], results: [] } }
-  assert.doesNotThrow(() => createNoteStore(broken).save('ABCD2345', view, { 2: 'evil' }))
-  assert.deepEqual(createNoteStore(broken).load('ABCD2345', view), {})
-  assert.deepEqual(createNoteStore(null).load('ABCD2345', view), {})
+  assert.equal(createNoteStore(broken).save('ABCD2345', playing(), { 2: 'evil' }), false)
+  assert.equal(createNoteStore(null).save('ABCD2345', playing(), { 2: 'evil' }), false)
+  assert.equal(createNoteStore(memory()).save('ABCD2345', playing(), { 2: 'evil' }), true)
+  assert.deepEqual(createNoteStore(broken).load('ABCD2345', playing()), {})
+  assert.deepEqual(createNoteStore(null).load('ABCD2345', playing()), {})
+  assert.doesNotThrow(() => createNoteStore(broken).clear('ABCD2345'))
 })
 
 test('swapping two seats gives the full new order of player ids, and the same seat twice changes nothing', () => {

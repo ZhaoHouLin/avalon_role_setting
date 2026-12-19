@@ -95,17 +95,6 @@ export function noteOptions(count) {
 const NOTE_IDS = new Set(Object.keys(SHORT))
 const progress = (view) => (view?.game?.history?.length ?? 0) + (view?.game?.results?.length ?? 0)
 
-// Tells one game from the next without keeping the role itself in storage.
-export function noteFingerprint(view) {
-  const text = `${view?.role?.id ?? ''}|${view?.role?.hint ?? ''}`
-  let hash = 0x811c9dc5
-  for (const char of text) {
-    hash ^= char.codePointAt(0)
-    hash = Math.imul(hash, 0x01000193) >>> 0
-  }
-  return hash.toString(36)
-}
-
 function clean(notes) {
   const kept = {}
   for (const [key, value] of Object.entries(notes ?? {})) {
@@ -115,24 +104,33 @@ function clean(notes) {
   return kept
 }
 
-// Guesses stay on this phone only. They last through a reload of the same game and are
-// dropped for the next one: another deal, or fewer votes than when they were written.
+// Guesses stay on this phone only, next to nothing but public facts: whose seat wrote them and how
+// far the game was. Nothing about the role goes in. A new game cannot start without every seat
+// going back to the lobby, where the page clears them; a later step or fewer votes is not the same game.
 export function createNoteStore(storage, space = '') {
   const key = (code) => `avalon-notes:${space}${code}`
   return {
     load(code, view) {
       try {
         const saved = JSON.parse(storage?.getItem(key(code)) ?? 'null')
-        if (!saved || saved.game !== noteFingerprint(view) || progress(view) < saved.progress) return {}
+        const step = view?.game?.step
+        if (!saved || typeof saved.player !== 'string' || saved.player !== view?.playerId) return {}
+        if (!Number.isInteger(saved.step) || !Number.isInteger(step) || step < saved.step) return {}
+        if (!Number.isInteger(saved.progress) || progress(view) < saved.progress) return {}
         return clean(saved.notes)
       } catch {
         return {}
       }
     },
+    // Says whether the notes are now kept.
     save(code, view, notes) {
+      if (!storage) return false
       try {
-        storage?.setItem(key(code), JSON.stringify({ game: noteFingerprint(view), progress: progress(view), notes: clean(notes) }))
-      } catch { /* a full or blocked storage just means the notes are not kept */ }
+        storage.setItem(key(code), JSON.stringify({ player: view?.playerId, step: view?.game?.step, progress: progress(view), notes: clean(notes) }))
+        return true
+      } catch {
+        return false
+      }
     },
     clear(code) {
       try { storage?.removeItem(key(code)) } catch { /* nothing kept */ }
