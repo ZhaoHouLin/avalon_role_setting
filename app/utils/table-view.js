@@ -149,6 +149,8 @@ export function freePlace(shape, others, x, y) {
 // the people from there round to its old place each move one place along.
 export function moveSeat(shape, players, places, index, x, y) {
   if (x < -15 || x > 115 || y < -15 || y > 115) return null
+  // A seat that is not there (the list changed under a drag) goes nowhere.
+  if (!players?.[index] || !places?.[index] || places.length !== players.length) return null
   const others = places.filter((_, other) => other !== index)
   const spot = freePlace(shape, others, x, y)
   if (spot) {
@@ -229,6 +231,8 @@ export function createNoteStore(storage, space = '') {
         const saved = JSON.parse(storage?.getItem(key(code)) ?? 'null')
         const step = view?.game?.step
         if (!saved || typeof saved.player !== 'string' || saved.player !== view?.playerId) return {}
+        // Only this game's: another game in the same room, even a later one, has other roles.
+        if (typeof saved.game !== 'string' || saved.game !== view?.game?.id) return {}
         if (!Number.isInteger(saved.step) || !Number.isInteger(step) || step < saved.step) return {}
         if (!Number.isInteger(saved.progress) || progress(view) < saved.progress) return {}
         return clean(saved.notes)
@@ -240,7 +244,7 @@ export function createNoteStore(storage, space = '') {
     save(code, view, notes) {
       if (!storage) return false
       try {
-        storage.setItem(key(code), JSON.stringify({ player: view?.playerId, step: view?.game?.step, progress: progress(view), notes: clean(notes) }))
+        storage.setItem(key(code), JSON.stringify({ player: view?.playerId, game: view?.game?.id, step: view?.game?.step, progress: progress(view), notes: clean(notes) }))
         return true
       } catch {
         return false

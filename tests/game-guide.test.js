@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  TEAM_SIZES, questTrack, knownSeats, guide, historyRows, skipState, ending, candidates
+  TEAM_SIZES, questTrack, knownSeats, knownText, guide, historyRows, skipState, ending, candidates
 } from '../app/utils/game-guide.js'
 import { teamSize, failsNeeded } from '../worker/src/game.js'
 
@@ -33,10 +33,22 @@ test('the quest track shows each quest size, the results so far and the current 
   assert.equal(questTrack({ quest: 3, stage: 'over', results: [] }, 5)[2].current, false)
 })
 
-test('known seats are read from the seat hint only', () => {
+test('known seats come from the room as seats; the one-phone dealer still gives them in words', () => {
+  assert.deepEqual(knownSeats({ knows: [2, 5] }), [2, 5])
+  assert.deepEqual(knownSeats({ knows: [] }), [])
+  assert.deepEqual(knownSeats({ knows: [2, 'x', 0, 9.5, 5] }), [2, 5])
   assert.deepEqual(knownSeats({ hint: '你知道的座位：2、5' }), [2, 5])
   assert.deepEqual(knownSeats({ hint: '' }), [])
   assert.deepEqual(knownSeats(null), [])
+})
+
+test('the role card names whom a role knows, the names on the table, in turn order', () => {
+  const players = [{ name: '小明' }, { name: '阿華' }, { name: '王小美' }, { name: 'Lee' }, { name: '阿華華' }]
+  assert.equal(knownText({ knows: [2, 5] }, players), '你知道的人：阿華、阿華華')
+  assert.equal(knownText({ knows: [4] }, players), '你知道的人：Lee')
+  assert.equal(knownText({ knows: [] }, players), '')
+  assert.equal(knownText({ knows: [7] }, players), '')
+  assert.equal(knownText(null, players), '')
 })
 
 test('team: the leader is told to pick, everybody else whom they wait for', () => {

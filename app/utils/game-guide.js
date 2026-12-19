@@ -38,8 +38,16 @@ export function questTrack(game, playerCount) {
   })
 }
 
+// Whom this role knows, as seats. The room sends them as seats; the one-phone dealer writes them out.
 export function knownSeats(role) {
+  if (Array.isArray(role?.knows)) return role.knows.filter((seat) => Number.isInteger(seat) && seat >= 1)
   return (role?.hint?.match(/\d+/g) ?? []).map(Number)
+}
+
+// The same, by the names on the table: there are no seat numbers to look for.
+export function knownText(role, players) {
+  const names = knownSeats(role).map((seat) => players?.[seat - 1]?.name).filter(Boolean)
+  return names.length ? `你知道的人：${names.join('、')}` : ''
 }
 
 // Whom the current step waits for; the assassin is never named.

@@ -664,7 +664,7 @@ onBeforeUnmount(() => {
           <!-- Game running -->
           <template v-else-if="inGame && view.game">
             <PlayGame :view="view" :live="liveInfo" :server-now="tick + offset" :busy="busy" :problem="problem" :notes="notes" @act="act" @note="setNote">
-              <PlayRoleCard :role="view.role" />
+              <PlayRoleCard :role="view.role" :players="players" />
             </PlayGame>
           </template>
 

@@ -1,5 +1,13 @@
 <script setup>
-defineProps({ role: { type: Object, default: null } })
+import { knownText } from '~/utils/game-guide.js'
+
+const props = defineProps({
+  role: { type: Object, default: null },
+  players: { type: Array, default: () => [] }
+})
+// Whom this role knows, by the names on the table.
+const knows = computed(() => knownText(props.role, props.players))
+const myName = computed(() => props.players[(props.role?.seat ?? 0) - 1]?.name ?? '')
 
 const held = ref(false)
 const card = ref(null)
@@ -59,16 +67,16 @@ onBeforeUnmount(() => {
     <template v-else>
       <div class="role-topline">
         <span class="role-allegiance" :class="role.allegiance">{{ role.allegiance === 'good' ? '亞瑟陣營' : '莫德雷德陣營' }}</span>
-        <span class="role-seat">座位 {{ String(role.seat).padStart(2, '0') }}</span>
+        <span class="role-seat">{{ myName }}</span>
       </div>
       <RoleArt :role-id="role.id" :alt="`${role.name}角色徽章`" class="revealed-art" />
       <p class="role-caption">你的命運</p>
       <h1 class="role-title">{{ role.name }}</h1>
       <p class="role-description">{{ role.description }}</p>
-      <div v-if="role.hint" class="knowledge-box">
-        <span class="knowledge-label">你掌握的資訊</span><p>{{ role.hint }}</p>
+      <div v-if="knows" class="knowledge-box">
+        <span class="knowledge-label">你掌握的資訊</span><p>{{ knows }}</p>
       </div>
-      <p v-else class="knowledge-muted">{{ role.allegiance === 'evil' ? '你獨自潛伏，不知道其他邪惡玩家的身分。' : '你沒有額外的座位資訊。' }}</p>
+      <p v-else class="knowledge-muted">{{ role.allegiance === 'evil' ? '你獨自潛伏，不知道其他邪惡玩家的身分。' : '你沒有額外的情報。' }}</p>
     </template>
   </div>
 </template>

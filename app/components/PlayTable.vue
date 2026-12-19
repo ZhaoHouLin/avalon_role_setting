@@ -41,7 +41,15 @@ let dragged = false
 let frame = 0
 const MOVE = 8
 const ON_SEAT = 28
-watch(() => props.players, () => { pending.value = null })
+// The list can change while a seat is dragged (somebody joins, leaves or moves to a new phone): the
+// drag follows the player, and stops if that player is gone.
+watch(() => props.players, () => {
+  pending.value = null
+  if (!drag.value) return
+  if (!props.players.some((player) => player.id === drag.value.id)) drag.value = null
+  else drag.value = { ...drag.value, target: null }
+})
+const indexOf = (id) => props.players.findIndex((player) => player.id === id)
 watch(() => [props.busy, props.arrange], ([busy, arrange]) => {
   if (!busy) pending.value = null
   if (!arrange) drag.value = null
@@ -61,7 +69,7 @@ function targetAt(index, x, y, rect) {
 function down(event, index) {
   dragged = false
   if (!props.arrange || props.busy || event.button > 0 || drag.value) return
-  drag.value = { index, pointer: event.pointerId, sx: event.clientX, sy: event.clientY, x: places.value[index].x, y: places.value[index].y, moved: false, target: null }
+  drag.value = { id: props.players[index].id, pointer: event.pointerId, sx: event.clientX, sy: event.clientY, x: places.value[index].x, y: places.value[index].y, moved: false, target: null }
   event.currentTarget.setPointerCapture?.(event.pointerId)
 }
 
@@ -77,7 +85,8 @@ function move(event) {
   // Where it would land is worked out once a frame, not on every pointer event.
   cancelAnimationFrame(frame)
   frame = requestAnimationFrame(() => {
-    if (drag.value?.pointer === current.pointer) drag.value = { ...drag.value, target: targetAt(current.index, x, y, rect) }
+    const index = indexOf(current.id)
+    if (drag.value?.pointer === current.pointer && index >= 0) drag.value = { ...drag.value, target: targetAt(index, x, y, rect) }
   })
 }
 
@@ -94,10 +103,13 @@ function up(event) {
   const rect = box.value.getBoundingClientRect()
   const x = ((event.clientX - rect.left) / rect.width) * 100
   const y = ((event.clientY - rect.top) / rect.height) * 100
-  const target = targetAt(current.index, x, y, rect)
+  // Who is dragged is looked up now: the list may have changed since the drag began.
+  const index = indexOf(current.id)
+  if (index < 0) return
+  const target = targetAt(index, x, y, rect)
   if (!target) return
   if (target.kind === 'swap') {
-    emit('swap', current.index + 1, target.seat)
+    emit('swap', index + 1, target.seat)
     return
   }
   pending.value = target.moved.shown
@@ -119,7 +131,7 @@ function tap(seat, event) {
 const shown = computed(() => {
   const preview = drag.value?.target?.kind === 'place' ? drag.value.target.moved.shown : pending.value
   return places.value.map((place, index) => {
-    if (drag.value?.moved && drag.value.index === index) return { x: drag.value.x, y: drag.value.y }
+    if (drag.value?.moved && drag.value.id === props.players[index]?.id) return { x: drag.value.x, y: drag.value.y }
     return preview ? preview[index] : place
   })
 })
@@ -162,7 +174,7 @@ const tappable = (seat) => (props.choose ? choosable(seat) : props.arrange || (p
         v-for="(item, index) in seats"
         :key="item.player.id"
         class="seat-spot"
-        :class="{ lifted: drag?.moved && drag.index === index }"
+        :class="{ lifted: drag?.moved && drag.id === item.player.id }"
         :style="{ left: `${shown[index].x}%`, top: `${shown[index].y}%` }"
       >
         <component

@@ -104,29 +104,29 @@ function memory() {
   return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)), removeItem: (k) => data.delete(k) }
 }
 
-// A playing view as this phone gets it: everything public, plus this seat's own role and hint.
-const playing = ({ role = 'merlin', hint = '你知道的座位：4、5', player = 'p-1', step = 7, history = [], results = [] } = {}) => ({
-  phase: 'playing', playerId: player, role: { id: role, name: role, hint },
-  game: { step, history, results, roles: null }
+// A playing view as this phone gets it: everything public, plus this seat's own role and whom it knows.
+const playing = ({ role = 'merlin', knows = [4, 5], player = 'p-1', game = 'g-1', step = 7, history = [], results = [] } = {}) => ({
+  phase: 'playing', playerId: player, role: { id: role, name: role, knows },
+  game: { id: game, step, history, results, roles: null }
 })
 
 test('the saved notes are the same whatever the role, so they cannot tell which role this phone had', () => {
   const ROLES = [
-    ['merlin', '你知道的座位：4、5'], ['percival', '你知道的座位：1、3'], ['loyal', ''],
-    ['morgana', '你知道的座位：2'], ['assassin', '你知道的座位：3'], ['mordred', '你知道的座位：1'], ['oberon', '']
+    ['merlin', [4, 5]], ['percival', [1, 3]], ['loyal', []],
+    ['morgana', [2]], ['assassin', [3]], ['mordred', [1]], ['oberon', []]
   ]
   const saved = new Set()
-  for (const [role, hint] of ROLES) {
+  for (const [role, knows] of ROLES) {
     const storage = memory()
-    createNoteStore(storage).save('ABCD2345', playing({ role, hint }), { 2: 'evil', 4: 'merlin' })
+    createNoteStore(storage).save('ABCD2345', playing({ role, knows }), { 2: 'evil', 4: 'merlin' })
     saved.add(JSON.stringify([...storage.data]))
   }
   assert.equal(saved.size, 1)
   // And what is saved under one role is read back under any other: the role takes no part.
   const storage = memory()
   createNoteStore(storage).save('ABCD2345', playing({ role: 'merlin' }), { 2: 'evil' })
-  for (const [role, hint] of ROLES) assert.deepEqual(createNoteStore(storage).load('ABCD2345', playing({ role, hint })), { 2: 'evil' })
-  assert.deepEqual(JSON.parse(storage.data.get('avalon-notes:ABCD2345')), { player: 'p-1', step: 7, progress: 0, notes: { 2: 'evil' } })
+  for (const [role, knows] of ROLES) assert.deepEqual(createNoteStore(storage).load('ABCD2345', playing({ role, knows })), { 2: 'evil' })
+  assert.deepEqual(JSON.parse(storage.data.get('avalon-notes:ABCD2345')), { player: 'p-1', game: 'g-1', step: 7, progress: 0, notes: { 2: 'evil' } })
 })
 
 test('notes survive a reload of the same game, later in it', () => {
@@ -146,6 +146,18 @@ test('notes are not read back by another seat, at an earlier point, or from an o
   assert.deepEqual(notes.load('ABCD2345', playing({ step: 10, history: [{}] })), {})
   storage.setItem('avalon-notes:ABCD2345', JSON.stringify({ game: 'k3x9z', progress: 0, notes: { 2: 'evil' } }))
   assert.deepEqual(notes.load('ABCD2345', playing()), {})
+  storage.setItem('avalon-notes:ABCD2345', JSON.stringify({ player: 'p-1', step: 7, progress: 0, notes: { 2: 'evil' } }))
+  assert.deepEqual(notes.load('ABCD2345', playing()), {})
+})
+
+test('notes from an earlier game are never read back, even by the same seat later on (a phone that comes back with a QR code)', () => {
+  const storage = memory()
+  const notes = createNoteStore(storage)
+  // The old phone wrote a guess in game g-1; the seat moved on, a new game started much later.
+  notes.save('ABCD2345', playing({ game: 'g-1', step: 7 }), { 2: 'merlin' })
+  assert.deepEqual(notes.load('ABCD2345', playing({ game: 'g-2', step: 31, history: [{}, {}], results: [{}] })), {})
+  assert.deepEqual(notes.load('ABCD2345', playing({ game: null, step: 31 })), {})
+  assert.deepEqual(notes.load('ABCD2345', playing({ game: 'g-1', step: 8 })), { 2: 'merlin' })
 })
 
 test('notes are kept per room and per seat space, and clearing one leaves the others', () => {
@@ -315,4 +327,17 @@ test('dropped between two neighbours, a seat comes between them in turn: in the 
     }
   }
   assert.ok(crowded > 0)
+})
+
+test('moving a seat that is no longer there, or with places that do not match the players, does nothing and does not throw', () => {
+  for (const shape of ['round', 'square']) {
+    const players = Array.from({ length: 7 }, (_, i) => ({ id: `p${i}` }))
+    const places = seatPlaces(players, shape)
+    assert.equal(moveSeat(shape, players, places, 7, 50, 10), null)
+    assert.equal(moveSeat(shape, players, places, -1, 50, 10), null)
+    // The last seat left while it was dragged: one player fewer, the places drawn before.
+    assert.equal(moveSeat(shape, players.slice(0, 6), places, 6, 50, 10), null)
+    assert.equal(moveSeat(shape, players.slice(0, 6), places, 3, 50, 10), null)
+    assert.notEqual(moveSeat(shape, players, places, 3, 50, 10), undefined)
+  }
 })
