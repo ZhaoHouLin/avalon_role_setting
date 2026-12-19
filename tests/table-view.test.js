@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { seatPositions, tableMarks, noteOptions, createNoteStore, swapSeats, seatPlaces, turnOrder, freePlace, moveSeat, onTable, SEAT_BOUNDS } from '../app/utils/table-view.js'
+import { seatPositions, tableMarks, noteOptions, createNoteStore, swapSeats, seatPlaces, turnOrder, freePlace, moveSeat, overMiddle, SEAT_BOUNDS } from '../app/utils/table-view.js'
 
 const near = (a, b) => Math.abs(a - b) < 0.01
 
@@ -191,7 +191,7 @@ const COUNTS = [5, 6, 7, 8, 9, 10]
 // A seat tag is 69 × 77 px on the smallest table drawn (310 × 403 px), in percent of the box.
 const apart = (a, b) => Math.abs(a.x - b.x) * 3.1 >= 69 || Math.abs(a.y - b.y) * 4.03 >= 77
 const people = (n, spots) => Array.from({ length: n }, (_, i) => ({ id: `p-${i + 1}`, name: `P${i + 1}`, ...(spots ? { x: spots[i][0], y: spots[i][1] } : {}) }))
-const allowed = (shape, p) => p.x >= SEAT_BOUNDS.left && p.x <= SEAT_BOUNDS.right && p.y >= SEAT_BOUNDS.top && p.y <= SEAT_BOUNDS.bottom && !onTable(shape, p)
+const allowed = (shape, p) => p.x >= SEAT_BOUNDS.left && p.x <= SEAT_BOUNDS.right && p.y >= SEAT_BOUNDS.top && p.y <= SEAT_BOUNDS.bottom && !overMiddle(p)
 let seed = 11
 const random = () => (seed = (seed * 9301 + 49297) % 233280) / 233280
 
@@ -232,27 +232,32 @@ test('a seat put down in open space stays exactly there: no pulling to the edge,
   }
 })
 
-test('a seat put down on somebody, on the table top or past the edge of the box moves the least it takes to fit; far outside, nothing', () => {
+test('a seat put down on somebody, over the middle of the table or past the edge of the box moves the least it takes to fit; far outside, nothing', () => {
   for (const shape of SHAPES) {
     for (const n of COUNTS) {
       const others = seatPositions(n, shape).slice(1)
       for (let k = 0; k < 60; k += 1) {
         const want = { x: -5 + random() * 110, y: -5 + random() * 110 }
         const got = freePlace(shape, others, want.x, want.y)
-        assert.ok(got, `${shape} ${n}: ${JSON.stringify(want)}`)
-        assert.ok(allowed(shape, got) && others.every((o) => apart(o, got)), `${shape} ${n}: ${JSON.stringify(want)} → ${JSON.stringify(got)}`)
-        // No place that fits is clearly nearer (checked on a 1 % grid).
+        // It takes the turn the place it was put down would, and no place that fits and takes that
+        // turn is clearly nearer (checked on a 1 % grid); with no such place at all, there is none.
+        const turnAt = (p) => { const seats = turnOrder([...others.map((o, i) => ({ id: `o${i}`, x: o.x / 100, y: o.y / 100 })), { id: 'me', x: p.x / 100, y: p.y / 100 }]); const at = seats.findIndex((s) => s.id === 'me'); return seats[(at + seats.length - 1) % seats.length].id }
+        if (got) {
+          assert.ok(allowed(shape, got) && others.every((o) => apart(o, got)), `${shape} ${n}: ${JSON.stringify(want)} → ${JSON.stringify(got)}`)
+          assert.equal(turnAt(got), turnAt(want), `${shape} ${n}: ${JSON.stringify(want)} → ${JSON.stringify(got)} changed its turn`)
+        }
         const d = (p) => Math.hypot((p.x - want.x) * 3.1, (p.y - want.y) * 4.03)
         for (let x = 0; x <= 100; x += 1) for (let y = 0; y <= 100; y += 1) {
           const p = { x, y }
-          if (allowed(shape, p) && others.every((o) => apart(o, p))) assert.ok(d(p) >= d(got) - 4, `${shape} ${n}: ${JSON.stringify(want)} → ${JSON.stringify(got)}, but ${x},${y} is nearer`)
+          if (allowed(shape, p) && others.every((o) => apart(o, p)) && turnAt(p) === turnAt(want)) assert.ok(got && d(p) >= d(got) - 4, `${shape} ${n}: ${JSON.stringify(want)} → ${JSON.stringify(got)}, but ${x},${y} is nearer`)
         }
       }
       assert.equal(freePlace(shape, others, 50, 160), null, `${shape} ${n}: far below the box`)
     }
   }
-  assert.ok(onTable('round', { x: 50, y: 50 }) && onTable('square', { x: 50, y: 50 }))
-  assert.ok(!onTable('round', { x: 50, y: 12 }) && !onTable('square', { x: 12, y: 50 }))
+  // The table top is fine, only not over the word in its middle.
+  assert.ok(overMiddle({ x: 50, y: 50 }) && overMiddle({ x: 60, y: 58 }))
+  assert.ok(!overMiddle({ x: 50, y: 30 }) && !overMiddle({ x: 30, y: 50 }) && !overMiddle({ x: 50, y: 12 }))
 })
 
 test('moving a seat gives the new turn order and every place, rounded the way the room keeps them; dropped where it was, nothing', () => {
@@ -275,4 +280,39 @@ test('moving a seat gives the new turn order and every place, rounded the way th
   // Moved across the top: it now comes first.
   const top = moveSeat('square', people(6), seatPlaces(people(6), 'square'), 5, 62, 9)
   assert.equal(top.order[1], 'p-6')
+})
+
+test('dropped between two neighbours, a seat comes between them in turn: in the room there if any, else the others move one place along', () => {
+  let crowded = 0
+  for (const shape of SHAPES) {
+    for (const n of COUNTS) {
+      const players = people(n)
+      const places = seatPlaces(players, shape)
+      for (let a = 0; a < n; a += 1) {
+        const b = (a + 1) % n
+        const mover = (b + 1) % n
+        if (mover === a) continue
+        const point = { x: (places[a].x + places[b].x) / 2, y: (places[a].y + places[b].y) / 2 }
+        const moved = moveSeat(shape, players, places, mover, point.x, point.y)
+        assert.ok(moved, `${shape} ${n}: ${mover + 1} between ${a + 1} and ${b + 1}`)
+        const at = moved.order.indexOf(players[mover].id)
+        const before = moved.order[(at + n - 1) % n]
+        const after = moved.order[(at + 1) % n]
+        assert.deepEqual([before, after], [players[a].id, players[b].id], `${shape} ${n}: ${mover + 1} between ${a + 1} and ${b + 1} → ${moved.order}`)
+        if (!moved.moved) {
+          // There was room: everybody else keeps their place.
+          for (const [i, id] of moved.order.entries()) if (id !== players[mover].id) {
+            const was = places[players.findIndex((p) => p.id === id)]
+            assert.ok(Math.abs(moved.spots[i][0] * 100 - was.x) < 0.01 && Math.abs(moved.spots[i][1] * 100 - was.y) < 0.01)
+          }
+        } else {
+          // No room: the places stay as they were, people move between them.
+          assert.deepEqual(moved.spots, places.map((p) => [Math.round(p.x * 100) / 10000, Math.round(p.y * 100) / 10000]))
+          assert.deepEqual(moved.shown.map((p, i) => moved.order.indexOf(players[i].id)), moved.shown.map((p) => places.indexOf(p)))
+          crowded += 1
+        }
+      }
+    }
+  }
+  assert.ok(crowded > 0)
 })

@@ -62,16 +62,15 @@ export function seatPositions(count, shape) {
 // table drawn: 310 × 403 px on a 360 px phone, seats 66 px wide and up to 76 px tall.
 const PX = { x: 3.1, y: 4.03 }
 const CLEAR = { x: 69, y: 77 }
-// Where a seat's centre may go: its tag stays inside the box and off the table top.
+// Where a seat's centre may go: its tag stays inside the box. Seats may sit on the table top,
+// only not over the word in its middle (the number of players, or what the game is at).
 export const SEAT_BOUNDS = { left: 11, right: 89, top: 9, bottom: 91 }
-const TABLE_RADIUS = 95
-const SQUARE_TOP = { left: 27, right: 73, top: 25, bottom: 75 }
+const MIDDLE = { x: 56, y: 52 }
 const apart = (a, b) => Math.abs(a.x - b.x) * PX.x >= CLEAR.x || Math.abs(a.y - b.y) * PX.y >= CLEAR.y
 const fourPlaces = (value) => Math.round(value * 10000) / 10000
 
-export function onTable(shape, { x, y }) {
-  if (shape === 'square') return x > SQUARE_TOP.left && x < SQUARE_TOP.right && y > SQUARE_TOP.top && y < SQUARE_TOP.bottom
-  return Math.hypot((x - 50) * PX.x, (y - 50) * PX.y) < TABLE_RADIUS
+export function overMiddle({ x, y }) {
+  return Math.abs(x - 50) * PX.x < MIDDLE.x && Math.abs(y - 50) * PX.y < MIDDLE.y
 }
 
 const placedSeat = (player) => ['x', 'y'].every((key) => typeof player?.[key] === 'number' && player[key] >= 0 && player[key] <= 1)
@@ -91,45 +90,81 @@ export function turnOrder(seats) {
 
 function fits(shape, others, p) {
   return p.x >= SEAT_BOUNDS.left && p.x <= SEAT_BOUNDS.right && p.y >= SEAT_BOUNDS.top && p.y <= SEAT_BOUNDS.bottom
-    && !onTable(shape, p) && others.every((other) => apart(other, p))
+    && !overMiddle(p) && others.every((other) => apart(other, p))
 }
 
-// Where a seat put down at (x, y) ends up: right there if it fits, else the nearest place that does.
-// Nobody else moves. Null when put down well outside the table box.
+// The two seats a place falls between, going round the table: the turn it would take.
+function between(others, p) {
+  const angle = seatAngle({ x: p.x / 100, y: p.y / 100 })
+  const angles = others.map((other) => seatAngle({ x: other.x / 100, y: other.y / 100 }))
+  const before = angles.filter((value) => value <= angle)
+  const after = angles.filter((value) => value > angle)
+  return [before.length ? Math.max(...before) : Math.max(...angles) - TAU, after.length ? Math.min(...after) : Math.min(...angles) + TAU]
+}
+
+// Where a seat put down at (x, y) ends up: right there if it fits, else the nearest place that does
+// and still comes between the same two seats as where it was put down. Nobody else moves.
+// Null when there is no such place, or when put down well outside the box.
 export function freePlace(shape, others, x, y) {
   if (x < -15 || x > 115 || y < -15 || y > 115) return null
-  const start = { x: Math.min(SEAT_BOUNDS.right, Math.max(SEAT_BOUNDS.left, x)), y: Math.min(SEAT_BOUNDS.bottom, Math.max(SEAT_BOUNDS.top, y)) }
   if (fits(shape, others, { x, y })) return { x, y }
-  // Rings round the nearest point inside the box; once one fits, rings as far again as that point is
-  // from where the seat was put down may still hold a nearer one.
+  if (!others.length) return null
+  const [from, to] = between(others, { x, y })
+  const inTurn = (p) => {
+    const angle = seatAngle({ x: p.x / 100, y: p.y / 100 })
+    return [angle, angle - TAU, angle + TAU].some((value) => value > from && value < to)
+  }
+  const start = { x: Math.min(SEAT_BOUNDS.right, Math.max(SEAT_BOUNDS.left, x)), y: Math.min(SEAT_BOUNDS.bottom, Math.max(SEAT_BOUNDS.top, y)) }
+  // Rings round the nearest point inside the box, finer close by; once one fits, rings as far again
+  // as that point is from where the seat was put down may still hold a nearer one.
   const outside = Math.hypot((start.x - x) * PX.x, (start.y - y) * PX.y)
   let best = null
   let bestCost = Infinity
-  let until = 320
-  for (let r = 1; r <= until; r += 1) {
-    const around = Math.max(8, Math.round(TAU * r))
+  let found = 0
+  const ring = (r, step) => {
+    const around = Math.max(8, Math.round((TAU * r) / step))
     for (let k = 0; k < around; k += 1) {
-      const p = { x: start.x + (r * Math.cos((k * TAU) / around)) / PX.x, y: start.y + (r * Math.sin((k * TAU) / around)) / PX.y }
-      if (!fits(shape, others, p)) continue
+      // Points past the edge of the box are taken to the edge, so a narrow room along it is found too.
+      const p = { x: Math.min(SEAT_BOUNDS.right, Math.max(SEAT_BOUNDS.left, start.x + (r * Math.cos((k * TAU) / around)) / PX.x)), y: Math.min(SEAT_BOUNDS.bottom, Math.max(SEAT_BOUNDS.top, start.y + (r * Math.sin((k * TAU) / around)) / PX.y)) }
+      if (!fits(shape, others, p) || !inTurn(p)) continue
       const cost = Math.hypot((p.x - x) * PX.x, (p.y - y) * PX.y)
       if (cost < bestCost) { bestCost = cost; best = p }
     }
-    if (best && until === 320) until = Math.min(320, r + Math.ceil(outside) + 1)
   }
+  let until = 520
+  for (let r = 1; r <= until; r += r < 40 ? 1 : 3) {
+    ring(r, r < 40 ? 1 : 3)
+    if (best && !found) { found = r; until = r + Math.ceil(outside) + 3 }
+  }
+  // Far out the rings are coarse: go over the last few finely, so a narrow gap is not missed.
+  if (found >= 40) for (let r = found - 6; r <= found; r += 1) ring(r, 1)
   return best
 }
 
 // One seat moved to (x, y). Returns what the room is sent: the new turn order and everybody's place
-// in it, as x and y from 0 to 1 rounded to four places. Null when nothing would change.
+// in it, as x and y from 0 to 1 rounded to four places, plus where every seat (by its index now)
+// would be drawn, in percent. Null when nothing would change.
+// Where there is room between the two seats it was put down between, it goes there and nobody else
+// moves. Where there is none, it still takes its turn between them: the places stay as they are, and
+// the people from there round to its old place each move one place along.
 export function moveSeat(shape, players, places, index, x, y) {
+  if (x < -15 || x > 115 || y < -15 || y > 115) return null
   const others = places.filter((_, other) => other !== index)
   const spot = freePlace(shape, others, x, y)
-  if (!spot || Math.hypot((spot.x - places[index].x) * PX.x, (spot.y - places[index].y) * PX.y) < 2) return null
-  const seats = turnOrder(players.map((player, other) => {
-    const place = other === index ? spot : places[other]
-    return { id: player.id, x: fourPlaces(place.x / 100), y: fourPlaces(place.y / 100) }
-  }))
-  return { order: seats.map((seat) => seat.id), spots: seats.map((seat) => [seat.x, seat.y]) }
+  if (spot) {
+    if (Math.hypot((spot.x - places[index].x) * PX.x, (spot.y - places[index].y) * PX.y) < 2) return null
+    const shown = places.map((place, other) => (other === index ? spot : place))
+    const seats = turnOrder(players.map((player, other) => ({ id: player.id, x: fourPlaces(shown[other].x / 100), y: fourPlaces(shown[other].y / 100) })))
+    return { order: seats.map((seat) => seat.id), spots: seats.map((seat) => [seat.x, seat.y]), shown, moved: false }
+  }
+  // Seats are in turn order already, so the gap is after the last seat before it by angle.
+  const angle = seatAngle({ x: x / 100, y: y / 100 })
+  const rest = players.filter((_, other) => other !== index)
+  const after = rest.reduce((last, player, other) => (seatAngle({ x: others[other].x / 100, y: others[other].y / 100 }) <= angle ? other : last), rest.length - 1)
+  const order = [...rest.slice(0, after + 1), players[index], ...rest.slice(after + 1)]
+  if (order.every((player, other) => player === players[other])) return null
+  const shown = players.map((player) => places[order.indexOf(player)])
+  return { order: order.map((player) => player.id), spots: places.map((place) => [fourPlaces(place.x / 100), fourPlaces(place.y / 100)]), shown, moved: true }
 }
 
 // The latest vote is public from the moment it closes until the next team is put to the vote.

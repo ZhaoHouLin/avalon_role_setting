@@ -1,5 +1,5 @@
 <script setup>
-import { freePlace, moveSeat, seatPlaces } from '~/utils/table-view.js'
+import { moveSeat, seatPlaces } from '~/utils/table-view.js'
 
 const props = defineProps({
   players: { type: Array, required: true },
@@ -30,11 +30,12 @@ const CHOSEN = { team: '出任務', assassin: '刺殺' }
 const places = computed(() => seatPlaces(props.players, props.shape))
 
 // Dragging a seat. The seat stays under the pointer; dropped on another seat the two swap, dropped
-// anywhere else around the table it stays there, moved only as far as it must to clear the others
-// and the table top. Dropped well outside the table, or where it was, nothing changes.
+// anywhere else it stays there, moved only as far as it must to clear the others while keeping the
+// turn it was dropped at; with no room there, it takes that turn and the others move one place along
+// (shown before letting go). Dropped well outside the table, or where it was, nothing changes.
 const box = ref(null)
 const drag = ref(null)
-// The place just dropped, shown until the room answers: { index, x, y }.
+// Where every seat goes after the drop, shown until the room answers.
 const pending = ref(null)
 let dragged = false
 let frame = 0
@@ -54,7 +55,7 @@ function targetAt(index, x, y, rect) {
   }
   const moved = moveSeat(props.shape, props.players, places.value, index, x, y)
   if (!moved) return null
-  return { kind: 'place', moved, spot: freePlace(props.shape, places.value.filter((_, other) => other !== index), x, y) }
+  return { kind: 'place', moved, spot: moved.shown[index] }
 }
 
 function down(event, index) {
@@ -99,7 +100,7 @@ function up(event) {
     emit('swap', current.index + 1, target.seat)
     return
   }
-  pending.value = { index: current.index, ...target.spot }
+  pending.value = target.moved.shown
   emit('place', target.moved)
 }
 
@@ -113,12 +114,15 @@ function tap(seat, event) {
   if (tappable(seat)) emit('seat', seat)
 }
 
-// Where each seat is drawn right now: under the pointer while dragged.
-const shown = computed(() => places.value.map((place, index) => {
-  if (drag.value?.moved && drag.value.index === index) return { x: drag.value.x, y: drag.value.y }
-  if (pending.value?.index === index) return pending.value
-  return place
-}))
+// Where each seat is drawn right now: under the pointer while dragged, the others where they would
+// go if it were dropped here.
+const shown = computed(() => {
+  const preview = drag.value?.target?.kind === 'place' ? drag.value.target.moved.shown : pending.value
+  return places.value.map((place, index) => {
+    if (drag.value?.moved && drag.value.index === index) return { x: drag.value.x, y: drag.value.y }
+    return preview ? preview[index] : place
+  })
+})
 // The drop marker, only where the seat would not land right under the pointer.
 const dropSpot = computed(() => {
   const target = drag.value?.target
