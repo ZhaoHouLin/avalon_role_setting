@@ -74,6 +74,7 @@ test('assassin: nobody but the assassin learns who it is', () => {
   const g = game({ stage: 'assassin' })
   const others = [1, 2, 3, 4].map((me) => guide(view(me, g), live()))
   for (const text of others) {
+    assert.equal(text.heading, '刺殺梅林')
     assert.equal(text.waiting, '等 刺客')
     assert.equal(text.task, '正義方完成了三次任務。刺客正在找梅林，請等結果')
   }

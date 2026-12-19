@@ -11,7 +11,7 @@ export const TEAM_SIZES = {
   10: [3, 4, 4, 5, 5]
 }
 
-const STAGE_NAMES = { team: '組隊', vote: '投票', quest: '出任務', assassin: '刺殺', over: '結束' }
+const STAGE_NAMES = { team: '組隊', vote: '投票', quest: '出任務' }
 const ROLE_NAMES = Object.fromEntries(ROLE_SETS[10].concat(ROLE_SETS[5]).map((role) => [role.id, role]))
 const ABSENT_NOTE = {
   team: '隊長離線滿 2 分鐘會換下一位，不算否決',
@@ -57,7 +57,7 @@ export function guide(view, live) {
   const host = players[me - 1]?.isHost
   const seats = waitingSeats(game, players.length)
   const label = (seat) => `${nameOf(players, seat)}${seat === me ? '（你）' : PRESENCE_NOTE[live?.presence?.[seat - 1]] ?? ''}`
-  const heading = game.stage === 'over' ? '遊戲結束' : `第 ${game.quest} 次任務 · ${STAGE_NAMES[game.stage]}`
+  const heading = { over: '遊戲結束', assassin: '刺殺梅林' }[game.stage] ?? `第 ${game.quest} 次任務 · ${STAGE_NAMES[game.stage]}`
   const absent = seats.some((seat) => seat !== me && PRESENCE_NOTE[live?.presence?.[seat - 1]]) ? ABSENT_NOTE[game.stage] ?? null : null
   let waiting = null
   let task = ''
