@@ -68,8 +68,8 @@ function publicRoom(room) {
     phase: room.phase,
     // Rooms made before the host could choose have no shape stored.
     table: room.table ?? "round",
-    // A seat's place round the table edge, once the host has placed the seats.
-    players: room.players.map(({ id, name, ready, isHost, at }) => (at === undefined ? { id, name, ready, isHost } : { id, name, ready, isHost, at })),
+    // Where a seat sits in the table box, once the host has placed the seats.
+    players: room.players.map(({ id, name, ready, isHost, x, y }) => (x === undefined ? { id, name, ready, isHost } : { id, name, ready, isHost, x, y })),
   };
 }
 
@@ -84,17 +84,49 @@ const ACTION_FIELDS = {
   skip: null,
 };
 
-// Places round the table edge, from 0 up to 1 clockwise from the top: one per seat, in seat order,
-// never two on the same spot.
-const MIN_SEAT_GAP = 0.0005;
-function seatPlaces(at, count) {
-  return Array.isArray(at) && at.length === count
-    && at.every((value) => typeof value === "number" && Number.isFinite(value) && value >= 0 && value < 1)
-    && at.every((value, index) => index === 0 || value - at[index - 1] >= MIN_SEAT_GAP)
-    && (count < 2 || at[0] + 1 - at[count - 1] >= MIN_SEAT_GAP);
+// Where seats sit in the table box: x and y from 0 to 1. Turns go round them in the order of their
+// angle about the middle, clockwise from straight up, as drawn: the box is 1.3 times as tall as wide.
+const TABLE_ASPECT = 1.3;
+function seatAngle({ x, y }) {
+  const angle = Math.atan2(x - 0.5, (0.5 - y) * TABLE_ASPECT);
+  return angle < 0 ? angle + 2 * Math.PI : angle;
+}
+const fromMiddle = ({ x, y }) => Math.hypot(x - 0.5, (y - 0.5) * TABLE_ASPECT);
+const byAngle = (a, b) => seatAngle(a) - seatAngle(b) || fromMiddle(a) - fromMiddle(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+function seatSpots(spots, count) {
+  const inBox = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
+  return Array.isArray(spots) && spots.length === count
+    && spots.every((spot) => Array.isArray(spot) && spot.length === 2 && inBox(spot[0]) && inBox(spot[1]))
+    && new Set(spots.map(([x, y]) => `${x},${y}`)).size === count;
 }
 
-const placed = (room) => room.players.length > 0 && room.players.every((player) => typeof player.at === "number");
+const placed = (room) => room.players.length > 0 && room.players.every((player) => typeof player.x === "number" && typeof player.y === "number");
+
+// A newcomer's place: the spot round the usual seat ring furthest from everybody, measured in
+// seat tags (69 × 77 px on the smallest table drawn, 310 × 403 px).
+function freeSpot(room) {
+  const ring = (step) => {
+    const angle = -Math.PI / 2 + (step * 2 * Math.PI) / 96;
+    if (room.table === "square") {
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      const k = Math.min(0.38 / Math.abs(c || 1e-9), 0.4 / Math.abs(s || 1e-9));
+      return { x: 0.5 + c * k, y: 0.5 + s * k };
+    }
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    return { x: 0.5 + 0.36 * Math.sign(c) * Math.abs(c) ** (2 / 3), y: 0.5 + 0.41 * Math.sign(s) * Math.abs(s) ** (2 / 3) };
+  };
+  let best = null;
+  let roomiest = -1;
+  for (let step = 0; step < 96; step += 1) {
+    const spot = ring(step);
+    const clear = Math.min(...room.players.map((player) => Math.max((Math.abs(player.x - spot.x) * 310) / 69, (Math.abs(player.y - spot.y) * 403) / 77)));
+    if (clear > roomiest + 1e-9) { roomiest = clear; best = spot; }
+  }
+  return { x: Math.round(best.x * 10000) / 10000, y: Math.round(best.y * 10000) / 10000 };
+}
 
 function objectProblem(body) {
   if (body === undefined) return "Invalid JSON";
@@ -429,15 +461,9 @@ export class Room {
     }
     const newcomer = { id, name, ready: false, isHost: false, token };
     if (placed(room)) {
-      // In the middle of the widest gap round the table (the first one from the top on a tie), numbered by that place.
-      let start = 0;
-      let widest = -1;
-      room.players.forEach((player, index) => {
-        const gap = (room.players[index + 1]?.at ?? room.players[0].at + 1) - player.at;
-        if (gap > widest + 1e-9) { widest = gap; start = player.at; }
-      });
-      newcomer.at = (Math.round(((start + widest / 2) % 1) * 10000) / 10000) % 1;
-      const after = room.players.findIndex((player) => player.at > newcomer.at);
+      // Where nobody is in the way, taking its turn by the angle.
+      Object.assign(newcomer, freeSpot(room));
+      const after = room.players.findIndex((player) => byAngle(player, newcomer) > 0);
       room.players.splice(after < 0 ? room.players.length : after, 0, newcomer);
     } else {
       room.players.push(newcomer);
@@ -766,19 +792,21 @@ export class Room {
       || !order.every((id) => typeof id === "string" && byId.has(id))) {
       return error(400, "order must list every player exactly once");
     }
-    const { at } = body;
-    if (at !== undefined && !seatPlaces(at, order.length)) {
-      return error(400, "at must give every seat a place, going round the table");
+    const { spots } = body;
+    if (spots !== undefined && !seatSpots(spots, order.length)) {
+      return error(400, "spots must give every seat its own place in the table box, x and y from 0 to 1");
     }
-    const moved = order.map((id) => byId.get(id));
-    // Without places, people move between the places there are.
-    const places = at ?? (placed(room) ? room.players.map((candidate) => candidate.at) : null);
-    const reordered = moved.some((candidate, index) => candidate !== room.players[index]);
-    if (reordered || (places && moved.some((candidate, index) => candidate.at !== places[index]))) {
-      // Whoever gets another number says again that they are ready.
-      moved.forEach((candidate, index) => { if (candidate !== room.players[index]) candidate.ready = false; });
-      if (places) moved.forEach((candidate, index) => { candidate.at = places[index]; });
-      room.players = moved;
+    // Without places, people move between the places there are. Turns then go by the angle.
+    const places = spots ? spots.map(([x, y]) => ({ x, y })) : placed(room) ? room.players.map(({ x, y }) => ({ x, y })) : null;
+    const next = order.map((id, index) => ({ player: byId.get(id), ...(places ? places[index] : {}) }));
+    if (places) next.sort((a, b) => byAngle({ ...a, id: a.player.id }, { ...b, id: b.player.id }));
+    if (next.some((item, index) => item.player !== room.players[index] || (places && (item.x !== item.player.x || item.y !== item.player.y)))) {
+      // Whoever now comes at another turn says again that they are ready.
+      next.forEach((item, index) => {
+        if (item.player !== room.players[index]) item.player.ready = false;
+        if (places) Object.assign(item.player, { x: item.x, y: item.y });
+      });
+      room.players = next.map((item) => item.player);
       addNotice(room, "seats-changed", player.name, Date.now());
     }
     this.seen(room, player);
