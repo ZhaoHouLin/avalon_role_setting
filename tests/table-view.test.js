@@ -246,7 +246,10 @@ test('a seat dragged anywhere on the edge lands there or at the nearest free pla
           const points = ats.map((at) => edgePoint(shape, at))
           assert.deepEqual(overlaps(points), [], `${shape} ${n}: seat ${index + 1} to ${want}`)
           assert.ok(ats.every((at) => at >= 0 && at < 1), `${shape} ${n}: places stay in range`)
-          assert.ok(round(ats[index] - want) <= (n <= 8 ? 0.002 : 0.08), `${shape} ${n}: seat ${index + 1} wanted ${want}, got ${ats[index]}`)
+          // It may land a little further on when making room would push seat 1 past the top (most of all
+          // right beside seat 1), or when the table is full: a few px, at most about 30 on a 360 px phone.
+          const close = n <= 9 && round(want) > 0.15
+          assert.ok(round(ats[index] - want) <= (close ? 0.01 : 0.04), `${shape} ${n}: seat ${index + 1} wanted ${want}, got ${ats[index]}`)
           assert.ok(sameCycle(cycle(ats, index), cycle(base.map((at, i) => (i === index ? want : at)), index)), `${shape} ${n}: the others keep their order`)
         }
       }
@@ -285,6 +288,28 @@ test('places that crowd each other, as a newcomer or an old record can leave the
       // Places that already fit are drawn where they are.
       const spaced = seatPlaces(people(n), shape).map((p) => p.at)
       assert.deepEqual(seatPlaces(people(n, spaced), shape).map((p) => p.at), spaced.map((at) => Math.round(at * 1440) / 1440), `${shape} ${n}: kept as they are`)
+    }
+  }
+})
+
+test('seats pushed aside never slide past the top, so nobody else gets a new number when one seat moves', () => {
+  // A crowded 10-seat square table: seat 4 dragged up toward seat 3. Room has to come from seats 3, 2
+  // and 1, and pushing seat 1 past the top would renumber everyone.
+  const ats = [0, 158, 258, 358, 458, 558, 658, 748, 838, 976].map((step) => step / 1440)
+  const moved = placeSeat('square', ats, 3, 308 / 1440)
+  const others = (list) => list.map((at, i) => ({ at, i })).filter(({ i }) => i !== 3).sort((a, b) => a.at - b.at).map(({ i }) => i)
+  assert.deepEqual(others(moved), others(ats), JSON.stringify(moved.map((at) => Math.round(at * 1440))))
+  assert.deepEqual(overlaps(moved.map((at) => edgePoint('square', at))), [])
+  for (const shape of SHAPES) {
+    for (const n of COUNTS) {
+      const base = seatPlaces(people(n), shape).map((place) => place.at)
+      for (const index of new Set([1, Math.floor(n / 2), n - 1])) {
+        for (let k = 1; k < 48; k += 1) {
+          const result = placeSeat(shape, base, index, k / 48)
+          const rest = (list) => list.map((at, i) => ({ at, i })).filter(({ i }) => i !== index).sort((a, b) => a.at - b.at).map(({ i }) => i)
+          assert.deepEqual(rest(result), rest(base), `${shape} ${n}: seat ${index + 1} to ${k / 48}`)
+        }
+      }
     }
   }
 })

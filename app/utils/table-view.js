@@ -179,10 +179,27 @@ export function seatPlaces(players, shape) {
 }
 
 // Puts one seat at a place on the edge; the others make room. Returns everybody's new place.
+// Seats pushed aside do not slide past the top, which would give everybody a new number: if room
+// can only be made that way, the seat goes to the nearest place where it need not be.
 export function placeSeat(shape, ats, index, at) {
+  const edge = edgeOf(shape)
   const steps = ats.map(stepOf)
-  steps[index] = stepOf(at)
-  return settleNear(edgeOf(shape), steps, index).map((step) => step / STEPS)
+  const want = stepOf(at)
+  const rest = (list) => list.map((step, other) => ({ step, other })).filter(({ other }) => other !== index)
+    .sort((a, b) => a.step - b.step).map(({ other }) => other).join()
+  const before = rest(steps)
+  let fallback = null
+  for (let shift = 0; shift <= STEPS / 2; shift += 1) {
+    for (const way of shift ? [shift, -shift] : [0]) {
+      const tried = [...steps]
+      tried[index] = wrap(want + way)
+      const result = settle(edge, tried, index)
+      if (!result) continue
+      if (rest(result) === before) return result.map((step) => step / STEPS)
+      fallback ??= result
+    }
+  }
+  return (fallback ?? steps).map((step) => step / STEPS)
 }
 
 // The order the seats are numbered in after a move: clockwise from the top.
