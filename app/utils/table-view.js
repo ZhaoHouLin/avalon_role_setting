@@ -3,6 +3,8 @@
 import { ROLE_SETS } from './avalon.js'
 
 const TAU = Math.PI * 2
+// The table box is 1.3 times as tall as it is wide.
+const ASPECT = 1.3
 // Seats per side of a square table, going round from this phone at the bottom:
 // [bottom, left, top, right]. The bottom side holds only this phone.
 const SQUARE_SIDES = { 5: [1, 1, 2, 1], 6: [1, 2, 1, 2], 7: [1, 2, 2, 2], 8: [1, 2, 3, 2], 9: [1, 3, 2, 3], 10: [1, 3, 3, 3] }
@@ -13,17 +15,34 @@ function squareSpots(count) {
   const [, left, top, right] = SQUARE_SIDES[count]
   return [
     { x: 50, y: EDGE.bottom },
-    ...spread(left, 76, 24).map((y) => ({ x: EDGE.left, y })),
+    ...spread(left, 80, 20).map((y) => ({ x: EDGE.left, y })),
     ...spread(top, 16, 84).map((x) => ({ x, y: EDGE.top })),
-    ...spread(right, 24, 76).map((y) => ({ x: EDGE.right, y }))
+    ...spread(right, 20, 80).map((y) => ({ x: EDGE.right, y }))
   ]
 }
 
+// Seats on a rounded ring, spaced evenly along it as drawn on the screen, so that
+// no two neighbours crowd each other wherever they fall.
 function roundSpots(count) {
-  return Array.from({ length: count }, (_, index) => {
-    const angle = TAU / 4 + (index * TAU) / count
-    return { x: 50 + 38 * Math.cos(angle), y: 50 + 40 * Math.sin(angle) }
-  })
+  const ring = (angle) => {
+    const c = Math.cos(angle)
+    const s = Math.sin(angle)
+    return { x: 50 + 36 * Math.sign(c) * Math.abs(c) ** (2 / 3), y: 50 + 41 * Math.sign(s) * Math.abs(s) ** (2 / 3) }
+  }
+  const steps = 720
+  const points = Array.from({ length: steps + 1 }, (_, index) => ring(TAU / 4 + (index * TAU) / steps))
+  const along = [0]
+  for (let index = 1; index <= steps; index += 1) {
+    const [a, b] = [points[index - 1], points[index]]
+    along.push(along[index - 1] + Math.hypot(b.x - a.x, (b.y - a.y) * ASPECT))
+  }
+  const spots = []
+  let at = 0
+  for (let seat = 0; seat < count; seat += 1) {
+    while (along[at] < (along[steps] * seat) / count) at += 1
+    spots.push(points[at])
+  }
+  return spots
 }
 
 // Percent positions inside the table box. This phone sits at the bottom middle and the

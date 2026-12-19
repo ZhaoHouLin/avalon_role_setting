@@ -26,10 +26,10 @@ test('neighbours sit apart: no two seats closer than a seat tag on a 360 px phon
       const places = seatPositions(n, shape, 1)
       for (const a of places) for (const b of places) {
         if (a === b) continue
-        // A seat is 66 px wide; the box is about 310 px wide and 356 px tall on a 360 px phone.
+        // A seat is 66 px wide and up to 76 px tall; the box is about 310 × 403 px on a 360 px phone.
         const dx = Math.abs(a.x - b.x) * 3.1
-        const dy = Math.abs(a.y - b.y) * 3.56
-        assert.ok(dx >= 68 || dy >= 60, `${shape} ${n}: seats ${a.seat} and ${b.seat} overlap (${dx.toFixed(0)}, ${dy.toFixed(0)})`)
+        const dy = Math.abs(a.y - b.y) * 4.03
+        assert.ok(dx >= 68 || dy >= 76, `${shape} ${n}: seats ${a.seat} and ${b.seat} overlap (${dx.toFixed(0)}, ${dy.toFixed(0)})`)
       }
     }
   }

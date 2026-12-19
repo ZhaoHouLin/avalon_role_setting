@@ -23,11 +23,11 @@ function seatInfo(index) {
   const seat = index + 1
   const player = props.players[index]
   const mark = props.marks[index] ?? {}
-  const tags = [player.isHost && '房主', mark.leader && '隊長', mark.team && '隊伍'].filter(Boolean)
+  const tags = [mark.leader && '隊長', mark.team && '隊伍'].filter(Boolean)
   const status = [mark.mark, mark.played && `${mark.played === '已出' ? '已出牌' : '還沒出牌'}`].filter(Boolean)
   const away = PRESENCE[props.presence[index]] ?? ''
   const note = props.showNotes && seat !== props.me ? props.noteLabels[props.notes[seat]] ?? '' : ''
-  const words = [seat === props.me ? `${player.name}（你）` : player.name, ...tags, ...status, away && (away === '斷線' ? '連線中斷' : '離線'), note && `我猜：${note}`]
+  const words = [seat === props.me ? `${player.name}（你）` : player.name, player.isHost && '房主', ...tags, ...status, away && (away === '斷線' ? '連線中斷' : '離線'), note && `我猜：${note}`]
   return { seat, player, mark, tags, status, away, note, label: words.filter(Boolean).join('，') }
 }
 const seats = computed(() => props.players.map((_, index) => seatInfo(index)))
@@ -52,13 +52,13 @@ const seats = computed(() => props.players.map((_, index) => seatInfo(index)))
           :aria-expanded="canNote && item.seat !== me ? open === item.seat : undefined"
           @click="canNote && item.seat !== me && emit('seat', item.seat)"
         >
-          <span class="seat-name">{{ item.seat === me ? '你' : item.player.name }}</span>
+          <span class="seat-name"><span v-if="item.player.isHost" class="seat-host">★</span>{{ item.seat === me ? '你' : item.player.name }}</span>
           <span v-if="item.tags.length" class="seat-tags">
             <span v-for="tag in item.tags" :key="tag" class="seat-tag" :class="{ leader: tag === '隊長' }">{{ tag }}</span>
           </span>
           <span v-if="item.mark.mark || item.mark.played || item.away" class="seat-marks">
             <span v-if="item.mark.mark" class="seat-mark" :class="item.mark.vote ?? (item.mark.mark.startsWith('已') ? 'done' : '')">{{ item.mark.mark }}</span>
-            <span v-if="item.mark.played" class="seat-mark" :class="{ done: item.mark.played === '已出' }">{{ item.mark.played === '已出' ? '已出牌' : '還沒出' }}</span>
+            <span v-if="item.mark.played" class="seat-mark" :class="{ done: item.mark.played === '已出' }">{{ item.mark.played === '已出' ? '已出' : '未出' }}</span>
             <span v-if="item.away" class="seat-mark away">{{ item.away }}</span>
           </span>
           <span v-if="item.note" class="seat-note">猜 {{ item.note }}</span>
@@ -66,4 +66,5 @@ const seats = computed(() => props.players.map((_, index) => seatInfo(index)))
       </li>
     </ol>
   </div>
+  <p class="play-meta table-legend">★ 房主 · 框線加粗的是你 · 黃底是這次的隊伍</p>
 </template>
