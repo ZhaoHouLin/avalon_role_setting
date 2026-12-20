@@ -15,8 +15,8 @@ async function botGame(count, rules, seed) {
   const room = await startedRoom(count, rules);
   const random = seeded(seed);
   for (let round = 0; round < 300; round += 1) {
-    const views = [];
-    for (const session of room.sessions) views.push(await readMe(room, session));
+    // Reading is the same at any moment, so the phones read at once; their moves go one by one.
+    const views = await Promise.all(room.sessions.map((session) => readMe(room, session)));
     if (views[0].game.stage === "over") return { room, views, game: views[0].game };
     // Everybody whose turn it is acts on what they were last sent; one stage at a time.
     let moved = 0;
@@ -49,7 +49,12 @@ function expectLady(views, game) {
 
 const LANCELOT = ["percival", "morgana", "lancelot"];
 
-describe("bots play whole games", () => {
+// A whole game is some 60 to 150 rounds of every phone reading its view. Read one by one, a 10
+// player game took about 3 s alone on Windows, and the full suite on two workers sometimes pushed
+// it past vitest's 5 s. Reading at once brings it to under 2 s; the limit leaves room for a busy machine.
+const WHOLE_GAME = 20000;
+
+describe("bots play whole games", { timeout: WHOLE_GAME }, () => {
   it.each([
     ["the Lady of the Lake only", 7, { roles: null, lady: true, lancelot: 1 }],
     ["Lancelot game 1", 7, { roles: LANCELOT, lady: false, lancelot: 1 }],
@@ -81,5 +86,5 @@ describe("bots play whole games", () => {
       expect(game.stage).toBe("over");
       expectLady(views, game);
     }
-  }, 30000);
+  }, 3 * WHOLE_GAME);
 });
