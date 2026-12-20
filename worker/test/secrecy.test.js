@@ -1,6 +1,7 @@
 import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { botMove } from "../../app/test-table/bot.js";
 import { bearer, current, play, propose, readMe, send, startedRoom, voteAll } from "./helpers.js";
 import { edit, enter, enterAll, ring, stored } from "./socket.js";
 import { attempt, canAssassinate, table, toAssassination, vanish } from "./table.js";
@@ -457,4 +458,104 @@ describe("sessions", () => {
     }
     expect(await storageOf(room)).toEqual(before);
   });
+});
+
+// Card 498: the new roles and rules, a whole game each, checked on every phone after every move.
+// The part of a view that is the same for everybody must be the same on every phone; what is
+// left over is checked seat by seat against the stored game, with the rules written out here.
+describe("each phone's view with the new roles and rules", () => {
+  const EVIL_AT_START = ["assassin", "morgana", "mordred", "oberon", "minion", "lancelot-evil"];
+  const EYES_OPEN = ["assassin", "morgana", "mordred", "minion"];
+  const NAMES = {
+    merlin: "梅林", percival: "派西維爾", loyal: "亞瑟的忠臣", mordred: "莫德雷德", morgana: "莫甘娜", assassin: "刺客",
+    oberon: "奧伯倫", minion: "莫德雷德的爪牙", "lancelot-good": "正義的藍斯洛特", "lancelot-evil": "邪惡的藍斯洛特",
+  };
+  const startSide = (id) => (EVIL_AT_START.includes(id) ? "evil" : "good");
+  function knowsOf(roles, seat, variant) {
+    const id = roles[seat - 1];
+    const seats = roles.map((_, index) => index + 1);
+    const holding = (...ids) => seats.filter((other) => ids.includes(roles[other - 1]));
+    if (id === "merlin") return seats.filter((other) => startSide(roles[other - 1]) === "evil" && roles[other - 1] !== "mordred");
+    if (id === "percival") return holding("merlin", "morgana");
+    if (EYES_OPEN.includes(id)) return seats.filter((other) => other !== seat && startSide(roles[other - 1]) === "evil" && roles[other - 1] !== "oberon");
+    if (variant === 3 && id === "lancelot-good") return holding("lancelot-evil");
+    if (variant === 3 && id === "lancelot-evil") return holding("lancelot-good");
+    return [];
+  }
+
+  // Takes what may differ from phone to phone out of a view, leaving what all of them share.
+  function shared(view) {
+    const { playerId, role, game, ...rest } = view;
+    const { myVote, myCard, canAssassinate, side, lady, ...open } = game;
+    const checks = lady ? lady.checks.map(({ side: seen, ...check }) => check) : null;
+    return { ...rest, game: { ...open, lady: lady ? { ...lady, checks } : null } };
+  }
+
+  async function checkEveryone(room, variant) {
+    const { game } = await stored(room);
+    const views = [];
+    for (const session of room.sessions) views.push(await readMe(room, session));
+    const common = shared(views[0]);
+    for (const [index, view] of views.entries()) {
+      const seat = index + 1;
+      const id = game.roles[seat - 1];
+      expect(shared(view), `seat ${seat}: the shared part`).toEqual(common);
+      expect(view.playerId).toBe(room.sessions[index].playerId);
+      expect({ ...view.role, description: undefined }).toEqual({
+        id, name: NAMES[id], allegiance: startSide(id), description: undefined, seat, knows: knowsOf(game.roles, seat, variant),
+      });
+      const now = id.startsWith("lancelot-") && game.lancelot?.switched ? (startSide(id) === "good" ? "evil" : "good") : startSide(id);
+      expect(view.game.side, `seat ${seat}: side`).toBe(now);
+      expect(view.game.myVote).toBe(game.votes[seat] ?? null);
+      expect(view.game.myCard).toBe(game.cards[seat] ?? null);
+      expect(view.game.canAssassinate).toBe(game.assassin === seat);
+      if (game.lady) {
+        view.game.lady.checks.forEach((check, i) => {
+          const truth = game.lady.checks[i];
+          if (truth.holder === seat && truth.target) expect(check.side).toBe(truth.side);
+          else expect(check, `seat ${seat} must not see what seat ${truth.holder} saw`).not.toHaveProperty("side");
+        });
+      }
+    }
+    // Nothing secret in what everybody shares.
+    expect(common.game.roles).toEqual(game.ended ? game.roles : null);
+    if (common.game.lancelot) {
+      expect(common.game.lancelot).not.toHaveProperty("deck");
+      expect(common.game.lancelot.flips).toEqual(game.lancelot.flips);
+      expect(common.game.lancelot.switched).toBe(game.lancelot.switched);
+      if (variant === 2) expect(common.game.lancelot.plan).toEqual(game.lancelot.plan);
+      else expect(common.game.lancelot).not.toHaveProperty("plan");
+    }
+    for (const field of ["votes", "cards", "assassin"]) expect(common.game).not.toHaveProperty(field);
+    return views;
+  }
+
+  it.each([
+    ["two minions and the Lady", 8, { roles: [], lady: true, lancelot: 1 }, null],
+    ["Lancelot game 1 with the Lady, switched twice", 7, { roles: ["percival", "lancelot"], lady: true, lancelot: 1 }, [true, false, true, false, false]],
+    ["Lancelot game 2 with the Lady, switched once", 7, { roles: ["percival", "lancelot"], lady: true, lancelot: 2 }, [false, true, false]],
+    ["Lancelot game 3 with two minions and the Lady", 10, { roles: ["lancelot"], lady: true, lancelot: 3 }, null],
+  ])("is only that phone's own with %s", async (_, count, rules, cards) => {
+    const room = await startedRoom(count, rules);
+    // The loyalty cards are shuffled; set here so that the game is sure to switch.
+    if (cards) await edit(room, (value) => { if (rules.lancelot === 1) value.game.lancelot.deck = cards; else value.game.lancelot.plan = cards; });
+    const random = (() => { let state = count * 97 + rules.lancelot; return () => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 2 ** 32; }; })();
+    let checked = 0;
+    for (let round = 0; round < 300; round += 1) {
+      const views = await checkEveryone(room, rules.lancelot);
+      checked += 1;
+      if (views[0].game.stage === "over") break;
+      for (const [index, view] of views.entries()) {
+        const move = botMove(view, null, random);
+        if (!move) continue;
+        expect((await send(room.call, room.code, room.sessions[index], move.type, move.body)).status).toBe(200);
+      }
+    }
+    const { game } = await stored(room);
+    expect(game.stage).toBe("over");
+    expect(game.lady.checks.some((check) => check.target)).toBe(true);
+    expect(game.roles.filter((id) => id === "minion").length).toBe({ 8: 2, 7: 1, 10: 2 }[count]);
+    if (cards) expect(game.lancelot.flips.some((flip) => flip.change)).toBe(true);
+    expect(checked).toBeGreaterThan(10);
+  }, 30000);
 });
