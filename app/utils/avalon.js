@@ -92,17 +92,21 @@ export function roleCard(id, lancelot = 1) {
 // Evil players who open their eyes together at night; Oberon and the evil Lancelot do not.
 const EVIL_TEAM = new Set(['assassin', 'morgana', 'mordred', 'minion'])
 
-// Whom a role knows at the start, as seats. `roles` carry id, seat and allegiance at the start.
-export function getKnowledge(roleId, roles, { lancelot = 1 } = {}) {
+// Whom the player in `seat` knows at the start, as seats. `roles` carry id, seat and allegiance at
+// the start. It goes by seat, never by role: two minions (or loyal servants) are two people.
+export function getKnowledge(seat, roles, { lancelot = 1 } = {}) {
+  if (!Number.isInteger(seat)) throw new TypeError('getKnowledge takes a seat number')
+  const self = roles.find((role) => role.seat === seat)
+  if (!self) throw new RangeError(`No seat ${seat}`)
+  const roleId = self.id
+  // Only for roles a game has at most one of.
   const seatOf = (id) => roles.find((role) => role.id === id)?.seat
   if (roleId === 'merlin') {
     return roles.filter((role) => role.allegiance === 'evil' && role.id !== 'mordred').map((role) => role.seat)
   }
   if (roleId === 'percival') return ['merlin', 'morgana'].map(seatOf).filter(Boolean)
   if (EVIL_TEAM.has(roleId)) {
-    // Every role but the seat's own: two minions must see each other.
-    const self = roles.find((role) => role.id === roleId)
-    return roles.filter((role) => role.allegiance === 'evil' && role !== self && role.id !== 'oberon').map((role) => role.seat)
+    return roles.filter((role) => role.allegiance === 'evil' && role.seat !== seat && role.id !== 'oberon').map((role) => role.seat)
   }
   if (lancelot === 3 && roleId === 'lancelot-good') return [seatOf('lancelot-evil')].filter(Boolean)
   if (lancelot === 3 && roleId === 'lancelot-evil') return [seatOf('lancelot-good')].filter(Boolean)
@@ -123,7 +127,7 @@ export function dealRoles(playerCount, random = Math.random, roles = defaultRole
   }
   dealt.forEach((role, index) => { role.seat = index + 1 })
   for (const role of dealt) {
-    const knownSeats = getKnowledge(role.id, dealt)
+    const knownSeats = getKnowledge(role.seat, dealt)
     if (knownSeats.length) role.hint = `你知道的座位：${knownSeats.sort((a, b) => a - b).join('、')}`
   }
   return dealt

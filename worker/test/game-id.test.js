@@ -31,7 +31,7 @@ describe("each game has its own id, and the roles' knowledge comes as seats", ()
     const roles = (await stored(room)).players.map((player, index) => ({ ...player.role, seat: index + 1 }));
     for (const [index, session] of room.sessions.entries()) {
       const { role } = await readMe(room, session);
-      expect(role.knows).toEqual(getKnowledge(role.id, roles).sort((a, b) => a - b));
+      expect(role.knows).toEqual(getKnowledge(role.seat, roles).sort((a, b) => a - b));
       expect(role).not.toHaveProperty("hint");
       expect(JSON.stringify(await readMe(room, session))).toBe(JSON.stringify(await readMe(room, session)));
       if (index === 3) {

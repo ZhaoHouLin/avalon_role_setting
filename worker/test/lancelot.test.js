@@ -110,16 +110,16 @@ describe("Lancelot, the game where they know each other (3)", () => {
 describe("what each role knows of the Lancelots", () => {
   const roles = ROLES.map((id, index) => ({ id, seat: index + 1, allegiance: id === "lancelot-evil" || ["assassin", "morgana"].includes(id) ? "evil" : "good" }));
   it("lets evil and Merlin see the evil Lancelot, who sees nobody", () => {
-    expect(getKnowledge("merlin", roles)).toEqual([5, 6, 7]);
-    expect(getKnowledge("assassin", roles)).toEqual([6, 7]);
-    expect(getKnowledge("lancelot-evil", roles)).toEqual([]);
-    expect(getKnowledge("lancelot-good", roles)).toEqual([]);
-    expect(getKnowledge("percival", roles)).toEqual([1, 6]);
+    expect(getKnowledge(roles.find((role) => role.id === "merlin").seat, roles)).toEqual([5, 6, 7]);
+    expect(getKnowledge(roles.find((role) => role.id === "assassin").seat, roles)).toEqual([6, 7]);
+    expect(getKnowledge(roles.find((role) => role.id === "lancelot-evil").seat, roles)).toEqual([]);
+    expect(getKnowledge(roles.find((role) => role.id === "lancelot-good").seat, roles)).toEqual([]);
+    expect(getKnowledge(roles.find((role) => role.id === "percival").seat, roles)).toEqual([1, 6]);
   });
 
   it("lets the Lancelots of game 3 know each other", () => {
-    expect(getKnowledge("lancelot-good", roles, { lancelot: 3 })).toEqual([7]);
-    expect(getKnowledge("lancelot-evil", roles, { lancelot: 3 })).toEqual([4]);
+    expect(getKnowledge(roles.find((role) => role.id === "lancelot-good").seat, roles, { lancelot: 3 })).toEqual([7]);
+    expect(getKnowledge(roles.find((role) => role.id === "lancelot-evil").seat, roles, { lancelot: 3 })).toEqual([4]);
   });
 
   it("keeps the assassin from naming the evil Lancelot he saw, but not the good one", () => {

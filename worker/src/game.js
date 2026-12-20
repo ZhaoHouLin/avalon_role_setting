@@ -163,7 +163,7 @@ const HANDLERS = {
     // What each seat was shown at the start, which a switch does not change.
     const roles = game.roles.map((id, index) => ({ id, seat: index + 1, allegiance: ROLES[id].allegiance }));
     // Whoever has taken over rules out only what their own role already knows.
-    const known = getKnowledge(game.roles[seat - 1], roles, { lancelot: game.lancelot?.variant });
+    const known = getKnowledge(seat, roles, { lancelot: game.lancelot?.variant });
     if (!isSeat(game, target) || target === seat || known.includes(target)) {
       throw new RuleError(400, "Not a possible target");
     }

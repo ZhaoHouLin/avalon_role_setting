@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ROLE_SETS, OPTIONAL_ROLES, SIDE_COUNTS, defaultRoles, resolveRules, roleList, roleCard, getKnowledge, dealRoles } from '../app/utils/avalon.js'
+import { ROLES, ROLE_SETS, OPTIONAL_ROLES, SIDE_COUNTS, defaultRoles, resolveRules, roleList, roleCard, getKnowledge, dealRoles } from '../app/utils/avalon.js'
 import { ladyChoices, myChecks, lancelotState, historyRows, guide, ending } from '../app/utils/game-guide.js'
 import { noteOptions, tableMarks } from '../app/utils/table-view.js'
 import { botMove } from '../app/test-table/bot.js'
@@ -44,10 +44,11 @@ test('empty places go to loyal servants and minions; too many evil roles say why
 
 test('minions see the evil team and are seen by Merlin; the Lancelots know each other only in game 3', () => {
   const roles = ['merlin', 'loyal', 'minion', 'minion', 'assassin', 'lancelot-good', 'lancelot-evil'].map((id, i) => ({ id, seat: i + 1, allegiance: roleCard(id).allegiance }))
-  assert.deepEqual(getKnowledge('minion', roles), [4, 5, 7])
-  assert.deepEqual(getKnowledge('merlin', roles), [3, 4, 5, 7])
-  assert.deepEqual(getKnowledge('lancelot-evil', roles), [])
-  assert.deepEqual(getKnowledge('lancelot-good', roles, { lancelot: 3 }), [7])
+  assert.deepEqual(getKnowledge(3, roles), [4, 5, 7])
+  assert.deepEqual(getKnowledge(4, roles), [3, 5, 7])
+  assert.deepEqual(getKnowledge(roles.find((role) => role.id === 'merlin').seat, roles), [3, 4, 5, 7])
+  assert.deepEqual(getKnowledge(roles.find((role) => role.id === 'lancelot-evil').seat, roles), [])
+  assert.deepEqual(getKnowledge(roles.find((role) => role.id === 'lancelot-good').seat, roles, { lancelot: 3 }), [7])
   assert.match(roleCard('lancelot-evil', 2).description, /一定要出失敗/)
   assert.match(roleCard('lancelot-good', 3).description, /不換邊/)
 })
@@ -133,4 +134,42 @@ test('bots use the Lady of the Lake and play what their side allows now', () => 
   assert.deepEqual(botMove(view(1, questing('evil', 1), lancelot), null, () => 0.99).body.success, true)
   assert.deepEqual(botMove(view(1, questing('evil', 1), lancelot), null, () => 0).body.success, false)
   assert.deepEqual(botMove(view(1, questing('good', 1), { id: 'lancelot-evil', allegiance: 'evil' }), null, () => 0).body.success, true)
+})
+
+// Written out here, not taken from avalon.js: the evil players who open their eyes together see every
+// evil seat but their own and Oberon's; two cards with the same role are still two people.
+const EVIL_IDS = ['assassin', 'morgana', 'mordred', 'oberon', 'minion', 'lancelot-evil']
+const SEE_EVIL = ['assassin', 'morgana', 'mordred', 'minion']
+const knowsOf = (ids, seat) => ids.map((_, i) => i + 1).filter((other) => other !== seat && EVIL_IDS.includes(ids[other - 1]) && ids[other - 1] !== 'oberon')
+
+test('knowledge is worked out for a seat, so every minion sees the others but not itself', () => {
+  const ids = ['merlin', 'percival', 'loyal', 'loyal', 'minion', 'minion', 'assassin']
+  const roles = ids.map((id, i) => ({ id, seat: i + 1, allegiance: ROLES[id].allegiance }))
+  assert.deepEqual(getKnowledge(5, roles), [6, 7])
+  assert.deepEqual(getKnowledge(6, roles), [5, 7])
+  assert.deepEqual(getKnowledge(7, roles), [5, 6])
+  assert.deepEqual(getKnowledge(1, roles), [5, 6, 7])
+  assert.deepEqual(getKnowledge(3, roles), [])
+  assert.deepEqual(getKnowledge(4, roles), [])
+  assert.throws(() => getKnowledge('minion', roles), TypeError)
+  assert.throws(() => getKnowledge(8, roles), RangeError)
+})
+
+test('the one-phone dealer tells every minion the right seats, for every count and many shuffles', () => {
+  for (const count of [5, 6, 7, 8, 9, 10]) {
+    for (const ticked of [[], ['oberon'], ['morgana'], ['lancelot']]) {
+      if (roleList(count, ticked).problem) continue
+      for (let seed = 1; seed <= 40; seed += 1) {
+        let state = seed * 7919 + count
+        const random = () => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 2 ** 32 }
+        const dealt = dealRoles(count, random, ticked)
+        const ids = dealt.map((role) => role.id)
+        for (const role of dealt) {
+          if (!SEE_EVIL.includes(role.id)) continue
+          const want = knowsOf(ids, role.seat)
+          assert.equal(role.hint, want.length ? `你知道的座位：${want.join('、')}` : '', `${count} players ${JSON.stringify(ticked)} seed ${seed} seat ${role.seat}`)
+        }
+      }
+    }
+  }
 })

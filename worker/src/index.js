@@ -313,7 +313,7 @@ function deal(ids, lancelot) {
   const roles = shuffle(ids).map((id) => roleCard(id, lancelot));
   roles.forEach((role, index) => { role.seat = index + 1; });
   // Whom each role knows, as seats: the page names them, as there are no numbers on the table.
-  for (const role of roles) role.knows = getKnowledge(role.id, roles, { lancelot }).sort((a, b) => a - b);
+  for (const role of roles) role.knows = getKnowledge(role.seat, roles, { lancelot }).sort((a, b) => a - b);
   return roles;
 }
 

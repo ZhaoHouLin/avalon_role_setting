@@ -36,12 +36,12 @@ test('deals unique seats, resets private hints and returns reproducibly with inj
 test('private knowledge follows the original Avalon rules for Mordred and Oberon', () => {
   const roles = dealRoles(10, () => 0.4)
   const at = id => roles.find(role => role.id === id).seat
-  assert.equal(getKnowledge('merlin', roles).includes(at('mordred')), false)
-  assert.equal(getKnowledge('merlin', roles).includes(at('oberon')), true)
-  assert.equal(getKnowledge('percival', roles).includes(at('merlin')), true)
-  assert.equal(getKnowledge('percival', roles).includes(at('morgana')), true)
-  assert.equal(getKnowledge('oberon', roles).length, 0)
-  assert.ok(getKnowledge('assassin', roles).includes(at('morgana')))
+  assert.equal(getKnowledge(roles.find((role) => role.id === 'merlin').seat, roles).includes(at('mordred')), false)
+  assert.equal(getKnowledge(roles.find((role) => role.id === 'merlin').seat, roles).includes(at('oberon')), true)
+  assert.equal(getKnowledge(roles.find((role) => role.id === 'percival').seat, roles).includes(at('merlin')), true)
+  assert.equal(getKnowledge(roles.find((role) => role.id === 'percival').seat, roles).includes(at('morgana')), true)
+  assert.equal(getKnowledge(roles.find((role) => role.id === 'oberon').seat, roles).length, 0)
+  assert.ok(getKnowledge(roles.find((role) => role.id === 'assassin').seat, roles).includes(at('morgana')))
 })
 
 test('rejects unsupported player counts and invalid random values', () => {
