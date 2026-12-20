@@ -610,3 +610,8 @@ button.seat-card { cursor: pointer; }
 .lady-seen { margin-top: 10px; }
 .role-switched { margin: 6px 0 0; padding: 6px 8px; border: 1px solid var(--evil); background: #fbf0ea; color: var(--ink); font-size: 12px; line-height: 1.45; }
 .history-list .lady strong, .history-list .flip strong { color: var(--brass); }
+.lady-pointer { margin: 2px 0 0; padding: 6px 10px; border: 1px dashed var(--brass); color: var(--night); font-size: 13px; font-weight: 700; line-height: 1.45; }
+.lady-seen { margin-top: 6px; }
+.lady-seen-row { margin: 2px 0 0; font-weight: 700; }
+.lady-seen-row.good { color: var(--good); }
+.lady-seen-row.evil { color: var(--evil); }

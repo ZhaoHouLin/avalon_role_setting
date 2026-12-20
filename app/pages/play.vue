@@ -1,4 +1,5 @@
 <script setup>
+import { myChecks } from '~/utils/game-guide.js'
 import { createMultiplayerApi, normalizeRoomCode, joinUrl, moveUrl, serverClock, secondsLeft, roomExists, claimClock } from '~/utils/multiplayer.js'
 import { explain, explainClose, notice } from '~/utils/multiplayer-text.js'
 import { connectRoom } from '~/utils/live-room.js'
@@ -675,7 +676,7 @@ onBeforeUnmount(() => {
           <!-- Game running -->
           <template v-else-if="inGame && view.game">
             <PlayGame :view="view" :live="liveInfo" :server-now="tick + offset" :busy="busy" :problem="problem" :notes="notes" @act="act" @note="setNote">
-              <PlayRoleCard :role="view.role" :players="players" :side="view.game.side ?? ''" />
+              <PlayRoleCard :role="view.role" :players="players" :side="view.game.side ?? ''" :checks="myChecks(view.game, mySeatNumber, players)" />
             </PlayGame>
           </template>
 

@@ -198,8 +198,8 @@ function afterQuest(game, players, quest) {
   for (const check of game.lady?.checks ?? []) {
     if (check.quest !== quest) continue
     rows.push(check.target
-      ? { kind: 'lady', quest, holder: nameOf(players, check.holder), target: nameOf(players, check.target), side: check.side ?? null }
-      : { kind: 'lady', quest, holder: nameOf(players, check.holder), target: null, side: null })
+      ? { kind: 'lady', quest, holder: nameOf(players, check.holder), target: nameOf(players, check.target), seen: !!check.side }
+      : { kind: 'lady', quest, holder: nameOf(players, check.holder), target: null, seen: false })
   }
   for (const flip of game.lancelot?.flips ?? []) {
     if (flip.quest === quest + 1) rows.push({ kind: 'flip', quest: flip.quest, change: flip.change })

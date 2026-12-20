@@ -94,7 +94,9 @@ test('the history puts the Lady and the loyalty card between the quests', () => 
   }
   const rows = historyRows(game, players(7))
   assert.deepEqual(rows.map((row) => row.kind), ['vote', 'quest', 'lady', 'flip'])
-  assert.deepEqual(rows[2], { kind: 'lady', quest: 2, holder: '玩家1', target: '玩家3', side: 'good' })
+  // What was seen stays on the role card, which has to be held down; the history only says it is there.
+  assert.deepEqual(rows[2], { kind: 'lady', quest: 2, holder: '玩家1', target: '玩家3', seen: true })
+  assert.ok(!JSON.stringify(rows).includes('good'))
   assert.deepEqual(rows[3], { kind: 'flip', quest: 3, change: true })
 })
 

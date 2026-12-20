@@ -1,5 +1,5 @@
 <script setup>
-import { guide, questTrack, historyRows, skipState, ending, candidates, mySeat, pickSeat, ladyChoices, myChecks, lancelotState, SIDE_NAMES } from '~/utils/game-guide.js'
+import { guide, questTrack, historyRows, skipState, ending, candidates, mySeat, pickSeat, ladyChoices, lancelotState } from '~/utils/game-guide.js'
 import { tableMarks, noteOptions } from '~/utils/table-view.js'
 
 const props = defineProps({
@@ -45,13 +45,12 @@ const center = computed(() => (game.value.stage === 'over' ? '結束' : { team: 
 const ladyHolder = computed(() => (game.value.lady ? players.value[game.value.lady.holder - 1]?.name ?? '' : ''))
 const ladyTurn = computed(() => game.value.stage === 'lady' && game.value.lady?.holder === me.value)
 const ladyTargets = computed(() => (ladyTurn.value ? ladyChoices(game.value, players.value.length) : []))
-const seen = computed(() => myChecks(game.value, me.value, players.value))
 // The last look, open to all, while the quest after it is under way.
 const lastCheck = computed(() => {
   const check = game.value.lady?.checks?.at(-1)
   if (!check || game.value.stage === 'over' || check.quest !== game.value.quest - 1) return null
   const holder = players.value[check.holder - 1]?.name ?? ''
-  return check.target ? { mine: check.holder === me.value, text: `${holder} 用湖中女神查了 ${players.value[check.target - 1]?.name ?? ''}`, side: check.side ?? null } : { mine: false, text: `${holder} 這次沒有用湖中女神`, side: null }
+  return check.target ? { mine: check.holder === me.value, looked: true, text: `${holder} 用湖中女神查了 ${players.value[check.target - 1]?.name ?? ''}` } : { mine: false, looked: false, text: `${holder} 這次沒有用湖中女神` }
 })
 const lancelot = computed(() => lancelotState(game.value))
 // Whether this phone's Lancelot must fail now, in the game where the evil one has no choice.
@@ -200,12 +199,13 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
     <!-- Open news: a loyalty card turned, and who looked at whom with the Lady -->
     <div v-if="lancelot?.news" class="play-panel lancelot-news" :class="{ switched: lancelot.switchNews }" role="status">
       <strong>{{ lancelot.news }}</strong>
-      <p v-if="lancelot.switchNews && view.role?.id?.startsWith('lancelot-')" class="play-meta">你現在是{{ SIDE_NAMES[game.side] }}陣營（看「我的角色」）</p>
+      <!-- The same words on every phone, so that nobody looking on can tell who the Lancelots are. -->
+      <p v-if="lancelot.switchNews" class="play-meta">兩位藍斯洛特：到「我的角色」按住，看自己現在是哪一邊</p>
     </div>
     <div v-if="lastCheck" class="play-panel lady-news" role="status">
       <strong>{{ lastCheck.text }}</strong>
-      <p v-if="lastCheck.mine && lastCheck.side" class="lady-result" :class="lastCheck.side">你查到的：{{ players[game.lady.checks.at(-1).target - 1]?.name }} 是{{ SIDE_NAMES[lastCheck.side] }}陣營 <small>只有你看得到</small></p>
-      <p v-else-if="lastCheck.side === null && lastCheck.text.includes('查了')" class="play-meta">查到什麼只有持有者知道，他可以說，也可以說謊</p>
+      <p v-if="lastCheck.mine" class="lady-pointer">你有新的秘密資訊：查到的結果在「我的角色」，按住才看得到</p>
+      <p v-else-if="lastCheck.looked" class="play-meta">查到什麼只有持有者知道，他可以說，也可以說謊</p>
     </div>
 
     <!-- Whom we wait for and what this phone should do -->
@@ -360,16 +360,6 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
     <!-- This phone's own role card -->
     <div id="page-role" class="game-page page-role" :class="{ hidden: tab !== 'role' }" role="tabpanel" aria-labelledby="tab-role">
       <slot />
-      <div v-if="seen.length" class="play-panel lady-seen">
-        <h2 class="play-title small">你用湖中女神查到的</h2>
-        <ul class="play-list">
-          <li v-for="check in seen" :key="check.quest" class="play-player">
-            <span class="player-name">{{ check.name }}</span>
-            <span class="tag" :class="check.side === 'evil' ? 'offline' : 'online'">{{ SIDE_NAMES[check.side] }}</span>
-          </li>
-        </ul>
-        <p class="play-meta">只有你看得到。可以跟大家說，也可以不說</p>
-      </div>
     </div>
 
     <!-- History -->
@@ -390,7 +380,7 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
           </template>
           <template v-else-if="row.kind === 'lady'">
             <strong>湖中女神 · {{ row.target ? `${row.holder} 查了 ${row.target}` : `${row.holder} 這次沒有用` }}</strong>
-            <span v-if="row.side">你查到：{{ SIDE_NAMES[row.side] }}陣營（只有你看得到）</span>
+            <span v-if="row.seen && players[game.lady.checks.find((check) => check.quest === row.quest)?.holder - 1]?.id === view.playerId">查到的結果在「我的角色」，按住才看得到</span>
           </template>
           <template v-else>
             <strong>第 {{ row.quest }} 次任務前翻忠誠牌 · {{ row.change ? '換邊' : '不變' }}</strong>

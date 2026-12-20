@@ -5,7 +5,9 @@ const props = defineProps({
   role: { type: Object, default: null },
   players: { type: Array, default: () => [] },
   // The side the game says this seat is on now; only a Lancelot's can differ from the card.
-  side: { type: String, default: '' }
+  side: { type: String, default: '' },
+  // What this seat saw with the Lady of the Lake: secret, so it shows only while the card is held.
+  checks: { type: Array, default: () => [] }
 })
 const now = computed(() => props.side || props.role?.allegiance)
 const moved = computed(() => !!props.role && now.value !== props.role.allegiance)
@@ -82,6 +84,10 @@ onBeforeUnmount(() => {
         <span class="knowledge-label">你掌握的資訊</span><p>{{ knows }}</p>
       </div>
       <p v-else class="knowledge-muted">{{ role.allegiance === 'evil' ? '你獨自潛伏，不知道其他邪惡玩家的身分。' : '你沒有額外的情報。' }}</p>
+      <div v-if="checks.length" class="knowledge-box lady-seen">
+        <span class="knowledge-label">你用湖中女神查到的</span>
+        <p v-for="check in checks" :key="check.quest" class="lady-seen-row" :class="check.side">{{ check.text }}</p>
+      </div>
     </template>
   </div>
 </template>
