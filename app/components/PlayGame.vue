@@ -1,5 +1,5 @@
 <script setup>
-import { guide, questTrack, historyRows, skipState, ending, candidates, mySeat, pickSeat } from '~/utils/game-guide.js'
+import { guide, questTrack, historyRows, skipState, ending, candidates, mySeat, pickSeat, ladyChoices, myChecks, lancelotState, SIDE_NAMES } from '~/utils/game-guide.js'
 import { tableMarks, noteOptions } from '~/utils/table-view.js'
 
 const props = defineProps({
@@ -16,7 +16,8 @@ const SKIP_DOES = {
   team: '換下一位當隊長，不算否決',
   vote: '沒投的人不計票，直接開票',
   quest: '沒出牌的隊員代出成功',
-  assassin: '刺客沒動作就照離線處理'
+  assassin: '刺客沒動作就照離線處理',
+  lady: '這次湖中女神不查，留在原來的人手上'
 }
 const TABS = [
   { id: 'table', label: '桌子' },
@@ -37,9 +38,24 @@ const targets = computed(() => (game.value.canAssassinate ? candidates(props.vie
 const onTeam = computed(() => game.value.team?.includes(me.value))
 const leader = computed(() => players.value[game.value.leader - 1]?.name ?? '')
 const marks = computed(() => tableMarks(game.value, players.value.length))
-const options = computed(() => noteOptions(players.value.length))
+const options = computed(() => noteOptions(players.value.length, game.value.setup?.roles))
 const noteLabels = computed(() => Object.fromEntries(options.value.map((option) => [option.id, option.short])))
-const center = computed(() => (game.value.stage === 'over' ? '結束' : { team: '組隊', vote: '投票', quest: '出任務', assassin: '刺殺' }[game.value.stage] ?? ''))
+const center = computed(() => (game.value.stage === 'over' ? '結束' : { team: '組隊', vote: '投票', quest: '出任務', assassin: '刺殺', lady: '湖中女神' }[game.value.stage] ?? ''))
+// The Lady of the Lake: who holds her, whom this phone may look at, and what it has seen.
+const ladyHolder = computed(() => (game.value.lady ? players.value[game.value.lady.holder - 1]?.name ?? '' : ''))
+const ladyTurn = computed(() => game.value.stage === 'lady' && game.value.lady?.holder === me.value)
+const ladyTargets = computed(() => (ladyTurn.value ? ladyChoices(game.value, players.value.length) : []))
+const seen = computed(() => myChecks(game.value, me.value, players.value))
+// The last look, open to all, while the quest after it is under way.
+const lastCheck = computed(() => {
+  const check = game.value.lady?.checks?.at(-1)
+  if (!check || game.value.stage === 'over' || check.quest !== game.value.quest - 1) return null
+  const holder = players.value[check.holder - 1]?.name ?? ''
+  return check.target ? { mine: check.holder === me.value, text: `${holder} 用湖中女神查了 ${players.value[check.target - 1]?.name ?? ''}`, side: check.side ?? null } : { mine: false, text: `${holder} 這次沒有用湖中女神`, side: null }
+})
+const lancelot = computed(() => lancelotState(game.value))
+// Whether this phone's Lancelot must fail now, in the game where the evil one has no choice.
+const mustFail = computed(() => game.value.lancelot?.variant === 2 && game.value.side === 'evil' && !!props.view.role?.id?.startsWith('lancelot-'))
 
 // Which page a phone shows; on a tablet all of them sit side by side.
 const tab = ref('table')
@@ -90,6 +106,7 @@ const pickNote = computed(() => {
 const choosing = computed(() => {
   if (game.value.stage === 'team' && game.value.leader === me.value) return { kind: 'team', chosen: picked.value, allowed: null }
   if (game.value.stage === 'assassin' && game.value.canAssassinate) return { kind: 'assassin', chosen: aim.value ? [aim.value] : [], allowed: targets.value }
+  if (ladyTurn.value) return { kind: 'lady', chosen: aim.value ? [aim.value] : [], allowed: ladyTargets.value }
   return null
 })
 watch(() => choosing.value?.kind, (kind) => {
@@ -107,7 +124,12 @@ function setMode(mode) {
 
 function onChoose(seat) {
   if (choosing.value?.kind === 'team') togglePick(seat)
-  else if (choosing.value?.kind === 'assassin') aim.value = aim.value === seat ? 0 : seat
+  else if (choosing.value?.kind === 'assassin' || choosing.value?.kind === 'lady') aim.value = aim.value === seat ? 0 : seat
+}
+
+function sendLady() {
+  if (!aim.value || !ladyTargets.value.includes(aim.value)) return
+  emit('act', 'lady', { step: game.value.step, seat: aim.value })
 }
 
 function sendAssassin() {
@@ -135,8 +157,13 @@ function confirm() {
   const choice = pending.value
   pending.value = null
   // Both sides see the same two cards; only this phone is told that good cannot fail.
-  if (choice.type === 'quest' && choice.body.success === false && props.view.role?.allegiance !== 'evil') {
+  // A Lancelot's side can change, so the side the game reports now is what counts.
+  if (choice.type === 'quest' && choice.body.success === false && (game.value.side ?? props.view.role?.allegiance) !== 'evil') {
     note.value = '正義方只能出成功，請改按「成功」'
+    return
+  }
+  if (choice.type === 'quest' && choice.body.success === true && mustFail.value) {
+    note.value = '你現在是邪惡的藍斯洛特，這個玩法一定要出失敗，請改按「失敗」'
     return
   }
   emit('act', choice.type, choice.body)
@@ -166,6 +193,19 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
         否決 {{ game.rejects }} ／ 5<template v-if="game.stage !== 'over'"> · 隊長 {{ leader }}</template>
         <template v-if="game.failsNeeded === 2 && game.stage !== 'over'"> · 這次要兩張失敗才算失敗</template>
       </p>
+      <p v-if="game.lady && game.stage !== 'over'" class="play-meta lady-line"><span class="lady-badge">女神</span>湖中女神在 {{ ladyHolder }}{{ game.lady.holder === me ? '（你）' : '' }} 手上</p>
+      <p v-if="lancelot" class="play-meta lancelot-line">藍斯洛特：{{ lancelot.summary }}</p>
+    </div>
+
+    <!-- Open news: a loyalty card turned, and who looked at whom with the Lady -->
+    <div v-if="lancelot?.news" class="play-panel lancelot-news" :class="{ switched: lancelot.switchNews }" role="status">
+      <strong>{{ lancelot.news }}</strong>
+      <p v-if="lancelot.switchNews && view.role?.id?.startsWith('lancelot-')" class="play-meta">你現在是{{ SIDE_NAMES[game.side] }}陣營（看「我的角色」）</p>
+    </div>
+    <div v-if="lastCheck" class="play-panel lady-news" role="status">
+      <strong>{{ lastCheck.text }}</strong>
+      <p v-if="lastCheck.mine && lastCheck.side" class="lady-result" :class="lastCheck.side">你查到的：{{ players[game.lady.checks.at(-1).target - 1]?.name }} 是{{ SIDE_NAMES[lastCheck.side] }}陣營 <small>只有你看得到</small></p>
+      <p v-else-if="lastCheck.side === null && lastCheck.text.includes('查了')" class="play-meta">查到什麼只有持有者知道，他可以說，也可以說謊</p>
     </div>
 
     <!-- Whom we wait for and what this phone should do -->
@@ -224,6 +264,18 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
         <p class="play-meta">已出 {{ game.played.length }} ／ {{ game.team.length }} · 只公開成功和失敗各幾張，不公開是誰出的</p>
       </div>
 
+      <!-- The Lady of the Lake -->
+      <div v-else-if="game.stage === 'lady'" class="play-panel">
+        <template v-if="ladyTurn">
+          <h2 class="play-title small">湖中女神：要查誰？</h2>
+          <p class="play-meta">直接點桌上的座位選人，在桌子下面確認後才送出。只有你會看到結果；被查的人接著拿湖中女神</p>
+        </template>
+        <template v-else>
+          <h2 class="play-title small">{{ ladyHolder }} 正在用湖中女神</h2>
+          <p class="play-meta">結果只有他看得到，大家只會知道他查了誰</p>
+        </template>
+      </div>
+
       <!-- Assassination -->
       <div v-else-if="game.stage === 'assassin'" class="play-panel">
         <template v-if="game.canAssassinate">
@@ -263,7 +315,7 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
         <button class="tap-mode-button" type="button" :aria-pressed="tapMode === 'pick'" @click="setMode('pick')">選人</button>
         <button class="tap-mode-button" type="button" :aria-pressed="tapMode === 'note'" @click="setMode('note')">記筆記</button>
       </div>
-      <p v-if="choosing" class="choose-hint" role="status">{{ tapMode === 'note' ? `現在點座位是記筆記（${choosing.kind === 'team' ? '隊伍' : '刺殺對象'}不會變）` : choosing.kind === 'team' ? '現在點座位是選隊員' : '現在點座位是選刺殺對象' }}</p>
+      <p v-if="choosing" class="choose-hint" role="status">{{ tapMode === 'note' ? `現在點座位是記筆記（${{ team: '隊伍', assassin: '刺殺對象', lady: '要查的人' }[choosing.kind]}不會變）` : { team: '現在點座位是選隊員', assassin: '現在點座位是選刺殺對象', lady: '現在點座位是選要查的人（灰色的不能查）' }[choosing.kind] }}</p>
       <PlayTable
         :players="players" :me="me" :shape="view.table" :marks="marks" :presence="live?.presence ?? []"
         :notes="notes" :note-labels="noteLabels" :show-notes="showNotes" :can-note="true" :open="noteSeat" :center="center"
@@ -278,6 +330,13 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
         <p class="play-meta" role="status">{{ aim ? `要刺殺 ${players[aim - 1]?.name} 嗎？送出後不能改` : '還沒選人' }}</p>
         <div class="choice-row">
           <button class="play-button" type="button" :disabled="!!busy || !aim" @click="sendAssassin">確定刺殺</button>
+          <button v-if="aim" class="play-button quiet" type="button" @click="aim = 0">重選</button>
+        </div>
+      </div>
+      <div v-else-if="choosing?.kind === 'lady'" class="pick-bar">
+        <p class="play-meta" role="status">{{ aim ? `要查 ${players[aim - 1]?.name} 嗎？送出後不能改` : '還沒選人' }}</p>
+        <div class="choice-row">
+          <button class="play-button" type="button" :disabled="!!busy || !aim" @click="sendLady">確定查他</button>
           <button v-if="aim" class="play-button quiet" type="button" @click="aim = 0">重選</button>
         </div>
       </div>
@@ -301,6 +360,16 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
     <!-- This phone's own role card -->
     <div id="page-role" class="game-page page-role" :class="{ hidden: tab !== 'role' }" role="tabpanel" aria-labelledby="tab-role">
       <slot />
+      <div v-if="seen.length" class="play-panel lady-seen">
+        <h2 class="play-title small">你用湖中女神查到的</h2>
+        <ul class="play-list">
+          <li v-for="check in seen" :key="check.quest" class="play-player">
+            <span class="player-name">{{ check.name }}</span>
+            <span class="tag" :class="check.side === 'evil' ? 'offline' : 'online'">{{ SIDE_NAMES[check.side] }}</span>
+          </li>
+        </ul>
+        <p class="play-meta">只有你看得到。可以跟大家說，也可以不說</p>
+      </div>
     </div>
 
     <!-- History -->
@@ -315,9 +384,17 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
             <span>贊成：{{ row.approve.join('、') || '沒有' }}</span>
             <span>反對：{{ row.reject.join('、') || '沒有' }}</span>
           </template>
-          <template v-else>
+          <template v-else-if="row.kind === 'quest'">
             <strong>第 {{ row.quest }} 次任務 · {{ row.success ? '成功' : '失敗' }}</strong>
             <span>成功 {{ row.successes }} 張、失敗 {{ row.fails }} 張</span>
+          </template>
+          <template v-else-if="row.kind === 'lady'">
+            <strong>湖中女神 · {{ row.target ? `${row.holder} 查了 ${row.target}` : `${row.holder} 這次沒有用` }}</strong>
+            <span v-if="row.side">你查到：{{ SIDE_NAMES[row.side] }}陣營（只有你看得到）</span>
+          </template>
+          <template v-else>
+            <strong>第 {{ row.quest }} 次任務前翻忠誠牌 · {{ row.change ? '換邊' : '不變' }}</strong>
+            <span>{{ row.change ? '兩位藍斯洛特交換陣營' : '兩位藍斯洛特陣營不變' }}</span>
           </template>
         </li>
       </ol>

@@ -27,7 +27,7 @@ const props = defineProps({
 const emit = defineEmits(['seat', 'swap', 'place', 'choose'])
 
 const PRESENCE = { away: '斷線', offline: '離線' }
-const CHOSEN = { team: '出任務', assassin: '刺殺' }
+const CHOSEN = { team: '出任務', assassin: '刺殺', lady: '查他' }
 // The same table on every phone; this phone only marks its own seat.
 const places = computed(() => seatPlaces(props.players, props.shape))
 
@@ -156,7 +156,7 @@ function seatInfo(index) {
   const seat = index + 1
   const player = props.players[index]
   const mark = props.marks[index] ?? {}
-  const tags = [mark.leader && '隊長', mark.team && '隊伍'].filter(Boolean)
+  const tags = [mark.leader && '隊長', mark.team && '隊伍', mark.lady && '女神'].filter(Boolean)
   const status = [mark.mark, mark.played && `${mark.played === '已出' ? '已出牌' : '還沒出牌'}`].filter(Boolean)
   const away = PRESENCE[props.presence[index]] ?? ''
   const note = props.showNotes && seat !== props.me ? props.noteLabels[props.notes[seat]] ?? '' : ''
@@ -197,7 +197,7 @@ const tappable = (seat) => (picking.value ? choosable(seat) : props.arrange || (
         >
           <span class="seat-name"><span v-if="item.player.isHost" class="seat-host">★</span>{{ item.seat === me ? '你' : item.player.name }}</span>
           <span v-if="item.tags.length" class="seat-tags">
-            <span v-for="tag in item.tags" :key="tag" class="seat-tag" :class="{ leader: tag === '隊長' }">{{ tag }}</span>
+            <span v-for="tag in item.tags" :key="tag" class="seat-tag" :class="{ leader: tag === '隊長', lady: tag === '女神' }">{{ tag }}</span>
           </span>
           <span v-if="item.mark.mark || item.mark.played || item.away" class="seat-marks">
             <span v-if="item.mark.mark" class="seat-mark" :class="item.mark.vote ?? (item.mark.mark.startsWith('已') ? 'done' : '')">{{ item.mark.mark }}</span>

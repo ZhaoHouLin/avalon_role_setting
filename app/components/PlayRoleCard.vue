@@ -3,8 +3,12 @@ import { knownText } from '~/utils/game-guide.js'
 
 const props = defineProps({
   role: { type: Object, default: null },
-  players: { type: Array, default: () => [] }
+  players: { type: Array, default: () => [] },
+  // The side the game says this seat is on now; only a Lancelot's can differ from the card.
+  side: { type: String, default: '' }
 })
+const now = computed(() => props.side || props.role?.allegiance)
+const moved = computed(() => !!props.role && now.value !== props.role.allegiance)
 // Whom this role knows, by the names on the table.
 const knows = computed(() => knownText(props.role, props.players))
 const myName = computed(() => props.players[(props.role?.seat ?? 0) - 1]?.name ?? '')
@@ -42,7 +46,7 @@ onBeforeUnmount(() => {
   <div
     ref="card"
     class="dealer-card hold-card"
-    :class="held && role ? `role-card ${role.allegiance}` : 'handoff-card'"
+    :class="held && role ? `role-card ${now}` : 'handoff-card'"
     tabindex="0"
     role="button"
     :aria-pressed="held"
@@ -66,13 +70,14 @@ onBeforeUnmount(() => {
 
     <template v-else>
       <div class="role-topline">
-        <span class="role-allegiance" :class="role.allegiance">{{ role.allegiance === 'good' ? '亞瑟陣營' : '莫德雷德陣營' }}</span>
+        <span class="role-allegiance" :class="now">{{ now === 'good' ? '亞瑟陣營' : '莫德雷德陣營' }}{{ moved ? '（換邊後）' : '' }}</span>
         <span class="role-seat">{{ myName }}</span>
       </div>
       <RoleArt :role-id="role.id" :alt="`${role.name}角色徽章`" class="revealed-art" />
       <p class="role-caption">你的命運</p>
       <h1 class="role-title">{{ role.name }}</h1>
       <p class="role-description">{{ role.description }}</p>
+      <p v-if="moved" class="role-switched">翻到「換邊」了：你現在是{{ now === 'good' ? '正義' : '邪惡' }}陣營，出任務照現在的陣營出牌，勝負也跟著現在的陣營算。</p>
       <div v-if="knows" class="knowledge-box">
         <span class="knowledge-label">你掌握的資訊</span><p>{{ knows }}</p>
       </div>
