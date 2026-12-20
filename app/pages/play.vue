@@ -4,6 +4,7 @@ import { explain, explainClose, notice } from '~/utils/multiplayer-text.js'
 import { connectRoom } from '~/utils/live-room.js'
 import { createSeatStore } from '~/utils/seat-store.js'
 import { createNoteStore, swapSeats, tableMarks } from '~/utils/table-view.js'
+import { roleList } from '~/utils/avalon.js'
 
 const config = useRuntimeConfig()
 const baseURL = config.app.baseURL
@@ -58,6 +59,8 @@ const isOffline = (index) => liveInfo.value?.presence?.[index] === 'offline'
 const startReason = computed(() => {
   if (players.value.length < 5 || players.value.length > 10) return '要 5 到 10 人才能開始'
   if (players.value.some((player) => !player.ready)) return '要全員都按「準備好了」才能開始'
+  const problem = view.value?.rules ? roleList(players.value.length, view.value.rules.roles).problem : null
+  if (problem) return `角色和人數對不上：${problem}`
   return ''
 })
 const lobbyMarks = computed(() => tableMarks(null, players.value.length, players.value))
@@ -192,6 +195,12 @@ function toggleReady() {
 }
 
 const startGame = () => run('start', 'start', () => api.startGame(roomCode.value, seat.token))
+
+function setRules(rules) {
+  return run('rules', 'rules', async (version) => {
+    adopt(await api.setRules(roomCode.value, seat.token, rules), version)
+  })
+}
 
 // A game action; the live message follows, the HTTP answer only fills the gap.
 function act(type, body) {
@@ -659,12 +668,14 @@ onBeforeUnmount(() => {
                 <p v-if="startReason" class="play-meta">{{ startReason }}</p>
               </template>
             </div>
+
+            <PlayRules v-if="view.rules" :rules="view.rules" :count="players.length" :editable="!!me?.isHost" :busy="!!busy" @change="setRules" />
           </div>
 
           <!-- Game running -->
           <template v-else-if="inGame && view.game">
             <PlayGame :view="view" :live="liveInfo" :server-now="tick + offset" :busy="busy" :problem="problem" :notes="notes" @act="act" @note="setNote">
-              <PlayRoleCard :role="view.role" :players="players" />
+              <PlayRoleCard :role="view.role" :players="players" :side="view.game.side ?? ''" />
             </PlayGame>
           </template>
 

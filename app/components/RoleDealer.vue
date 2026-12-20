@@ -1,7 +1,19 @@
 <script setup>
-import { ROLE_SETS, dealRoles } from '~/utils/avalon.js'
+import { OPTION_NAMES, OPTIONAL_ROLES, ROLES, dealRoles, defaultRoles, roleList } from '~/utils/avalon.js'
 
 const props = defineProps({ playerCount: { type: Number, required: true } })
+// Which optional roles go in; the rest of the table gets loyal servants and minions.
+const picked = ref(defaultRoles(props.playerCount))
+const choosing = ref(true)
+const list = computed(() => roleList(props.playerCount, picked.value))
+const summary = (side) => {
+  const counts = new Map()
+  for (const id of list.value.ids.filter((item) => ROLES[item].allegiance === side)) counts.set(id, (counts.get(id) ?? 0) + 1)
+  return [...counts].map(([id, n]) => (n > 1 ? `${ROLES[id].name} ×${n}` : ROLES[id].name)).join('、')
+}
+function togglePick(id) {
+  picked.value = picked.value.includes(id) ? picked.value.filter((item) => item !== id) : OPTIONAL_ROLES.filter((item) => item === id || picked.value.includes(item))
+}
 const roles = ref([])
 const currentIndex = ref(0)
 const revealed = ref(false)
@@ -12,7 +24,9 @@ const sealedArt = computed(() => `${app.baseURL}roles/sealed.svg`)
 const assignedCount = computed(() => finished.value ? props.playerCount : currentIndex.value)
 
 function shuffle() {
-  roles.value = dealRoles(props.playerCount)
+  if (list.value.problem) return
+  roles.value = dealRoles(props.playerCount, Math.random, picked.value)
+  choosing.value = false
   currentIndex.value = 0
   revealed.value = false
   finished.value = false
@@ -36,7 +50,11 @@ function showSeats() {
   finished.value = true
 }
 
-onMounted(shuffle)
+function chooseAgain() {
+  choosing.value = true
+  finished.value = false
+  revealed.value = false
+}
 </script>
 
 <template>
@@ -46,7 +64,27 @@ onMounted(shuffle)
       <span class="game-tag">{{ playerCount }} 位玩家 <span>／</span> 角色分配</span>
     </div>
 
-    <div v-if="!finished" class="dealer-card" :class="revealed ? `role-card ${currentRole?.allegiance}` : 'handoff-card'" aria-live="polite">
+    <div v-if="choosing" class="dealer-card dealer-setup">
+      <p class="stage-step">發牌前 <span>／</span> 選角色</p>
+      <h1>這局有<br><em>哪些角色？</em></h1>
+      <p class="card-prompt">梅林、刺客一定有，其他位置補亞瑟的忠臣和莫德雷德的爪牙。</p>
+      <fieldset class="rule-group dealer-rules">
+        <legend class="play-label">加入哪些角色</legend>
+        <label v-for="id in OPTIONAL_ROLES" :key="id" class="rule-check">
+          <input type="checkbox" :checked="picked.includes(id)" @change="togglePick(id)">
+          <span class="rule-name">{{ OPTION_NAMES[id] }}</span>
+        </label>
+      </fieldset>
+      <div v-if="!list.problem" class="rule-summary dealer-summary">
+        <p><strong class="good">正義</strong>：{{ summary('good') }}</p>
+        <p><strong class="evil">邪惡</strong>：{{ summary('evil') }}</p>
+      </div>
+      <p v-else class="rule-problem" role="alert">{{ list.problem }}</p>
+      <p class="dealer-reminder">湖中女神、藍斯洛特的忠誠牌是遊戲中才進行的規則，這裡只發角色，請在桌上照規則進行。</p>
+      <button class="primary-button" type="button" :disabled="!!list.problem" @click="shuffle">開始發牌 <span aria-hidden="true">→</span></button>
+    </div>
+
+    <div v-else-if="!finished" class="dealer-card" :class="revealed ? `role-card ${currentRole?.allegiance}` : 'handoff-card'" aria-live="polite">
       <template v-if="!revealed">
         <p class="stage-step">席次 {{ String(currentIndex + 1).padStart(2, '0') }} <span>／</span> {{ String(playerCount).padStart(2, '0') }}</p>
         <RoleArt role-id="sealed" alt="封存的角色牌" class="sealed-art" />
@@ -88,6 +126,7 @@ onMounted(shuffle)
         </div>
       </div>
       <button class="primary-button" type="button" @click="shuffle">重新洗牌 <span aria-hidden="true">⟳</span></button>
+      <button class="text-button" type="button" @click="chooseAgain">改選角色</button>
       <button class="text-button" type="button" @click="showSeats">再次查看座位表</button>
     </div>
 

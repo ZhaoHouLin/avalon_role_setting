@@ -567,3 +567,46 @@ button.seat-card { cursor: pointer; }
   .game > .game-tools { grid-area: tools; }
   .lobby-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; gap: 16px; }
 }
+
+/* Roles and rules in the lobby */
+.rules-panel { align-items: stretch; text-align: left; }
+.rules-panel .play-title, .rules-panel > .play-meta { text-align: center; }
+.rule-group { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rule-group legend { margin-bottom: 2px; padding: 0; }
+.rule-check, .rule-radio { min-height: 40px; display: flex; align-items: center; gap: 8px; font-size: 15px; cursor: pointer; }
+.rule-check input, .rule-radio input { flex: none; width: 18px; height: 18px; margin: 0; }
+.rule-radio { align-items: flex-start; padding: 6px 0; }
+.rule-radio input { margin-top: 2px; }
+.rule-radio span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rule-radio small { color: var(--muted); font-size: 12px; line-height: 1.45; }
+.rule-name { flex: 1; min-width: 0; }
+.rule-side { flex: none; padding: 1px 6px; border: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+.rule-side.good, .rule-summary .good { border-color: var(--good); color: var(--good); }
+.rule-side.evil, .rule-summary .evil { border-color: var(--evil); color: var(--evil); }
+.rule-group:disabled .rule-check, .rule-group:disabled .rule-radio { cursor: default; opacity: .65; }
+.rule-summary { padding: 8px 10px; border: 1px solid var(--line); background: var(--paper); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.rule-summary p { margin: 0; }
+.rule-problem { margin: 0; padding: 8px 10px; border: 1px solid var(--evil); background: #fbf4eb; color: var(--evil); font-size: 13px; font-weight: 700; line-height: 1.5; }
+.rules-panel .text-button { align-self: center; }
+.dealer-setup { gap: 4px; }
+.dealer-rules { width: 100%; max-width: 360px; text-align: left; }
+.dealer-summary { width: 100%; max-width: 360px; text-align: left; }
+.dealer-setup .rule-problem { width: 100%; max-width: 360px; text-align: left; }
+.dealer-reminder { max-width: 360px; margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.dealer-setup .primary-button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* The Lady of the Lake and Lancelot during a game */
+.lady-badge, .seat-tag.lady { display: inline-block; padding: 0 4px; border: 1px solid var(--brass); background: var(--brass-light); color: var(--night); font-size: 11px; font-weight: 700; }
+.lady-badge { margin-right: 6px; }
+.lady-line, .lancelot-line { overflow-wrap: anywhere; }
+.lancelot-news, .lady-news { padding: 10px 12px; gap: 4px; border-color: var(--brass); background: #fbf6e9; overflow-wrap: anywhere; }
+.lancelot-news strong, .lady-news strong { color: var(--night); font-size: 14px; line-height: 1.45; }
+.lancelot-news.switched { border-width: 2px; border-color: var(--evil); background: #fbf0ea; }
+.lancelot-news.switched strong { color: var(--evil); }
+.lady-result { margin: 2px 0 0; padding: 6px 10px; border: 2px solid currentColor; font-size: 15px; font-weight: 700; line-height: 1.4; }
+.lady-result.good { color: var(--good); }
+.lady-result.evil { color: var(--evil); }
+.lady-result small { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
+.lady-seen { margin-top: 10px; }
+.role-switched { margin: 6px 0 0; padding: 6px 8px; border: 1px solid var(--evil); background: #fbf0ea; color: var(--ink); font-size: 12px; line-height: 1.45; }
+.history-list .lady strong, .history-list .flip strong { color: var(--brass); }
