@@ -1,21 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-labelledby="title desc" data-role="lancelot-good">
-  <title id="title">正義的藍斯洛特｜湖光騎士</title>
-  <desc id="desc">金髮騎士，披著湖藍色披風，胸前盾紋一半明亮、一半陰影。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-labelledby="title desc" data-role="lancelot-good" data-placeholder="true">
+  <title id="title">正義的藍斯洛特（占位圖）</title>
+  <desc id="desc">占位圖：只有剪影和角色名，正式的角色圖之後換上。</desc>
   <defs><clipPath id="portrait-clip"><circle cx="100" cy="100" r="80"/></clipPath></defs>
   <circle cx="100" cy="100" r="94" fill="#e9e0ca" stroke="#b88d4d" stroke-width="4"/>
-  <circle cx="100" cy="100" r="84" fill="#c3d2d6" stroke="#2f4f5c" stroke-opacity=".42" stroke-width="1.5"/>
+  <circle cx="100" cy="100" r="84" fill="#d3dbd6" stroke="#b88d4d" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="4 4"/>
   <g clip-path="url(#portrait-clip)">
-    <path d="M28 194q6-49 43-59l29-10 31 10q36 11 42 59z" fill="#2d5566"/>
-    <path d="m54 151 46-23 46 23 13 45H41z" fill="#b9bfc2" stroke="#6f7b80" stroke-width="3"/>
-    <path d="M86 147h28v32q-14 11-28 0z" fill="#f2ead6" stroke="#8a6a3a" stroke-width="2"/>
-    <path d="M100 148v41q7-3 13-9v-32z" fill="#3a3436"/>
-    <ellipse class="portrait-face" cx="100" cy="88" rx="30" ry="37" fill="#e6bd96"/>
-    <path d="M67 86q-5-50 34-51 37 1 33 49l-6-16q-7-12-27-14-21 2-28 15z" fill="#c99a45"/>
-    <path d="M67 84q-3 23 5 35l2-29zm66 0q3 23-5 35l-2-29z" fill="#c99a45"/>
-    <path d="M75 78q10-7 20-1m13 0q10-6 19 1" fill="none" stroke="#7a5a2c" stroke-width="3" stroke-linecap="round"/>
-    <ellipse class="portrait-eye" cx="85" cy="86" rx="3.3" ry="2.5" fill="#1f3b47"/><ellipse class="portrait-eye" cx="115" cy="86" rx="3.3" ry="2.5" fill="#1f3b47"/>
-    <path d="M100 89l-4 14 8 1m-11 11q7 4 14 0" fill="none" stroke="#a0745a" stroke-width="2" stroke-linecap="round"/>
-    <path d="M54 146q20 5 33-3m59 3q-18 5-32-3" fill="none" stroke="#d6c18f" stroke-width="4"/>
+    <path d="M40 190q4-42 36-52l24-8 24 8q32 10 36 52z" fill="#2f4f5c" opacity=".55"/>
+    <ellipse class="portrait-face" cx="100" cy="86" rx="26" ry="31" fill="#2f4f5c" opacity=".55"/>
+    <circle class="portrait-eye" cx="90" cy="84" r="2.5" fill="#d3dbd6"/><circle class="portrait-eye" cx="110" cy="84" r="2.5" fill="#d3dbd6"/>
   </g>
-  <circle cx="100" cy="100" r="84" fill="none" stroke="#2f4f5c" stroke-opacity=".35" stroke-width="1.5"/>
+  <text x="100" y="166" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="700" fill="#2f4f5c">藍斯洛特</text>
+  <circle cx="100" cy="100" r="84" fill="none" stroke="#b88d4d" stroke-opacity=".35" stroke-width="1.5"/>
 </svg>

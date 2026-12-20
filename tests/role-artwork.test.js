@@ -25,6 +25,15 @@ test('each playable role has an accessible face-forward portrait, not only a sym
   }
 })
 
+test('the roles still waiting for pictures have marked placeholders and take a PNG dropped in later', () => {
+  const art = readFileSync(resolve('app/components/RoleArt.vue'), 'utf8')
+  for (const id of ['lancelot-good', 'lancelot-evil', 'minion']) {
+    assert.match(readFileSync(resolve('public/roles', `${id}.svg`), 'utf8'), /data-placeholder="true"/, `${id} placeholder must say so`)
+    assert.ok(art.includes(`'${id}'`), `${id} must try public/roles/${id}.png first`)
+  }
+  assert.match(art, /@error="fallBack"/, 'a missing PNG must fall back to the placeholder')
+})
+
 test('application shell is constrained to the viewport without page scrolling', () => {
   const css = readFileSync(resolve('app/assets/css/main.css'), 'utf8')
   assert.match(css, /\.site-shell\s*\{[^}]*height:\s*100dvh/s, 'site shell must fit the dynamic viewport')
