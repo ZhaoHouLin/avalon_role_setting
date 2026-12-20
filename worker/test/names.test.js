@@ -30,6 +30,22 @@ describe("names: what cannot be seen does not count", () => {
     });
   }
 
+  it("the braille blank (U+2800) counts as unseen too: same name, and no name on its own", async () => {
+    const { roomCode } = await createRoom(client(), "小明");
+    for (const name of ["小明\u2800", "\u2800小明", "小\u2800明"]) {
+      await expectError(await join(client(), roomCode, name), 409, "Name already in use");
+    }
+    for (const name of ["\u2800", "\u2800 \u2800"]) {
+      const room = await createRoom(client(), "Host");
+      await expectError(await join(client(), room.roomCode, name), 400, "Name must be 1 to 24 characters");
+      await expectError(await client()("/api/rooms", { method: "POST", body: JSON.stringify({ hostName: name }) }), 400, "Host name must be 1 to 24 characters");
+    }
+    const other = await createRoom(client(), "Host");
+    const joined = await join(client(), other.roomCode, "小\u2800明");
+    expect(joined.status).toBe(201);
+    expect(await namesIn(joined)).toEqual(["Host", "小明"]);
+  });
+
   it("a host name is kept without what cannot be seen", async () => {
     const call = client();
     const created = await createRoom(call, "\u2066小\u034f明\u2069");

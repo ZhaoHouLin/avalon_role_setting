@@ -58,7 +58,9 @@ async function readText(request) {
 // Characters with no look of their own: format and control characters and the default-ignorable
 // ones (joiners, direction marks, variation selectors, fillers). Inside an emoji the joiner, the
 // style mark and the tags are part of the picture, so there they stay.
-const UNSEEN = /[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Cc}]/gu;
+// U+2800 (the braille blank) is a symbol to Unicode, but it is drawn as an empty cell: a name with
+// it looks the same as one without, and a name of only that shows nothing.
+const UNSEEN = /[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Cc}\u2800]/gu;
 const EMOJI_PART = "\\p{Extended_Pictographic}(?:\\p{Emoji_Modifier}|[\\u{FE0F}\\u{E0020}-\\u{E007F}])*";
 const EMOJI = new RegExp(`${EMOJI_PART}(?:\\u{200D}${EMOJI_PART})*`, "gu");
 function visible(text) {
