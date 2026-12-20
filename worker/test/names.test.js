@@ -109,4 +109,55 @@ describe("names: what cannot be seen does not count", () => {
     expect(after.status).toBe(200);
     expect((await join(client(), code, "阿華")).status).toBe(201);
   });
+
+  // Names that are stored as typed, a few to a room (a room takes 10).
+  async function keptAsTyped(names) {
+    for (let i = 0; i < names.length; i += 8) {
+      const batch = names.slice(i, i + 8);
+      const { roomCode } = await createRoom(client(), "Host");
+      for (const name of batch) expect((await join(client(), roomCode, name)).status, JSON.stringify(name)).toBe(201);
+      const room = await (await client()(`/api/rooms/${roomCode}`)).json();
+      expect(room.players.map((player) => player.name)).toEqual(["Host", ...batch]);
+    }
+  }
+
+  it("keycaps 0️⃣–9️⃣, #️⃣ and *️⃣ are stored as typed, with their style mark and without it", async () => {
+    const keys = [..."0123456789#*"];
+    await keptAsTyped([
+      ...keys.map((key) => `小明${key}\ufe0f\u20e3`),
+      ...keys.map((key) => `阿華${key}\u20e3`),
+    ]);
+  });
+
+  it("every kind of emoji sequence is stored as typed", async () => {
+    await keptAsTyped([
+      "小明1️⃣", // keycap
+      "小明🇹🇼", // flag
+      "小明🏴󠁧󠁢󠁥󠁮󠁧󠁿", // subdivision flag (England): tag characters
+      "小明👍🏽", // skin tone
+      "小明👨‍👩‍👧", // family, joined
+      "小明👨‍💻", // job, joined
+      "小明❤️", // text-style emoji with its style mark
+      "小明☺️", // the same, another one
+      "小明🏳️‍🌈", // style mark and joiner
+      "小明👩🏽‍💻", // skin tone and joiner
+      "小明©️", // a symbol with its style mark
+      "小明🧑‍🤝‍🧑", // several joiners
+    ]);
+  });
+
+  it("invisible characters slipped into or around a keycap cannot make a look-alike of it", async () => {
+    const { roomCode } = await createRoom(client(), "小明1️⃣");
+    for (const name of ["小明1\u200b\ufe0f\u20e3", "小明\u20601️⃣", "小明1️⃣\u200b", "小明1\ufe0f\u200b\u20e3", "\ufeff小明1️⃣", "小明1⃣", "小明1\ufe0f\ufe0f\u20e3"]) {
+      await expectError(await join(client(), roomCode, name), 409, "Name already in use");
+    }
+    // Kept, with nothing invisible left outside a whole emoji.
+    const other = await createRoom(client(), "Host");
+    const joined = await join(client(), other.roomCode, "小明1\u200b\ufe0f\u20e3");
+    expect(joined.status).toBe(201);
+    expect(await namesIn(joined)).toEqual(["Host", "小明1\u20e3"]);
+    const again = await join(client(), other.roomCode, "阿華\u20601\ufe0f\u20e3\u200b");
+    expect(again.status).toBe(201);
+    expect((await namesIn(again)).at(-1)).toBe("阿華1\ufe0f\u20e3");
+  });
 });

@@ -62,7 +62,10 @@ async function readText(request) {
 // it looks the same as one without, and a name of only that shows nothing.
 const UNSEEN = /[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Cc}\u2800]/gu;
 const EMOJI_PART = "\\p{Extended_Pictographic}(?:\\p{Emoji_Modifier}|[\\u{FE0F}\\u{E0020}-\\u{E007F}])*";
-const EMOJI = new RegExp(`${EMOJI_PART}(?:\\u{200D}${EMOJI_PART})*`, "gu");
+// A keycap (1️⃣, #️⃣, *️⃣) starts with a plain digit, # or *, which is no picture on its own: the
+// style mark counts as part of it only in the whole sequence, with the keycap mark after it.
+const KEYCAP = "[0-9#*]\\u{FE0F}?\\u{20E3}";
+const EMOJI = new RegExp(`${KEYCAP}|${EMOJI_PART}(?:\\u{200D}${EMOJI_PART})*`, "gu");
 function visible(text) {
   let shown = "";
   let last = 0;
