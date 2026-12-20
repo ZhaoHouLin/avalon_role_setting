@@ -55,9 +55,26 @@ async function readText(request) {
   }
 }
 
+// Characters with no look of their own: format and control characters and the default-ignorable
+// ones (joiners, direction marks, variation selectors, fillers). Inside an emoji the joiner, the
+// style mark and the tags are part of the picture, so there they stay.
+const UNSEEN = /[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Cc}]/gu;
+const EMOJI_PART = "\\p{Extended_Pictographic}(?:\\p{Emoji_Modifier}|[\\u{FE0F}\\u{E0020}-\\u{E007F}])*";
+const EMOJI = new RegExp(`${EMOJI_PART}(?:\\u{200D}${EMOJI_PART})*`, "gu");
+function visible(text) {
+  let shown = "";
+  let last = 0;
+  for (const match of text.matchAll(EMOJI)) {
+    shown += text.slice(last, match.index).replace(UNSEEN, "") + match[0];
+    last = match.index + match[0].length;
+  }
+  return shown + text.slice(last).replace(UNSEEN, "");
+}
+
+// A name is kept without what cannot be seen; with nothing left it is no name.
 function cleanName(value) {
   if (typeof value !== "string") return null;
-  const name = value.trim();
+  const name = visible(value).trim();
   return name.length > 0 && [...name].length <= 24 ? name : null;
 }
 
@@ -144,9 +161,10 @@ function freeSpot(room) {
   return best;
 }
 
-// Names are told apart the way they look: letter case, full-width forms, spaces and invisible
-// characters do not make a name different.
-const nameKey = (name) => name.normalize("NFKC").replace(/[\s\u00ad\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/gu, "").toLocaleLowerCase();
+// Names are told apart the way they look: letter case, full-width forms, spaces and characters with
+// no look of their own (emoji style marks included) do not make a name different. NFKC can turn one
+// such character into another (U+3164 into U+1160), so they are taken out before and after.
+const nameKey = (name) => name.replace(UNSEEN, "").normalize("NFKC").replace(UNSEEN, "").replace(/\s/gu, "").toLocaleLowerCase();
 
 function objectProblem(body) {
   if (body === undefined) return "Invalid JSON";
