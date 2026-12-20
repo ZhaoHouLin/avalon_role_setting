@@ -1,10 +1,7 @@
 // Pure game rules: no network, storage, clock or randomness. The state is a plain
 // JSON object and seats are numbered from 1.
 
-import { getKnowledge, ROLE_SETS } from "../../app/utils/avalon.js";
-
-// The 10 player set holds every evil role.
-const EVIL_ROLES = new Set(ROLE_SETS[10].filter((role) => role.allegiance === "evil").map((role) => role.id));
+import { getKnowledge, ROLES } from "../../app/utils/avalon.js";
 
 // Team size of quests 1 to 5, by player count.
 const TEAM_SIZES = {
@@ -15,10 +12,17 @@ const TEAM_SIZES = {
   9: [3, 4, 4, 5, 5],
   10: [3, 4, 4, 5, 5],
 };
-const HEIRS = ["assassin", "mordred", "morgana", "oberon"];
+// Who names Merlin when the seat before them cannot, among those evil at the time.
+const HEIRS = ["assassin", "mordred", "morgana", "oberon", "minion", "lancelot-evil", "lancelot-good"];
 const MAX_REJECTS = 5;
 const QUESTS_TO_WIN = 3;
-const STAGE_FOR_ACTION = { team: "team", vote: "vote", quest: "quest", assassinate: "assassin" };
+// The Lady of the Lake is used right after these quests (rule book p. 8).
+const LADY_AFTER = [2, 3, 4];
+// A loyalty card is turned before each quest from this one on.
+const FIRST_FLIP = 3;
+// The loyalty deck: three cards that change nothing and two that switch the Lancelots.
+export const LOYALTY_DECK = Object.freeze([false, false, false, true, true]);
+const STAGE_FOR_ACTION = { team: "team", vote: "vote", quest: "quest", assassinate: "assassin", lady: "lady" };
 
 export class RuleError extends Error {
   constructor(status, message) {
@@ -30,11 +34,29 @@ export class RuleError extends Error {
 
 const isSeat = (game, seat) => Number.isInteger(seat) && seat >= 1 && seat <= game.roles.length;
 const nextSeat = (game) => (game.leader % game.roles.length) + 1;
+const allSeats = (game) => game.roles.map((_, index) => index + 1);
+const isLancelot = (game, seat) => game.roles[seat - 1].startsWith("lancelot-");
 
 export const teamSize = (game) => TEAM_SIZES[game.roles.length][game.quest - 1];
 export const failsNeeded = (game) => (game.roles.length >= 7 && game.quest === 4 ? 2 : 1);
 
-export function newGame(roleIds, leader, step = 1) {
+// The side a seat is on now: each switch trades the two Lancelots' sides.
+export function sideOf(game, seat) {
+  const side = ROLES[game.roles[seat - 1]].allegiance;
+  if (!game.lancelot?.switched || !isLancelot(game, seat)) return side;
+  return side === "good" ? "evil" : "good";
+}
+const isEvil = (game, seat) => sideOf(game, seat) === "evil";
+
+// In the second Lancelot game an evil Lancelot has no choice on a quest.
+export const mustFail = (game, seat) => game.lancelot?.variant === 2 && isLancelot(game, seat) && isEvil(game, seat);
+
+// Whom the holder of the Lady of the Lake may examine: not themselves, nor anyone who has used her.
+export const ladyTargets = (game) => allSeats(game).filter((seat) => seat !== game.lady.holder && !game.lady.used.includes(seat));
+
+// `lady` turns on the Lady of the Lake. `lancelot` is the Lancelot game (1, 2 or 3) when the pair is
+// dealt, and `deck` the shuffled loyalty deck it needs (games 1 and 2).
+export function newGame(roleIds, leader, step = 1, { lady = false, lancelot = null, deck = null } = {}) {
   if (!Array.isArray(roleIds) || !Object.hasOwn(TEAM_SIZES, roleIds.length)) {
     throw new RuleError(400, "Unsupported player count");
   }
@@ -54,6 +76,17 @@ export function newGame(roleIds, leader, step = 1) {
     ended: null,
   };
   if (!isSeat(game, leader)) throw new RuleError(400, "Leader must be a seat");
+  // Given to the player on the first leader's right; seats go round clockwise.
+  if (lady) game.lady = { holder: leader === 1 ? roleIds.length : leader - 1, used: [], checks: [] };
+  if (lancelot) {
+    if (!roleIds.includes("lancelot-good") || !roleIds.includes("lancelot-evil")) throw new RuleError(400, "Lancelot needs both cards");
+    if (![1, 2, 3].includes(lancelot)) throw new RuleError(400, "Unknown Lancelot game");
+    const cards = deck ?? [...LOYALTY_DECK];
+    game.lancelot = { variant: lancelot, flips: [], switched: false };
+    // Game 1 turns the deck one card at a time; game 2 shows the cards for quests 3 to 5 from the start.
+    if (lancelot === 1) game.lancelot.deck = [...cards];
+    if (lancelot === 2) game.lancelot.plan = cards.slice(0, 5 - FIRST_FLIP + 1);
+  }
   return game;
 }
 
@@ -71,6 +104,17 @@ function end(game, winner, reason, target = null) {
   game.ended = { winner, reason, target };
   game.assassin = null;
   advance(game, "over");
+}
+
+// A new quest begins: from the third on, a loyalty card is turned for all to see.
+function beginQuest(game) {
+  const lancelot = game.lancelot;
+  if (lancelot && lancelot.variant !== 3 && game.quest >= FIRST_FLIP) {
+    const change = lancelot.variant === 1 ? lancelot.deck.shift() : lancelot.plan[game.quest - FIRST_FLIP];
+    lancelot.flips.push({ quest: game.quest, change });
+    if (change) lancelot.switched = !lancelot.switched;
+  }
+  advance(game, "team");
 }
 
 // Each handler checks who is acting, then what was sent, then repetition, and
@@ -105,7 +149,8 @@ const HANDLERS = {
   quest(game, { seat, success }) {
     if (!game.team.includes(seat)) throw new RuleError(403, "Not on this quest");
     if (typeof success !== "boolean") throw new RuleError(400, "success must be a boolean");
-    if (!success && !EVIL_ROLES.has(game.roles[seat - 1])) throw new RuleError(403, "Good players cannot fail a quest");
+    if (!success && !isEvil(game, seat)) throw new RuleError(403, "Good players cannot fail a quest");
+    if (success && mustFail(game, seat)) throw new RuleError(403, "This Lancelot must fail");
     if (Object.hasOwn(game.cards, seat)) throw new RuleError(409, "Already played");
     return (next) => {
       next.cards[seat] = success;
@@ -115,14 +160,28 @@ const HANDLERS = {
 
   assassinate(game, { seat, target }) {
     if (seat !== game.assassin) throw new RuleError(403, "Only the assassin can do this");
-    const roles = game.roles.map((id, index) => ({ id, seat: index + 1, allegiance: EVIL_ROLES.has(id) ? "evil" : "good" }));
+    // What each seat was shown at the start, which a switch does not change.
+    const roles = game.roles.map((id, index) => ({ id, seat: index + 1, allegiance: ROLES[id].allegiance }));
     // Whoever has taken over rules out only what their own role already knows.
-    if (!isSeat(game, target) || target === seat || getKnowledge(game.roles[seat - 1], roles).includes(target)) {
+    const known = getKnowledge(game.roles[seat - 1], roles, { lancelot: game.lancelot?.variant });
+    if (!isSeat(game, target) || target === seat || known.includes(target)) {
       throw new RuleError(400, "Not a possible target");
     }
     return (next) => {
       const hit = next.roles[target - 1] === "merlin";
       end(next, hit ? "evil" : "good", "assassination", target);
+    };
+  },
+
+  // The holder learns the side the seat is on now; everybody learns who looked at whom.
+  lady(game, { seat, target }) {
+    if (seat !== game.lady.holder) throw new RuleError(403, "Only the holder of the Lady of the Lake can do this");
+    if (!ladyTargets(game).includes(target)) throw new RuleError(400, "Not a possible target");
+    return (next) => {
+      next.lady.checks.push({ quest: next.quest - 1, holder: seat, target, side: sideOf(next, target) });
+      next.lady.used.push(seat);
+      next.lady.holder = target;
+      beginQuest(next);
     };
   },
 };
@@ -163,7 +222,8 @@ function settleQuest(game) {
     advance(game, "assassin");
   } else {
     game.quest += 1;
-    advance(game, "team");
+    if (game.lady && LADY_AFTER.includes(game.results.length)) advance(game, "lady");
+    else beginQuest(game);
   }
 }
 
@@ -185,17 +245,25 @@ export const skipLeader = (game, leader) => changed(game, (next) => {
 // Settles the vote with the votes there are.
 export const closeVote = (game) => changed(game, settleVote);
 
+// An absent player plays what a player in their place would have to: success, unless the rules
+// leave no choice but to fail.
 export const playForAbsent = (game, seats) => changed(game, (next) => {
-  for (const seat of seats) next.cards[seat] = true;
+  for (const seat of seats) next.cards[seat] = !mustFail(next, seat);
   if (Object.keys(next.cards).length === next.team.length) settleQuest(next);
 });
 
-export const evilSeats = (game) => game.roles.flatMap((id, index) => (EVIL_ROLES.has(id) ? [index + 1] : []));
+// The Lady of the Lake is not used this time and stays where she is.
+export const skipLady = (game) => changed(game, (next) => {
+  next.lady.checks.push({ quest: next.quest - 1, holder: next.lady.holder, target: null });
+  beginQuest(next);
+});
+
+export const evilSeats = (game) => allSeats(game).filter((seat) => isEvil(game, seat));
 
 // The evil seat to name Merlin instead of the current one, or null.
 export function assassinationHeir(game, available) {
-  const heir = HEIRS.map((id) => game.roles.indexOf(id) + 1).find((seat) => seat > 0
-    && seat !== game.assassin && !game.skipped?.includes(seat) && available(seat));
+  const heir = HEIRS.flatMap((id) => allSeats(game).filter((seat) => game.roles[seat - 1] === id))
+    .find((seat) => isEvil(game, seat) && seat !== game.assassin && !game.skipped?.includes(seat) && available(seat));
   return heir ?? null;
 }
 

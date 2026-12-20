@@ -32,6 +32,16 @@ const DEALT = {
   10: ["merlin", "percival", "loyal", "loyal", "loyal", "loyal", "mordred", "morgana", "assassin", "oberon"],
 };
 const TEAM_SIZES = { 5: [2, 3, 2, 3, 3], 10: [3, 4, 4, 5, 5] };
+// The roles in the game in the order of the role list, which tells nothing of the seats.
+const SETUP = {
+  5: ["merlin", "percival", "loyal", "morgana", "assassin"],
+  10: ["merlin", "percival", "loyal", "loyal", "loyal", "loyal", "mordred", "morgana", "assassin", "oberon"],
+};
+// The 10 player rooms of these tests turn the Lady of the Lake off.
+const RULES = {
+  5: { roles: ["percival", "morgana"], lady: false, lancelot: 1, custom: { roles: false, lady: false } },
+  10: { roles: ["percival", "morgana", "mordred", "oberon"], lady: false, lancelot: 1, custom: { roles: false, lady: true } },
+};
 const FAILS_NEEDED = { 5: [1, 1, 1, 1, 1], 10: [1, 1, 1, 2, 1] };
 
 const seatsOf = (bySeat) => Object.keys(bySeat).map(Number).sort((a, b) => a - b);
@@ -61,6 +71,7 @@ async function recordedGame(count) {
     shared: {
       step: 1, stage: "team", quest: 1, leader: firstLeader, rejects: 0, teamSize: TEAM_SIZES[count][0],
       failsNeeded: 1, team: null, history: [], results: [], ended: null,
+      setup: { roles: SETUP[count], lady: false, lancelot: null }, lady: null, lancelot: null,
     },
   };
 
@@ -71,6 +82,7 @@ async function recordedGame(count) {
     players: room.sessions.map((session, index) => ({
       id: session.playerId, name: index ? `Player ${index + 1}` : "Host", ready: true, isHost: index === 0,
     })),
+    rules: RULES[count],
   });
 
   record.expected = (seat) => {
@@ -89,6 +101,7 @@ async function recordedGame(count) {
         myCard: record.cards[seat] ?? null,
         canAssassinate: record.shared.stage === "assassin" && id === "assassin",
         roles: record.shared.ended ? roles : null,
+        side: ROLES[id].allegiance,
       },
     };
   };

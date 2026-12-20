@@ -35,6 +35,13 @@ export const start = (call, code, session) => call(`/api/rooms/${code}/start`, {
   method: "POST", headers: bearer(session), body: "{}",
 });
 
+export const setRules = (call, code, session, rules) => call(`/api/rooms/${code}/rules`, {
+  method: "POST", headers: bearer(session), body: JSON.stringify(rules),
+});
+
+// The base game: the usual roles and no Lady of the Lake, which is on by default from 7 players.
+export const BASE_RULES = { roles: null, lady: false, lancelot: 1 };
+
 export const send = (call, code, session, action, body) => call(`/api/rooms/${code}/${action}`, {
   method: "POST", headers: bearer(session), body: JSON.stringify(body),
 });
@@ -45,8 +52,9 @@ export async function readMe({ call, code }, session) {
   return response.json();
 }
 
-// Fills a room through the API. sessions[i] belongs to the player in seat i + 1.
-export async function lobby(playerCount) {
+// Fills a room through the API. sessions[i] belongs to the player in seat i + 1. From 7 players
+// the Lady of the Lake is turned off, unless other rules are given (null leaves the defaults).
+export async function lobby(playerCount, rules = playerCount >= 7 ? BASE_RULES : null) {
   const call = client();
   const host = await createRoom(call);
   const sessions = [host];
@@ -55,6 +63,7 @@ export async function lobby(playerCount) {
     expect(response.status).toBe(201);
     sessions.push(await response.json());
   }
+  if (rules) expect((await setRules(call, host.roomCode, host, rules)).status).toBe(200);
   return { call, host, code: host.roomCode, sessions };
 }
 
@@ -65,8 +74,8 @@ export async function readyAndStart({ call, code, sessions }) {
   return response.json();
 }
 
-export async function startedRoom(playerCount) {
-  const room = await lobby(playerCount);
+export async function startedRoom(playerCount, rules) {
+  const room = await lobby(playerCount, rules);
   await readyAndStart(room);
   return room;
 }

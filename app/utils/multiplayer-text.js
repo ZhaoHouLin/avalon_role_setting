@@ -21,7 +21,11 @@ const BY_MESSAGE = {
   'Good players cannot fail a quest': { title: '正義方只能出成功', next: '請改按「成功」' },
   'The game is not over yet': { title: '這一局還沒結束', next: '結束後才能再玩一場' },
   'order must list every player exactly once': { title: '座位沒有換成', next: '剛好有人進出房間，畫面已經更新，請再點一次' },
-  'Only the host can change the seats': { title: '只有房主可以調整座位', next: '請房主調整' }
+  'Only the host can change the seats': { title: '只有房主可以調整座位', next: '請房主調整' },
+  'Only the host can change the rules': { title: '只有房主可以改角色和規則', next: '請房主設定' },
+  'The roles do not fit the players': { title: '角色和人數對不上', next: '請房主照設定欄的說明調整勾選的角色' },
+  'This Lancelot must fail': { title: '你現在一定要出失敗', next: '這個玩法裡，邪惡的藍斯洛特出任務只能出失敗' },
+  'Only the holder of the Lady of the Lake can do this': { title: '湖中女神不在你手上', next: '畫面已經更新，請看現在是誰拿著' }
 }
 
 export function explain(error, action) {
@@ -33,6 +37,9 @@ export function explain(error, action) {
   if (status === 400 && /^The team needs \d+ different seats$/.test(message)) return { title: '隊伍人數不對', next: '請選剛好規定的人數，不能重複' }
   if (status === 409 && message === 'Game already started' && action === 'join') {
     return { title: '這局已經開始', next: '如果你原本就在這房，請用「我換了手機」接回座位' }
+  }
+  if (status === 409 && message === 'Game already started' && action === 'rules') {
+    return { title: '遊戲已經開始', next: '角色和規則要在大廳、開始前設定' }
   }
   if (status === 409 && message === 'Game already started' && action === 'seats') {
     return { title: '遊戲已經開始', next: '座位要在大廳、開始前調整' }
@@ -59,13 +66,14 @@ const CLOSES = {
 
 export const explainClose = (code) => CLOSES[code] ?? GENERIC
 
-const STAGES = { team: '組隊', vote: '投票', quest: '出任務', assassin: '刺殺' }
+const STAGES = { team: '組隊', vote: '投票', quest: '出任務', assassin: '刺殺', lady: '湖中女神' }
 
 export function notice(item) {
   const { type, name } = item ?? {}
   switch (type) {
     case 'host-changed': return `${name} 成為新的房主`
     case 'leader-skipped': return `${name} 離線，隊長換給下一位`
+    case 'lady-skipped': return `${name} 離線，這次湖中女神不查`
     case 'left': return `${name} 離開了`
     case 'kicked': return `${name} 被移出房間`
     case 'seats-changed': return `${name} 調整了座位，請照桌上的位置坐`

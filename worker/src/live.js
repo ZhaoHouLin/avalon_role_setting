@@ -1,7 +1,9 @@
 // Connections and presence. Nothing here is kept in memory: a room woken from
 // hibernation has only its sockets and their attachments.
 
-import { assassinationHeir, closeVote, evilSeats, forfeitAssassination, passAssassination, playForAbsent, skipLeader } from "./game.js";
+import {
+  assassinationHeir, closeVote, evilSeats, forfeitAssassination, passAssassination, playForAbsent, skipLady, skipLeader,
+} from "./game.js";
 
 export const HELLO_TIMEOUT_MS = 10 * 1000;
 export const MAX_CONNECTIONS = 50;
@@ -104,6 +106,8 @@ export function skipStep(room, seats, now) {
     room.game = closeVote(game);
   } else if (game.stage === "quest") {
     room.game = playForAbsent(game, game.team.filter((seat) => !Object.hasOwn(game.cards, seat)));
+  } else if (game.stage === "lady") {
+    room.game = skipLady(game);
   } else {
     const heir = assassinationHeir(game, (seat) => seats[seat - 1].status === "online");
     room.game = heir ? passAssassination(game, heir, { skipped: true }) : forfeitAssassination(game);
@@ -143,6 +147,10 @@ function settleGame(room, seats, now) {
   if (game.stage === "quest") {
     const missing = game.team.filter((seat) => !Object.hasOwn(game.cards, seat) && gone(seat));
     if (missing.length) return apply(playForAbsent(game, missing));
+  }
+  if (game.stage === "lady" && gone(game.lady.holder)) {
+    addNotice(room, "lady-skipped", room.players[game.lady.holder - 1].name, now);
+    return apply(skipLady(game));
   }
   if (game.stage === "assassin") {
     // A change of hands leaves no notice and no new step: only the two seats may know.

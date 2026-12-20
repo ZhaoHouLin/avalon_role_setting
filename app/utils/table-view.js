@@ -1,6 +1,6 @@
 // The table each phone draws: where every seat sits, what is marked beside it,
 // and the guesses this phone keeps about the others. Works from this seat's own state only.
-import { ROLE_SETS } from './avalon.js'
+import { ROLE_SETS, ROLES } from './avalon.js'
 
 const TAU = Math.PI * 2
 // The table box is 1.3 times as tall as it is wide.
@@ -179,7 +179,7 @@ export function tableMarks(game, count, players = []) {
   const votes = lastVote(game)
   return Array.from({ length: count }, (_, index) => {
     const seat = index + 1
-    if (!game) return { seat, leader: false, team: false, vote: null, mark: players[index]?.ready ? '已準備' : '', played: null }
+    if (!game) return { seat, leader: false, team: false, vote: null, mark: players[index]?.ready ? '已準備' : '', played: null, lady: false }
     const onTeam = !!game.team?.includes(seat)
     let vote = null
     let mark = ''
@@ -190,22 +190,27 @@ export function tableMarks(game, count, players = []) {
       mark = vote === 'approve' ? '贊成' : vote === 'reject' ? '反對' : '沒投'
     }
     const played = game.stage === 'quest' && onTeam ? (game.played.includes(seat) ? '已出' : '還沒') : null
-    return { seat, leader: game.stage !== 'over' && game.leader === seat, team: onTeam, vote, mark, played }
+    // Who holds the Lady of the Lake is open to all (rule book p. 8).
+    const lady = !!game.lady && game.stage !== 'over' && game.lady.holder === seat
+    return { seat, leader: game.stage !== 'over' && game.leader === seat, team: onTeam, vote, mark, played, lady }
   })
 }
 
-const SHORT = { merlin: '梅林', percival: '派西', loyal: '忠臣', mordred: '莫德', morgana: '莫甘', assassin: '刺客', oberon: '奧伯', good: '好人', evil: '壞人', unsure: '不確定' }
+const SHORT = { merlin: '梅林', percival: '派西', loyal: '忠臣', mordred: '莫德', morgana: '莫甘', assassin: '刺客', oberon: '奧伯', minion: '爪牙', lancelot: '藍斯', good: '好人', evil: '壞人', unsure: '不確定' }
+// A guess names one Lancelot: which of the two he is, the guesser cannot tell.
+const NOTE_ROLE = (id) => (id.startsWith('lancelot-') ? 'lancelot' : id)
+const NOTE_LABEL = (id) => (id === 'lancelot' ? '藍斯洛特' : ROLES[id].name)
 const SIDES = [
   { id: 'good', label: '好人' },
   { id: 'evil', label: '壞人' },
   { id: 'unsure', label: '不確定' }
 ]
 
-// The roles dealt in a game of this size, each once, then the plain guesses.
-export function noteOptions(count) {
-  const seen = new Set()
-  const roles = (ROLE_SETS[count] ?? []).filter((role) => !seen.has(role.id) && seen.add(role.id))
-  return [...roles.map((role) => ({ id: role.id, label: role.name })), ...SIDES].map((option) => ({ ...option, short: SHORT[option.id] }))
+// The roles in this game (every phone is told them), or else the usual ones for its size, each once,
+// then the plain guesses.
+export function noteOptions(count, roleIds = null) {
+  const ids = [...new Set((roleIds ?? (ROLE_SETS[count] ?? []).map((role) => role.id)).map(NOTE_ROLE))]
+  return [...ids.map((id) => ({ id, label: NOTE_LABEL(id) })), ...SIDES].map((option) => ({ ...option, short: SHORT[option.id] }))
 }
 
 const NOTE_IDS = new Set(Object.keys(SHORT))

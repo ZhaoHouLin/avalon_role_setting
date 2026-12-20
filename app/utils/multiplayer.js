@@ -33,7 +33,7 @@ export async function roomExists(api, code) {
 const CLAIM_MS = 2 * 60 * 1000
 export const claimClock = (expiresAt, localNow = Date.now()) => expiresAt - CLAIM_MS - localNow
 
-const GAME_ACTIONS = ['team', 'vote', 'quest', 'assassinate', 'skip', 'abort', 'rematch']
+const GAME_ACTIONS = ['team', 'vote', 'quest', 'assassinate', 'lady', 'skip', 'abort', 'rematch']
 
 function failure(status, message) {
   const error = new Error(message)
@@ -79,6 +79,8 @@ export function createMultiplayerApi(baseUrl, fetchImpl = (...args) => fetch(...
     leaveRoom: (code, token) => post(code, '/leave', token),
     kickPlayer: (code, token, playerId) => post(code, '/kick', token, { playerId }),
     // The host sends the whole new order, every player exactly once.
+    // The host's choice of roles and rules for the next game; null means the usual for the room's size.
+    setRules: (code, token, rules) => post(code, '/rules', token, rules),
     moveSeats: (code, token, order, spots) => post(code, '/seats', token, spots ? { order, spots } : { order }),
     transferSeat: (code, token) => post(code, '/transfer', token),
     // The new phone has no session yet, so nothing is sent as credentials.

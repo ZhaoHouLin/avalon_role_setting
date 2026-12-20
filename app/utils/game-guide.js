@@ -1,5 +1,5 @@
 // What each phone shows during a game, worked out from its own state message only.
-import { ROLE_SETS } from './avalon.js'
+import { ROLES } from './avalon.js'
 
 // Team size of quests 1 to 5, by player count (rule book p. 3).
 export const TEAM_SIZES = {
@@ -12,12 +12,14 @@ export const TEAM_SIZES = {
 }
 
 const STAGE_NAMES = { team: '組隊', vote: '投票', quest: '出任務' }
-const ROLE_NAMES = Object.fromEntries(ROLE_SETS[10].concat(ROLE_SETS[5]).map((role) => [role.id, role]))
+const ROLE_NAMES = ROLES
 const ABSENT_NOTE = {
   team: '隊長離線滿 2 分鐘會換下一位，不算否決',
   vote: '沒投票的人離線後不計票',
-  quest: '隊員離線滿 2 分鐘會自動代出成功'
+  quest: '隊員離線滿 2 分鐘會自動代出成功',
+  lady: '湖中女神持有者離線滿 2 分鐘，這次就不查'
 }
+export const SIDE_NAMES = { good: '正義', evil: '邪惡' }
 const PRESENCE_NOTE = { away: '（連線中斷）', offline: '（離線）' }
 
 export const mySeat = (view) => (view?.players ?? []).findIndex((player) => player.id === view?.playerId) + 1
@@ -56,7 +58,42 @@ function waitingSeats(game, playerCount) {
   if (game.stage === 'team') return [game.leader]
   if (game.stage === 'vote') return all.filter((seat) => !game.voted.includes(seat))
   if (game.stage === 'quest') return game.team.filter((seat) => !game.played.includes(seat))
+  if (game.stage === 'lady') return [game.lady.holder]
   return []
+}
+
+// Whom the holder of the Lady of the Lake may look at: not themselves, nor anyone who has used her.
+export function ladyChoices(game, playerCount) {
+  if (!game?.lady) return []
+  return Array.from({ length: playerCount }, (_, index) => index + 1)
+    .filter((seat) => seat !== game.lady.holder && !game.lady.used.includes(seat))
+}
+
+// What this seat learned with the Lady of the Lake, newest first; only the holder is ever sent it.
+export function myChecks(game, me, players) {
+  return (game?.lady?.checks ?? []).filter((check) => check.holder === me && check.side)
+    .map((check) => ({ quest: check.quest, name: nameOf(players, check.target), side: check.side, text: `${nameOf(players, check.target)} 是${SIDE_NAMES[check.side]}陣營` }))
+    .reverse()
+}
+
+// The loyalty cards everybody can see, in words.
+export function lancelotState(game) {
+  const lancelot = game?.lancelot
+  if (!lancelot) return null
+  const turned = lancelot.flips.map((flip) => ({ quest: flip.quest, change: flip.change, text: `第 ${flip.quest} 次任務前翻到「${flip.change ? '換邊' : '不變'}」` }))
+  const last = turned.at(-1) ?? null
+  let summary = '兩位藍斯洛特整場不換邊，而且互相知道對方是誰'
+  if (lancelot.variant === 1) summary = turned.length ? `忠誠牌已翻 ${turned.length} 張，剩 ${lancelot.left} 張；兩位藍斯洛特${lancelot.switched ? '現在是換過邊的' : '現在和開局同一邊'}` : '第 3、4、5 次任務開始前各翻一張忠誠牌'
+  if (lancelot.variant === 2) summary = `忠誠牌已公開：${lancelot.plan.map((change, index) => `第 ${index + 3} 次${change ? '換邊' : '不變'}`).join('、')}`
+  // The announcement for the quest under way, while it is still being put together.
+  const fresh = last && last.quest === game.quest && ['team', 'vote', 'quest'].includes(game.stage)
+  return {
+    variant: lancelot.variant,
+    summary,
+    turned,
+    news: fresh ? `${last.text}${last.change ? '：兩位藍斯洛特交換陣營' : '：兩位藍斯洛特陣營不變'}` : '',
+    switchNews: fresh && last.change
+  }
 }
 
 export function guide(view, live) {
@@ -65,7 +102,7 @@ export function guide(view, live) {
   const host = players[me - 1]?.isHost
   const seats = waitingSeats(game, players.length)
   const label = (seat) => `${nameOf(players, seat)}${seat === me ? '（你）' : PRESENCE_NOTE[live?.presence?.[seat - 1]] ?? ''}`
-  const heading = { over: '遊戲結束', assassin: '刺殺梅林' }[game.stage] ?? `第 ${game.quest} 次任務 · ${STAGE_NAMES[game.stage]}`
+  const heading = { over: '遊戲結束', assassin: '刺殺梅林', lady: `湖中女神 · 第 ${game.quest - 1} 次任務之後` }[game.stage] ?? `第 ${game.quest} 次任務 · ${STAGE_NAMES[game.stage]}`
   const absent = seats.some((seat) => seat !== me && PRESENCE_NOTE[live?.presence?.[seat - 1]]) ? ABSENT_NOTE[game.stage] ?? null : null
   let waiting = null
   let task = ''
@@ -87,6 +124,12 @@ export function guide(view, live) {
       if (!game.team.includes(me)) task = '等隊員出任務，結果只公開成功和失敗各幾張'
       else task = game.myCard === null ? '你在這次任務的隊伍裡：選一張任務牌' : '你已出牌，等其他隊員出完'
       break
+    case 'lady':
+      waiting = `等 湖中女神 ${label(game.lady.holder)}`
+      task = game.lady.holder === me
+        ? '你拿著湖中女神：在桌上點一個人，查他是正義還是邪惡。只有你會看到結果，被查的人接著拿湖中女神'
+        : '湖中女神正在選要查誰。結果只有持有者看得到，大家只會知道誰查了誰'
+      break
     case 'assassin':
       waiting = '等 刺客'
       task = game.canAssassinate ? '你要在桌上點出你認為是梅林的人，選錯正義方就贏了' : '正義方完成了三次任務。刺客正在找梅林，請等結果'
@@ -95,6 +138,13 @@ export function guide(view, live) {
       task = host ? '房主可以按「再玩一場」' : '等房主按「再玩一場」'
   }
   return { heading, waiting, task, absent }
+}
+
+// The side a role ended on: a Lancelot changes with every switch.
+function endSide(game, id) {
+  const side = ROLE_NAMES[id]?.allegiance ?? ''
+  if (!game.lancelot?.switched || !id.startsWith('lancelot-')) return side
+  return side === 'good' ? 'evil' : 'good'
 }
 
 export function ending(game, players) {
@@ -109,9 +159,11 @@ export function ending(game, players) {
     winner,
     title: winner === 'good' ? '正義方獲勝' : '邪惡方獲勝',
     reason: why,
-    roles: (game.roles ?? []).map((id, index) => ({
-      name: nameOf(players, index + 1), role: ROLE_NAMES[id]?.name ?? id, allegiance: ROLE_NAMES[id]?.allegiance ?? ''
-    }))
+    roles: (game.roles ?? []).map((id, index) => {
+      const allegiance = endSide(game, id)
+      const moved = allegiance !== (ROLE_NAMES[id]?.allegiance ?? '')
+      return { name: nameOf(players, index + 1), role: `${ROLE_NAMES[id]?.name ?? id}${moved ? `（換邊後是${SIDE_NAMES[allegiance]}）` : ''}`, allegiance }
+    })
   }
 }
 
@@ -131,8 +183,26 @@ export function historyRows(game, players) {
     })
     if (entry.approved) {
       const result = game.results?.find((item) => item.quest === entry.quest)
-      if (result) rows.push({ kind: 'quest', quest: result.quest, team: names(players, result.team), successes: result.successes, fails: result.fails, success: result.success })
+      if (result) {
+        rows.push({ kind: 'quest', quest: result.quest, team: names(players, result.team), successes: result.successes, fails: result.fails, success: result.success })
+        rows.push(...afterQuest(game, players, result.quest))
+      }
     }
+  }
+  return rows
+}
+
+// Between one quest and the next: the Lady of the Lake, then the loyalty card for the next quest.
+function afterQuest(game, players, quest) {
+  const rows = []
+  for (const check of game.lady?.checks ?? []) {
+    if (check.quest !== quest) continue
+    rows.push(check.target
+      ? { kind: 'lady', quest, holder: nameOf(players, check.holder), target: nameOf(players, check.target), side: check.side ?? null }
+      : { kind: 'lady', quest, holder: nameOf(players, check.holder), target: null, side: null })
+  }
+  for (const flip of game.lancelot?.flips ?? []) {
+    if (flip.quest === quest + 1) rows.push({ kind: 'flip', quest: flip.quest, change: flip.change })
   }
   return rows
 }

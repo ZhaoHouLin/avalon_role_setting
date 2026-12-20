@@ -38,7 +38,10 @@ describe("Avalon multiplayer Worker", () => {
     expect(room.players[0]).toMatchObject({ name: "ZZ", ready: false, isHost: true });
     expect(room).toHaveProperty("token");
     expect(room).not.toHaveProperty("roles");
-    expect(JSON.stringify(room)).not.toMatch(/merlin|morgana|assassin/i);
+    // The rules name the roles the game will have, never who gets them.
+    const { rules, ...rest } = room;
+    expect(rules).toEqual({ roles: ["percival", "morgana"], lady: false, lancelot: 1, custom: { roles: false, lady: false } });
+    expect(JSON.stringify(rest)).not.toMatch(/merlin|morgana|assassin/i);
   });
 
   it("allows only the room host to start and keeps role assignments private", async () => {

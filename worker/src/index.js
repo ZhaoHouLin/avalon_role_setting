@@ -1,6 +1,8 @@
-import { getKnowledge, ROLE_SETS } from "../../app/utils/avalon.js";
+import {
+  getKnowledge, LANCELOT_VARIANTS, OPTIONAL_ROLES, resolveRules, roleCard, roleList, ROLES,
+} from "../../app/utils/avalon.js";
 import { overMiddle, SEAT_BOUNDS } from "../../app/utils/table-view.js";
-import { applyAction, failsNeeded, newGame, RuleError, teamSize } from "./game.js";
+import { applyAction, failsNeeded, LOYALTY_DECK, newGame, RuleError, sideOf, teamSize } from "./game.js";
 import {
   addNotice, anyOnline, closeSocket, dropEntry, HELLO_TIMEOUT_MS, isFresh, lastSeen, liveData, makeHost,
   MAX_CONNECTIONS, MAX_SEAT_CONNECTIONS, MAX_WAITING_CONNECTIONS, moveOn, nextCheck, nextOnline, openSockets, parseHello, prune, seatSockets,
@@ -93,7 +95,27 @@ function publicRoom(room) {
     table: room.table ?? "round",
     // Where a seat sits in the table box, once the host has placed the seats.
     players: room.players.map(({ id, name, ready, isHost, x, y }) => (x === undefined ? { id, name, ready, isHost } : { id, name, ready, isHost, x, y })),
+    // The roles and rules the next game is dealt with, worked out for the players there are now.
+    rules: resolveRules(room.players.length, room.rules),
   };
+}
+
+// The host sends all three choices; null means "the usual for this many players".
+function rulesProblem(body) {
+  const problem = objectProblem(body);
+  if (problem) return problem;
+  const keys = Object.keys(body);
+  if (keys.length !== 3 || !["roles", "lady", "lancelot"].every((key) => keys.includes(key))) {
+    return "Send roles, lady and lancelot";
+  }
+  const { roles, lady, lancelot } = body;
+  if (roles !== null && (!Array.isArray(roles) || roles.length > OPTIONAL_ROLES.length
+    || !Array.from(roles).every((id) => OPTIONAL_ROLES.includes(id)) || new Set(roles).size !== roles.length)) {
+    return "roles must be null or a list of optional roles";
+  }
+  if (lady !== null && typeof lady !== "boolean") return "lady must be null or a boolean";
+  if (!LANCELOT_VARIANTS.includes(lancelot)) return "lancelot must be 1, 2 or 3";
+  return null;
 }
 
 // The fields each action takes from the request body besides step.
@@ -102,6 +124,7 @@ const ACTION_FIELDS = {
   vote: ["approve", (value) => typeof value === "boolean", "a boolean"],
   quest: ["success", (value) => typeof value === "boolean", "a boolean"],
   assassinate: ["seat", Number.isInteger, "an integer"],
+  lady: ["seat", Number.isInteger, "an integer"],
   abort: null,
   rematch: null,
   skip: null,
@@ -192,7 +215,7 @@ function gameAction(type, seat, body) {
   if (type === "team") action.seats = body.seats;
   if (type === "vote") action.approve = body.approve;
   if (type === "quest") action.success = body.success;
-  if (type === "assassinate") action.target = body.seat;
+  if (type === "assassinate" || type === "lady") action.target = body.seat;
   return action;
 }
 
@@ -220,7 +243,30 @@ function gameView(game, seat) {
     canAssassinate: game.assassin === seat,
     ended: game.ended,
     roles: game.ended ? game.roles : null,
+    // What every player knows about this game: the roles in it, never by seat.
+    setup: game.setup ?? null,
+    // The side this seat is on now; only a Lancelot's ever changes.
+    side: seat ? sideOf(game, seat) : null,
+    lady: game.lady ? ladyView(game.lady, seat) : null,
+    lancelot: game.lancelot ? lancelotView(game.lancelot) : null,
   };
+}
+
+// Who holds her and who looked at whom are open; what was seen goes to the one who looked.
+function ladyView(lady, seat) {
+  return {
+    holder: lady.holder,
+    used: lady.used,
+    checks: lady.checks.map(({ quest, holder, target, side }) => (holder === seat && target ? { quest, holder, target, side } : { quest, holder, target })),
+  };
+}
+
+// The cards turned so far are open, and in the second game the coming ones too; the deck is not.
+function lancelotView(lancelot) {
+  const view = { variant: lancelot.variant, flips: lancelot.flips, switched: lancelot.switched };
+  if (lancelot.deck) view.left = lancelot.deck.length;
+  if (lancelot.plan) view.plan = lancelot.plan;
+  return view;
 }
 
 function playerView(room, player) {
@@ -254,19 +300,26 @@ function randomBelow(max) {
   return value[0] % max;
 }
 
-function deal(playerCount) {
-  const template = ROLE_SETS[playerCount];
-  if (!template) throw new RangeError("Unsupported player count");
-  const roles = template.map((role) => ({ ...role }));
-  for (let i = roles.length - 1; i > 0; i -= 1) {
+function shuffle(list) {
+  const items = [...list];
+  for (let i = items.length - 1; i > 0; i -= 1) {
     const j = randomBelow(i + 1);
-    [roles[i], roles[j]] = [roles[j], roles[i]];
+    [items[i], items[j]] = [items[j], items[i]];
   }
+  return items;
+}
+
+function deal(ids, lancelot) {
+  const roles = shuffle(ids).map((id) => roleCard(id, lancelot));
   roles.forEach((role, index) => { role.seat = index + 1; });
   // Whom each role knows, as seats: the page names them, as there are no numbers on the table.
-  for (const role of roles) role.knows = getKnowledge(role.id, roles).sort((a, b) => a - b);
+  for (const role of roles) role.knows = getKnowledge(role.id, roles, { lancelot }).sort((a, b) => a - b);
   return roles;
 }
+
+// The roles in a game in a fixed order, so that the list says nothing about the seats.
+const ROLE_ORDER = Object.keys(ROLES);
+const roleSummary = (ids) => [...ids].sort((a, b) => ROLE_ORDER.indexOf(a) - ROLE_ORDER.indexOf(b));
 
 function jsonRequest(path, body, token = "") {
   const headers = { "Content-Type": "application/json" };
@@ -298,6 +351,7 @@ export class Room {
     if (request.method === "POST" && route === "/leave") return this.leave(request);
     if (request.method === "POST" && route === "/kick") return this.kick(request);
     if (request.method === "POST" && route === "/seats") return this.seats(request);
+    if (request.method === "POST" && route === "/rules") return this.setRules(request);
     if (request.method === "POST" && route === "/transfer") return this.transfer(request);
     if (request.method === "POST" && route === "/claim") return this.claim(request);
     if (request.method === "POST" && route === "/claim/approve") return this.approve(request);
@@ -548,15 +602,41 @@ export class Room {
       return error(409, `Game requires ${MIN_PLAYERS} to ${MAX_PLAYERS} players`);
     }
     if (room.players.some((candidate) => !candidate.ready)) return error(409, "All players must be ready");
-    const roles = deal(room.players.length);
+    const rules = resolveRules(room.players.length, room.rules);
+    const { ids, problem } = roleList(room.players.length, rules.roles);
+    if (problem) return error(409, "The roles do not fit the players");
+    const lancelot = rules.roles.includes("lancelot") ? rules.lancelot : null;
+    const roles = deal(ids, lancelot ?? 1);
     const bySeat = new Map(roles.map((role) => [role.seat, role]));
     room.players.forEach((player, index) => { player.role = bySeat.get(index + 1); });
     room.phase = "playing";
     const seatRoles = room.players.map((player) => player.role.id);
-    room.game = newGame(seatRoles, randomBelow(seatRoles.length) + 1, room.nextStep);
+    room.game = newGame(seatRoles, randomBelow(seatRoles.length) + 1, room.nextStep, {
+      lady: rules.lady, lancelot, deck: lancelot ? shuffle(LOYALTY_DECK) : null,
+    });
+    room.game.setup = { roles: roleSummary(ids), lady: rules.lady, lancelot };
     // Tells this game from any other in the room, for what a phone keeps about one game (notes).
     room.game.id = crypto.randomUUID();
     room.stepAt = Date.now();
+    this.seen(room, player);
+    await this.save(room);
+    return Response.json(publicRoom(room));
+  }
+
+  // The host picks the roles and rules in the lobby; whether they fit is judged at the start,
+  // as players may still come and go.
+  async setRules(request) {
+    const { refusal, room, player, body } = await this.member(request);
+    if (refusal) return refusal;
+    const problem = rulesProblem(body);
+    if (problem) return error(400, problem);
+    if (!player.isHost) return error(403, "Only the host can change the rules");
+    if (room.phase !== "lobby") return error(409, "Game already started");
+    room.rules = {
+      roles: body.roles === null ? null : OPTIONAL_ROLES.filter((id) => body.roles.includes(id)),
+      lady: body.lady,
+      lancelot: body.lancelot,
+    };
     this.seen(room, player);
     await this.save(room);
     return Response.json(publicRoom(room));
@@ -915,7 +995,7 @@ async function route(request, env) {
     return error(503, "Unable to allocate a room");
   }
 
-  const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Za-hj-np-z2-9]{8})(?:\/(join|ready|start|me|ws|team|vote|quest|assassinate|abort|rematch|skip|leave|kick|seats|transfer|claim|claim\/approve))?$/);
+  const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Za-hj-np-z2-9]{8})(?:\/(join|ready|start|me|ws|team|vote|quest|assassinate|lady|abort|rematch|skip|leave|kick|seats|rules|transfer|claim|claim\/approve))?$/);
   if (!match) return error(404, "Not found");
   const [, rawCode, action] = match;
   const code = rawCode.toUpperCase();
@@ -954,7 +1034,7 @@ async function route(request, env) {
       headers: { Authorization: request.headers.get("Authorization") || "" },
     }));
   }
-  if ((Object.hasOwn(ACTION_FIELDS, action ?? "") || ["leave", "kick", "seats", "transfer", "claim", "claim/approve"].includes(action))
+  if ((Object.hasOwn(ACTION_FIELDS, action ?? "") || ["leave", "kick", "seats", "rules", "transfer", "claim", "claim/approve"].includes(action))
     && request.method === "POST") {
     // A claim needs no session, so it is limited like joining; so is moving everybody around.
     if ((action === "claim" || action === "seats") && await overLimit(env.JOIN_LIMITER, request)) {
