@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { ROLE_SETS } from '../app/utils/avalon.js'
+import { ROLES } from '../app/utils/avalon.js'
 
-const roleIds = [...new Set(Object.values(ROLE_SETS).flat().map(role => role.id))]
+const roleIds = Object.keys(ROLES)
 
 test('every role and shared table motif has accessible scalable vector art', () => {
   for (const id of [...roleIds, 'round-table', 'sealed']) {
