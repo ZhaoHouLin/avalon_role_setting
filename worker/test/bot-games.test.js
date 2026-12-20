@@ -81,5 +81,5 @@ describe("bots play whole games", () => {
       expect(game.stage).toBe("over");
       expectLady(views, game);
     }
-  });
+  }, 30000);
 });

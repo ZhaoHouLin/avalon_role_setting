@@ -109,7 +109,8 @@ describe.each(["abort", "rematch"])("%s", (action) => {
     const players = room.sessions.map((session, index) => ({
       id: session.playerId, name: index ? `Player ${index + 1}` : "Host", ready: false, isHost: index === 0,
     }));
-    const lobbyView = { roomCode: room.code, phase: "lobby", table: "round", players };
+    const rules = { roles: ["percival", "morgana"], lady: false, lancelot: 1, custom: { roles: false, lady: false } };
+    const lobbyView = { roomCode: room.code, phase: "lobby", table: "round", players, rules };
     expect(body).toEqual({ ...lobbyView, playerId: room.host.playerId, role: null, game: null });
     for (const session of room.sessions) {
       expect(await readMe(room, session)).toEqual({ ...lobbyView, playerId: session.playerId, role: null, game: null });

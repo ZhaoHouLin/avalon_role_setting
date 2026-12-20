@@ -1,7 +1,7 @@
 // What the others are told while a seat changes phones, and what a game costs in
 // storage writes.
 import { describe, expect, it, vi } from "vitest";
-import { client, createRoom, join, play, readMe, send, setReady, start } from "./helpers.js";
+import { BASE_RULES, client, createRoom, join, play, readMe, send, setReady, setRules, start } from "./helpers.js";
 import { backdate, enter, inRoom, MINUTE, ring, stored } from "./socket.js";
 import { close, eventually, table } from "./table.js";
 
@@ -125,6 +125,8 @@ describe("storage writes", () => {
         room.sessions.push(await (await join(call, room.code, `Player ${seat}`)).json());
         connections.push(await enter(room, room.sessions[seat - 1]));
       }
+      // The game this count measures has no Lady of the Lake, which ten players get unless the host says no.
+      expect((await setRules(call, room.code, host, BASE_RULES)).status).toBe(200);
       for (const session of room.sessions) expect((await setReady(call, room.code, session)).status).toBe(200);
       expect((await start(call, room.code, host)).status).toBe(200);
 
