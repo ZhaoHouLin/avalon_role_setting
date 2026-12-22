@@ -71,6 +71,7 @@ onBeforeUnmount(() => {
     </template>
 
     <template v-else>
+      <span class="seal-break" aria-hidden="true"><i></i><i></i></span>
       <div class="role-topline">
         <span class="role-allegiance" :class="now">{{ now === 'good' ? '亞瑟陣營' : '莫德雷德陣營' }}{{ moved ? '（換邊後）' : '' }}</span>
         <span class="role-seat">{{ myName }}</span>

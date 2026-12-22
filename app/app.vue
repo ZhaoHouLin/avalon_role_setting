@@ -1,12 +1,16 @@
 <script setup>
+import { materialStyle } from '~/utils/materials.js'
+
 const { app } = useRuntimeConfig()
+// Wood, parchment and wax come from public/materials/, named once in utils/materials.js.
+const materials = materialStyle(app.baseURL)
 const sealUrl = computed(() => `${app.baseURL}roles/round-table.svg`)
 const route = useRoute()
 const isPlay = computed(() => route.path.replace(/\/$/, '') === '/play')
 </script>
 
 <template>
-  <div class="site-shell">
+  <div class="site-shell" :style="materials">
     <header class="topbar">
       <NuxtLink class="brand" to="/" aria-label="阿瓦隆角色分配首頁">
         <img class="brand-seal" :src="sealUrl" alt="" width="42" height="42">

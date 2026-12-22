@@ -95,6 +95,7 @@ function chooseAgain() {
       </template>
 
       <template v-else-if="currentRole">
+        <span class="seal-break" aria-hidden="true"><i></i><i></i></span>
         <div class="role-topline">
           <span class="role-allegiance" :class="currentRole.allegiance">{{ currentRole.allegiance === 'good' ? '亞瑟陣營' : '莫德雷德陣營' }}</span>
           <span class="role-seat">座位 {{ String(currentRole.seat).padStart(2, '0') }}</span>

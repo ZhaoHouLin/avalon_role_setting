@@ -15,7 +15,7 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: 'zh-Hant' },
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-        { name: 'theme-color', content: '#11120f' },
+        { name: 'theme-color', content: '#15110d' },
         { name: 'description', content: '不用主持人，為阿瓦隆玩家隨機分配角色並私密揭示身分。' }
       ]
     },

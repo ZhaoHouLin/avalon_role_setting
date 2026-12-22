@@ -1,13 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 470" role="img" aria-labelledby="t">
-  <title id="t">蓋著的角色牌（牌背）</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 400" role="img" aria-labelledby="t">
+  <title id="t">蓋著紅色蠟封的信（角色還沒打開）</title>
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7d60"/><stop offset="1" stop-color="#1c533f"/></linearGradient>
-    <pattern id="p" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M13 3 L23 13 L13 23 L3 13 Z" fill="none" stroke="#3f9474" stroke-width="1.2"/></pattern>
+    <linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eadcbc"/><stop offset="1" stop-color="#d6bf93"/></linearGradient>
+    <radialGradient id="w" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#b4413a"/><stop offset=".7" stop-color="#7d1f22"/><stop offset="1" stop-color="#5a1416"/></radialGradient>
+    <filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" seed="3"/><feColorMatrix values="0 0 0 0 .4  0 0 0 0 .28  0 0 0 0 .12  0 0 0 .18 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
   </defs>
-  <rect width="320" height="470" rx="12" fill="url(#g)"/>
-  <rect x="16" y="16" width="288" height="438" rx="8" fill="url(#p)" opacity=".55"/>
-  <rect x="16" y="16" width="288" height="438" rx="8" fill="none" stroke="#e9dfc8" stroke-opacity=".55" stroke-width="2"/>
-  <circle cx="160" cy="235" r="62" fill="#1c533f" stroke="#e9dfc8" stroke-opacity=".7" stroke-width="2.5"/>
-  <circle cx="160" cy="235" r="40" fill="none" stroke="#e9dfc8" stroke-opacity=".7" stroke-width="2"/>
-  <g stroke="#e9dfc8" stroke-opacity=".7" stroke-width="2"><path d="M160 173 V195 M160 275 V297 M98 235 H120 M200 235 H222"/></g>
+  <rect x="10" y="40" width="300" height="320" rx="4" fill="url(#p)"/>
+  <rect x="10" y="40" width="300" height="320" rx="4" fill="#000" filter="url(#n)"/>
+  <path d="M10 40 160 210 310 40" fill="none" stroke="#a8874a" stroke-width="2"/>
+  <path d="M10 360 140 230M310 360 180 230" fill="none" stroke="#a8874a" stroke-opacity=".6" stroke-width="1.5"/>
+  <rect x="18" y="48" width="284" height="304" rx="2" fill="none" stroke="#c9a45c" stroke-width="1.5"/>
+  <g transform="translate(160 210)">
+    <path d="M0-56c8 0 10 6 17 8s13-1 17 6 0 12 4 18 10 7 10 16-6 10-6 17 5 12 0 18-12 3-17 7-6 12-15 14-11-4-18-4-13 6-19 2-4-11-9-15-12-3-15-10 3-11 1-18-8-10-5-17 9-7 11-14-2-13 4-17 12 0 18-4 8-8 17-8z" fill="url(#w)"/>
+    <circle r="34" fill="none" stroke="#5a1416" stroke-width="3"/>
+    <circle r="27" fill="none" stroke="#c9604f" stroke-opacity=".6" stroke-width="1.5"/>
+    <g fill="none" stroke="#e7b08a" stroke-opacity=".85" stroke-width="3" stroke-linecap="round"><path d="M0-20v40M-14-8h28M-10 20h20M-8-20h16"/></g>
+  </g>
 </svg>
