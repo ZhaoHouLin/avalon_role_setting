@@ -24,3 +24,7 @@ yarn-error.log*
 *.njsproj
 *.sln
 *.sw?
+
+# impeccable: local hook cache and review captures
+/.impeccable/hook.cache.json
+/.impeccable/review/
