@@ -436,7 +436,12 @@ h1, h2, h3 { font-weight: 400; }
 .pick-button { width: 100%; min-height: 44px; padding: 6px 8px; border: 0; border-radius: 0; background: rgb(255 250 235 / .4); box-shadow: inset 0 0 0 1px var(--gold-deep); color: var(--ink); font-size: 15px; font-weight: 700; cursor: pointer; overflow-wrap: anywhere; }
 .pick-button[aria-pressed="true"] { background: var(--crimson); box-shadow: inset 0 0 0 1px #5a1416; color: var(--parch-text); }
 .pick-button:disabled { cursor: not-allowed; color: var(--ink-soft); }
-.game-end .play-title { font-size: 30px; }
+/* The end: the winning side's seal over the proclamation (public once the game is over). */
+.game-end::before { content: ''; width: 64px; height: 64px; margin-bottom: -2px; background: var(--m-seal-plain) center / contain no-repeat; filter: drop-shadow(0 4px 5px rgb(0 0 0 / .45)); }
+.game-end.good::before { background-image: var(--m-seal-good); }
+.game-end.evil::before { background-image: var(--m-seal-evil); }
+.game-end .play-title { font-size: 30px; text-wrap: balance; }
+.game-end .play-list { max-width: 360px; }
 .game-end.good .play-title { color: var(--royal); }
 .game-end.evil .play-title { color: var(--crimson); }
 .game-history { align-items: stretch; text-align: left; padding: 4px 2px; }
@@ -741,6 +746,20 @@ button.seat-card { cursor: pointer; }
   .seat-spot { width: 84px; }
   .seat-name { width: 66px; height: 74px; padding-top: 21px; font-size: 15px; }
   .hold-card { min-height: 360px; }
+}
+/* The great hall: a wider room, the table larger on the left, the scrolls on the right. */
+@media (min-width: 1024px) {
+  .play-scroll { padding: 20px 32px 28px; }
+  .play-scroll.wide { width: min(1200px, 100%); }
+  .game { grid-template-columns: minmax(0, 1fr) 400px; gap: 18px 48px; }
+  .game > .page-table { justify-self: center; width: 100%; max-width: 640px; }
+  .table-view { max-width: 600px; }
+  .seat-spot { width: 96px; }
+  .seat-name { width: 76px; height: 84px; padding-top: 24px; font-size: 16px; }
+}
+@media (min-width: 1280px) {
+  .lobby-grid { grid-template-columns: 300px minmax(0, 1fr) 340px; }
+  .lobby-grid > .rules-panel { grid-column: 3; grid-row: 2; }
 }
 
 @media (prefers-reduced-motion: reduce) {

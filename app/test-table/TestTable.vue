@@ -159,12 +159,17 @@ onBeforeUnmount(() => window.removeEventListener('message', onMessage))
 
 <style>
 .table-page { width: 100%; padding: 12px; display: flex; flex-direction: column; gap: 8px; overflow: auto; }
-.table-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; }
-.table-bar select { min-height: 32px; }
-.table-message { margin: 0; color: var(--night); font-weight: 700; }
+.table-page .play-title { color: var(--gold); }
+.table-page > .play-meta { color: var(--gold-soft); }
+.table-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--parch); font-size: 14px; }
+.table-bar label { display: inline-flex; align-items: center; gap: 6px; }
+.table-bar select { min-height: 32px; padding: 0 8px; border: 0; border-radius: 2px; background: var(--lacquer); box-shadow: inset 0 0 0 1px var(--gold-deep); color: var(--parch); }
+.table-bar .play-button.quiet { color: var(--parch); box-shadow: inset 0 0 0 1.5px var(--gold-soft); }
+.table-message { margin: 0; color: var(--parch); font-weight: 700; }
 .table-grid { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
 .table-seat { display: flex; flex-direction: column; gap: 4px; }
-.table-seat-head { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; }
-.table-frame { overflow: hidden; border: 1px solid var(--line); background: #fff; }
+.table-seat-head { display: flex; justify-content: space-between; gap: 6px; color: var(--gold-soft); font-size: 12px; }
+.table-seat-head strong { color: var(--parch); }
+.table-frame { overflow: hidden; border: 1px solid var(--gold-deep); background: var(--hall); }
 .table-frame iframe { border: 0; transform-origin: 0 0; display: block; }
 </style>
