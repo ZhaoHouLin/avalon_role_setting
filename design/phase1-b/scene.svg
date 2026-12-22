@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 860" preserveAspectRatio="xMidYMin slice">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3570"/><stop offset=".55" stop-color="#2b2758"/><stop offset="1" stop-color="#211e47"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b4f9c"/><stop offset=".55" stop-color="#b783b6"/><stop offset=".85" stop-color="#f2b38f"/><stop offset="1" stop-color="#ffd3a1"/></linearGradient>
+    <radialGradient id="glow" cx=".72" cy=".2" r=".6"><stop offset="0" stop-color="#ffc8a0" stop-opacity=".35"/><stop offset="1" stop-color="#ffc8a0" stop-opacity="0"/></radialGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26224f"/><stop offset="1" stop-color="#1d1a40"/></linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd3a1" stop-opacity=".16"/><stop offset="1" stop-color="#ffd3a1" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="400" height="860" fill="url(#wall)"/>
+  <rect y="470" width="400" height="390" fill="url(#floor)"/>
+  <path d="M0 470H400" stroke="#4a4386" stroke-width="2"/>
+  <g transform="translate(232 40)">
+    <path d="M0 150V60a64 64 0 0 1 128 0v90z" fill="url(#sky)"/>
+    <circle cx="92" cy="104" r="11" fill="#fff1d6" opacity=".85"/>
+    <path d="M0 132c20-8 34 2 52-6s34 4 48-2 22 0 28 2v24H0z" fill="#6d5a8f" opacity=".7"/>
+    <g fill="none" stroke="#2a2552" stroke-width="5"><path d="M0 150V60a64 64 0 0 1 128 0v90zM64 -4v154M0 82h128"/></g>
+    <path d="M-10 154h148" stroke="#2a2552" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <path d="M232 194 120 470h300l-60-276z" fill="url(#beam)"/>
+  <path d="M214 30c10 60 8 120 2 176-2 14 18 14 18 0 0-60-4-120-6-176z" fill="#4b3f84"/>
+  <path d="M378 30c-10 60-8 120-2 176 2 14-18 14-18 0 0-60 4-120 6-176z" fill="#4b3f84"/>
+  <rect width="400" height="860" fill="url(#glow)"/>
+</svg>

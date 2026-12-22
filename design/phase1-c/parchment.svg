@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300">
+  <filter id="f"><feTurbulence type="fractalNoise" baseFrequency=".65" numOctaves="3" seed="2"/><feColorMatrix values="0 0 0 0 .42  0 0 0 0 .3  0 0 0 0 .14  0 0 0 .16 0"/></filter>
+  <filter id="b"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .34  0 0 0 0 .12  0 0 0 .14 0"/></filter>
+  <rect width="300" height="300" filter="url(#b)"/><rect width="300" height="300" filter="url(#f)"/>
+</svg>

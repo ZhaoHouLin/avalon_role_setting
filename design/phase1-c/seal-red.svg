@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="t">
+  <title id="t">蠟封</title>
+  <defs><radialGradient id="w" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#b4413a"/><stop offset=".7" stop-color="#7d1f22"/><stop offset="1" stop-color="#5a1416"/></radialGradient></defs>
+  <path d="M60 4c8 0 10 6 17 8s13-1 17 6 0 12 4 18 10 7 10 16-6 10-6 17 5 12 0 18-12 3-17 7-6 12-15 14-11-4-18-4-13 6-19 2-4-11-9-15-12-3-15-10 3-11 1-18-8-10-5-17 9-7 11-14-2-13 4-17 12 0 18-4 8-8 17-8z" fill="url(#w)"/>
+  <circle cx="60" cy="60" r="34" fill="none" stroke="#5a1416" stroke-width="3"/>
+  <circle cx="60" cy="60" r="27" fill="none" stroke="#c9604f" stroke-opacity=".6" stroke-width="1.5"/>
+</svg>
