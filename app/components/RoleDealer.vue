@@ -99,7 +99,7 @@ function chooseAgain() {
           <span class="role-allegiance" :class="currentRole.allegiance">{{ currentRole.allegiance === 'good' ? '亞瑟陣營' : '莫德雷德陣營' }}</span>
           <span class="role-seat">座位 {{ String(currentRole.seat).padStart(2, '0') }}</span>
         </div>
-        <RoleArt :role-id="currentRole.id" :alt="`${currentRole.name}角色徽章`" class="revealed-art" />
+        <RoleArt :role-id="currentRole.id" :seat="currentRole.seat" :alt="`${currentRole.name}角色圖`" class="revealed-art" />
         <p class="role-caption">你的命運</p>
         <h1 class="role-title">{{ currentRole.name }}</h1>
         <p class="role-description">{{ currentRole.description }}</p>
@@ -120,7 +120,7 @@ function chooseAgain() {
       <div class="seat-list">
         <div v-for="role in roles" :key="role.seat" class="seat-row">
           <span class="seat-index">{{ String(role.seat).padStart(2, '0') }}</span>
-          <RoleArt :role-id="role.id" :alt="''" class="seat-art" />
+          <RoleArt :role-id="role.id" :seat="role.seat" :alt="''" class="seat-art" />
           <span class="seat-label">座位 {{ role.seat }}</span>
           <span class="seat-role" :class="role.allegiance">{{ role.name }}</span>
         </div>

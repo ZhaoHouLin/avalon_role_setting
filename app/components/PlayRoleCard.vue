@@ -75,7 +75,7 @@ onBeforeUnmount(() => {
         <span class="role-allegiance" :class="now">{{ now === 'good' ? '亞瑟陣營' : '莫德雷德陣營' }}{{ moved ? '（換邊後）' : '' }}</span>
         <span class="role-seat">{{ myName }}</span>
       </div>
-      <RoleArt :role-id="role.id" :alt="`${role.name}角色徽章`" class="revealed-art" />
+      <RoleArt :role-id="role.id" :seat="role.seat" :alt="`${role.name}角色圖`" class="revealed-art" />
       <p class="role-caption">你的命運</p>
       <h1 class="role-title">{{ role.name }}</h1>
       <p class="role-description">{{ role.description }}</p>

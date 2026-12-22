@@ -1,14 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-labelledby="title desc" data-role="minion" data-placeholder="true">
-  <title id="title">莫德雷德的爪牙（占位圖）</title>
-  <desc id="desc">占位圖：只有剪影和角色名，正式的角色圖之後換上。</desc>
-  <defs><clipPath id="portrait-clip"><circle cx="100" cy="100" r="80"/></clipPath></defs>
-  <circle cx="100" cy="100" r="94" fill="#372c29" stroke="#bd7961" stroke-width="4"/>
-  <circle cx="100" cy="100" r="84" fill="#58403a" stroke="#bd7961" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="4 4"/>
-  <g clip-path="url(#portrait-clip)">
-    <path d="M40 190q4-42 36-52l24-8 24 8q32 10 36 52z" fill="#ead8bb" opacity=".55"/>
-    <ellipse class="portrait-face" cx="100" cy="86" rx="26" ry="31" fill="#ead8bb" opacity=".55"/>
-    <circle class="portrait-eye" cx="90" cy="84" r="2.5" fill="#58403a"/><circle class="portrait-eye" cx="110" cy="84" r="2.5" fill="#58403a"/>
-  </g>
-  <text x="100" y="166" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="700" fill="#ead8bb">爪牙</text>
-  <circle cx="100" cy="100" r="84" fill="none" stroke="#bd7961" stroke-opacity=".35" stroke-width="1.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1440" role="img" aria-labelledby="t d" data-role="minion" data-placeholder="true">
+  <title id="t">莫德雷德的爪牙（占位圖）</title>
+  <desc id="d">占位圖：兜帽剪影和角色名。正式的角色圖放成 public/roles/minion.webp（720×1440）就會自動換上。</desc>
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#3a4656"/><stop offset="1" stop-color="#1c232d"/></radialGradient>
+  </defs>
+  <rect width="720" height="1440" fill="url(#bg)"/>
+  <path d="M360 170c-120 0-190 110-196 250-4 90 20 160 52 210-120 50-196 160-216 330l-8 480h736l-8-480c-20-170-96-280-216-330 32-50 56-120 52-210-6-140-76-250-196-250z" fill="#0f141a"/>
+  <path d="M300 500c18 14 40 20 60 20s42-6 60-20" fill="none" stroke="#b3302a" stroke-width="10" stroke-linecap="round"/>
+  <rect x="150" y="1180" width="420" height="150" rx="10" fill="#efe6d2"/>
+  <text x="360" y="1262" text-anchor="middle" font-family="'LXGW WenKai TC','Kaiti TC',serif" font-size="58" font-weight="700" fill="#b3302a">莫德雷德的爪牙</text>
+  <text x="360" y="1310" text-anchor="middle" font-family="'Noto Sans TC',sans-serif" font-size="30" fill="#5f574a">占位圖 · 待換角色圖</text>
 </svg>

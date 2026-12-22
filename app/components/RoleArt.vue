@@ -1,15 +1,18 @@
 <script setup>
-const props = defineProps({ roleId: { type: String, required: true }, alt: { type: String, required: true } })
+import { ART_FALLBACK, roleArtFile } from '~/utils/role-art.js'
+
+const props = defineProps({
+  roleId: { type: String, required: true },
+  alt: { type: String, required: true },
+  // The seat the role was dealt to; only the loyal servants' picture depends on it.
+  seat: { type: Number, default: 0 }
+})
 const { app } = useRuntimeConfig()
-// These roles show a placeholder until a picture is dropped in as public/roles/<id>.png;
-// the PNG is tried first and the placeholder SVG is the fallback, so no code changes are needed.
-const PICTURE_FIRST = ['lancelot-good', 'lancelot-evil', 'minion']
 const missing = ref(false)
 watch(() => props.roleId, () => { missing.value = false })
-const artUrl = computed(() => `${app.baseURL}roles/${props.roleId}.${PICTURE_FIRST.includes(props.roleId) && !missing.value ? 'png' : 'svg'}`)
-function fallBack() {
-  if (PICTURE_FIRST.includes(props.roleId)) missing.value = true
-}
+const artUrl = computed(() => `${app.baseURL}roles/${missing.value ? ART_FALLBACK[props.roleId] : roleArtFile(props.roleId, props.seat)}`)
+// A portrait not dropped in yet (the minion's) falls back to its placeholder.
+function fallBack() { if (ART_FALLBACK[props.roleId]) missing.value = true }
 </script>
 
 <template>

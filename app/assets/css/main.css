@@ -212,7 +212,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--brass); outline
 .role-topline { width: 100%; min-height: 28px; margin-bottom: 2px; display: flex; justify-content: space-between; align-items: center; }
 .role-allegiance { padding: 5px 9px; border: 1px solid currentColor; color: var(--good); font-size: 11px; font-weight: 700; letter-spacing: .03em; }
 .role-allegiance.evil { color: var(--evil); }
-.revealed-art { width: 132px; height: 144px; margin: 0 auto 1px; object-fit: contain; }
+.revealed-art { width: 132px; height: 144px; margin: 0 auto 1px; object-fit: cover; object-position: 50% 12%; border-radius: 6px; }
 .role-caption { margin: 0 0 1px; color: var(--brass); font-size: 11px; font-weight: 700; letter-spacing: .09em; }
 .dealer-card .role-title { margin: 0; color: var(--night); font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: clamp(32px, 6vw, 42px); line-height: 1.18; font-weight: 600; letter-spacing: .04em; }
 .role-card.evil .role-title { color: #71372f; }
@@ -235,7 +235,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--brass); outline
 .seat-row { min-height: 24px; max-height: 29px; padding: 1px 4px; display: grid; flex: 1 1 auto; grid-template-columns: 24px 28px 1fr 1fr; align-items: center; gap: 5px; border-top: 1px solid #e2d9c9; text-align: left; font-size: 11px; }
 .seat-row:last-child { border-bottom: 1px solid #e2d9c9; }
 .seat-index { color: var(--brass); font-size: 11px; font-variant-numeric: tabular-nums; }
-.seat-art { width: 25px; height: 25px; object-fit: contain; }
+.seat-art { width: 25px; height: 25px; object-fit: cover; object-position: 50% 10%; border-radius: 50%; }
 .seat-label { color: var(--muted); }
 .seat-role { color: var(--muted); text-align: right; font-family: 'Noto Serif TC', 'Songti TC', Georgia, serif; font-size: 12px; font-weight: 700; }
 .seat-role.good { color: var(--good); }

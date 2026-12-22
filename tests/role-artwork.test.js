@@ -5,33 +5,47 @@ import { resolve } from 'node:path'
 import { parse, compileScript } from '@vue/compiler-sfc'
 import * as vue from 'vue'
 import { ROLES } from '../app/utils/avalon.js'
+import { ART_FALLBACK, roleArtFile } from '../app/utils/role-art.js'
 
 const roleIds = Object.keys(ROLES)
+// The boss's portraits (20261222); the minion has none yet.
+const PORTRAITS = ['merlin', 'percival', 'loyal-1', 'loyal-2', 'loyal-3', 'loyal-4', 'lancelot-good', 'assassin', 'morgana', 'mordred', 'oberon', 'lancelot-evil']
 
-test('every role and shared table motif has accessible scalable vector art', () => {
-  for (const id of [...roleIds, 'round-table', 'sealed']) {
-    const path = resolve('public/roles', `${id}.svg`)
-    assert.ok(existsSync(path), `missing artwork for ${id}`)
-    const svg = readFileSync(path, 'utf8')
+test('every portrait is a WebP of the same size, small enough for a phone', () => {
+  for (const id of PORTRAITS) {
+    const path = resolve('public/roles', `${id}.webp`)
+    assert.ok(existsSync(path), `missing portrait for ${id}`)
+    const bytes = readFileSync(path)
+    assert.equal(bytes.toString('ascii', 0, 4), 'RIFF', `${id} must be a WebP`)
+    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', `${id} must be a WebP`)
+    assert.ok(bytes.length < 120_000, `${id} portrait is ${bytes.length} bytes`)
+  }
+})
+
+test('every role has a picture: a portrait, or the minion placeholder that says so', () => {
+  for (const id of roleIds) {
+    const file = roleArtFile(id, 1)
+    const shown = existsSync(resolve('public/roles', file)) ? file : ART_FALLBACK[id]
+    assert.ok(shown && existsSync(resolve('public/roles', shown)), `${id} shows ${file}, which is missing, and has no placeholder`)
+  }
+  const svg = readFileSync(resolve('public/roles', ART_FALLBACK.minion), 'utf8')
+  assert.match(svg, /data-placeholder="true"/, 'the minion placeholder must say so')
+})
+
+test('the shared motifs are accessible scalable vectors', () => {
+  for (const id of ['round-table', 'sealed', 'minion']) {
+    const svg = readFileSync(resolve('public/roles', `${id}.svg`), 'utf8')
     assert.match(svg, /<title\b[^>]*>[^<]+<\/title>/, `${id} artwork needs an accessible title`)
     assert.match(svg, /<svg[^>]+viewBox=/, `${id} artwork needs a scalable viewBox`)
   }
 })
 
-test('each playable role has an accessible face-forward portrait, not only a symbol', () => {
-  for (const id of roleIds) {
-    const svg = readFileSync(resolve('public/roles', `${id}.svg`), 'utf8')
-    assert.match(svg, new RegExp(`data-role="${id}"`), `${id} portrait must identify its role`)
-    assert.match(svg, /class="portrait-face"/, `${id} artwork needs a visible face`)
-    assert.match(svg, /class="portrait-eye"/, `${id} artwork needs facial features`)
-  }
-})
-
-// What RoleArt does with them is run further down.
-test('the roles still waiting for pictures have placeholders that say so', () => {
-  for (const id of ['lancelot-good', 'lancelot-evil', 'minion']) {
-    assert.match(readFileSync(resolve('public/roles', `${id}.svg`), 'utf8'), /data-placeholder="true"/, `${id} placeholder must say so`)
-  }
+test('the loyal servants take turns over the four portraits by seat alone', () => {
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((seat) => roleArtFile('loyal', seat)),
+    ['loyal-1.webp', 'loyal-2.webp', 'loyal-3.webp', 'loyal-4.webp', 'loyal-1.webp', 'loyal-2.webp', 'loyal-3.webp', 'loyal-4.webp', 'loyal-1.webp', 'loyal-2.webp'])
+  assert.equal(roleArtFile('loyal'), 'loyal-1.webp', 'no seat yet still shows a portrait')
+  // The other roles look the same from every seat.
+  assert.equal(roleArtFile('merlin', 3), roleArtFile('merlin', 7))
 })
 
 test('application shell is constrained to the viewport without page scrolling', () => {
@@ -48,7 +62,9 @@ async function loadRoleArt() {
   const { content } = compileScript(descriptor, { id: 'role-art', inlineTemplate: true })
   // Nuxt imports these by itself; here they come from Vue and a stand-in for the runtime config.
   const prelude = 'const { ref, computed, watch } = globalThis.__vue; const useRuntimeConfig = () => ({ app: { baseURL: "/base/" } });\n'
-  const code = prelude + content.replace(/from ['"]vue['"]/g, `from ${JSON.stringify(import.meta.resolve('vue'))}`)
+  const code = prelude + content
+    .replace(/from ['"]vue['"]/g, `from ${JSON.stringify(import.meta.resolve('vue'))}`)
+    .replace(/from ['"]~\/utils\/([\w-]+\.js)['"]/g, (_, file) => `from ${JSON.stringify(import.meta.resolve(`../app/utils/${file}`))}`)
   globalThis.__vue = vue
   return (await import(`data:text/javascript,${encodeURIComponent(code)}`)).default
 }
@@ -69,25 +85,24 @@ function render(component, props) {
   return { img: () => root.children.find((child) => child.tag === 'img'), app }
 }
 
-test('RoleArt shows a dropped-in PNG for the new roles and falls back to the placeholder SVG', async () => {
+test('RoleArt shows the WebP portraits, the loyal servant by seat', async () => {
   const RoleArt = await loadRoleArt()
-  for (const id of ['lancelot-good', 'lancelot-evil', 'minion']) {
-    const { img } = render(RoleArt, { roleId: id, alt: id })
-    assert.equal(img().props.src, `/base/roles/${id}.png`)
-    // No PNG there: the browser fires error on the image.
+  for (const [props, src] of [[{ roleId: 'merlin' }, 'merlin.webp'], [{ roleId: 'lancelot-evil' }, 'lancelot-evil.webp'], [{ roleId: 'loyal', seat: 6 }, 'loyal-2.webp'], [{ roleId: 'sealed' }, 'sealed.svg']]) {
+    const { img } = render(RoleArt, { ...props, alt: props.roleId })
+    assert.equal(img().props.src, `/base/roles/${src}`)
+    // A portrait that is there never swaps on an error.
     img().props.onError(new Event('error'))
     await vue.nextTick()
-    assert.equal(img().props.src, `/base/roles/${id}.svg`, `${id} must fall back to its placeholder`)
+    assert.equal(img().props.src, `/base/roles/${src}`)
   }
 })
 
-test('RoleArt goes straight to the SVG for the roles that have their pictures', async () => {
+test('RoleArt tries a dropped-in minion portrait and falls back to the placeholder', async () => {
   const RoleArt = await loadRoleArt()
-  for (const id of ['merlin', 'assassin', 'loyal', 'sealed']) {
-    const { img } = render(RoleArt, { roleId: id, alt: id })
-    assert.equal(img().props.src, `/base/roles/${id}.svg`)
-    img().props.onError(new Event('error'))
-    await vue.nextTick()
-    assert.equal(img().props.src, `/base/roles/${id}.svg`)
-  }
+  const { img } = render(RoleArt, { roleId: 'minion', alt: 'minion' })
+  assert.equal(img().props.src, '/base/roles/minion.webp')
+  // No minion.webp there: the browser fires error on the image.
+  img().props.onError(new Event('error'))
+  await vue.nextTick()
+  assert.equal(img().props.src, '/base/roles/minion.svg')
 })
