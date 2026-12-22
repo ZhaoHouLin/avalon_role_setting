@@ -65,7 +65,9 @@ onBeforeUnmount(() => {
     @blur="hide"
   >
     <template v-if="!held || !role">
-      <RoleArt role-id="sealed" alt="封存的角色牌" class="sealed-art" />
+      <!-- The same sealed letter on every phone: nothing here depends on the role. -->
+      <span class="letter-fold" aria-hidden="true"></span>
+      <span class="letter-wax" aria-hidden="true"></span>
       <h1>按住查看<br><em>你的身分</em></h1>
       <p class="card-prompt">確認旁人看不見螢幕。放開就會蓋回去。</p>
     </template>

@@ -241,20 +241,19 @@ h1, h2, h3 { font-weight: 400; }
   overflow: hidden;
   text-align: center;
 }
-.dealer-card > * { z-index: 1; flex-shrink: 0; }
+.dealer-card > * { position: relative; z-index: 1; flex-shrink: 0; }
 .dealer-card h1 { font-weight: 400; }
-/* The letter still sealed: lacquer black under the gold rule, the sealed letter in the middle. */
-.handoff-card { justify-content: center; color: var(--parch); background: radial-gradient(80% 60% at 50% 40%, #2a1f15, var(--lacquer)); background-origin: border-box; }
-.handoff-card .stage-step { color: var(--gold); }
-.handoff-card h1 { margin: 6px 0 0; color: var(--parch); font-family: var(--title); font-size: clamp(30px, 6vw, 40px); line-height: 1.25; letter-spacing: .08em; }
-.handoff-card h1 em { color: var(--gold); font-style: normal; }
-.sealed-art { width: 150px; height: 188px; margin: 4px 0 8px; object-fit: contain; filter: drop-shadow(0 10px 16px rgb(0 0 0 / .55)); }
+/* The letter still sealed: folded parchment closed with red wax. Every phone shows the same letter. */
+.handoff-card { justify-content: center; }
+.handoff-card .stage-step { color: var(--gold-deep); }
+.handoff-card h1 { margin: 6px 0 0; color: var(--ink); font-family: var(--title); font-size: clamp(28px, 6vw, 36px); line-height: 1.25; letter-spacing: .08em; text-wrap: balance; }
+.handoff-card h1 em { color: var(--crimson); font-style: normal; }
+.dealer-card > .letter-fold { position: absolute; z-index: 0; inset: 0 0 auto; height: 46%; background: linear-gradient(170deg, rgb(43 29 18 / .12), transparent 62%); clip-path: polygon(0 0, 100% 0, 50% 100%); pointer-events: none; }
+.letter-wax { width: 104px; height: 104px; margin: 4px 0 12px; display: block; background: var(--m-wax-seal) center / contain no-repeat; filter: drop-shadow(0 6px 8px rgb(0 0 0 / .4)); }
 .card-prompt { max-width: 400px; margin: 8px 0 0; color: var(--ink-soft); font-size: 13px; line-height: 1.6; }
-.handoff-card .card-prompt { color: var(--gold-soft); }
 .primary-button { max-width: 360px; margin-top: 14px; }
 .primary-button span { font-family: var(--text); font-size: 17px; }
 .privacy-note { margin: 10px 0 0; display: flex; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 12px; }
-.handoff-card .privacy-note { color: var(--gold-soft); }
 .handoff-card .privacy-dot { background: var(--crimson-bright); box-shadow: 0 0 0 3px rgb(168 52 47 / .25); }
 /* The letter opened. */
 .role-card { justify-content: center; animation: unroll .3s .12s cubic-bezier(.16, 1, .3, 1) both; transform-origin: 50% 0; }
@@ -357,12 +356,26 @@ h1, h2, h3 { font-weight: 400; }
 .tag.offline { background: var(--crimson); }
 .play-notices { margin: 0; padding: 0; list-style: none; color: var(--gold-soft); font-size: 13px; font-style: italic; line-height: 1.6; }
 .claim-card { gap: 8px; }
-.hold-card { flex: 0 0 auto; min-height: 400px; justify-content: center; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.hold-card { flex: 0 0 auto; width: 100%; max-width: 380px; align-self: center; min-height: 400px; box-shadow: 0 18px 30px rgb(0 0 0 / .55); justify-content: center; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
 .hold-card:focus-visible { outline: 2px solid var(--gold-pale); outline-offset: 3px; }
 .play-wrap .text-button { font-size: 13px; }
-.table-choice { width: 100%; margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 26px; }
+/* Round or square: two tiles, each with a small carved table. */
+.table-choice { width: 100%; margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
 .table-choice legend { width: 100%; margin-bottom: 2px; padding: 0; }
-.table-choice label { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; font-family: var(--title); font-size: 17px; letter-spacing: .08em; cursor: pointer; }
+.table-choice-note { grid-column: 1 / -1; text-align: left; }
+.table-choice label { position: relative; min-height: 44px; padding: 10px; display: grid; justify-items: center; gap: 8px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgb(122 93 42 / .45); color: var(--ink-soft); font-family: var(--title); font-size: 17px; letter-spacing: .1em; cursor: pointer; transition: background-color .18s ease, box-shadow .18s ease; }
+.table-choice label:hover { background: rgb(201 164 92 / .12); }
+.table-choice label:has(input:checked) { color: var(--ink); background: rgb(201 164 92 / .22); box-shadow: inset 0 0 0 2px var(--gold-deep); }
+.table-choice label:has(input:focus-visible) { outline: 2px solid var(--crimson-bright); outline-offset: 2px; }
+.table-choice label input { position: absolute; top: 8px; left: 8px; }
+.table-mini { width: 60px; height: 60px; display: block; background: var(--m-wood) center / 120px, radial-gradient(closest-side, #6b4626, #5a3a20 55%, #2f1d10); box-shadow: inset 0 0 0 2px var(--gold-deep), inset 0 0 0 3px #1d120a, 0 6px 10px rgb(0 0 0 / .35); }
+.table-mini.round { border-radius: 50%; }
+.table-mini.square { border-radius: 8px; }
+/* The lobby banner: who hosts and how many are ready. */
+.lobby-banner { margin: 0; padding: 2px 0 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; border-bottom: 1px solid var(--gold-deep); box-shadow: 0 3px 0 -2px var(--gold-deep); color: var(--gold-soft); font-size: 13px; letter-spacing: .06em; }
+.lobby-banner b { color: var(--parch); font-weight: 600; font-variant-numeric: tabular-nums; }
+.lobby-actions { width: 100%; display: grid; gap: 10px; }
+.lobby-actions.both { grid-template-columns: 1fr 1fr; }
 
 /* Ticks and choices: a box sealed with red wax, a gem for one-of-several. */
 .rule-check input, .rule-radio input[type="checkbox"], .table-choice input, .rule-radio input, .table-bar input[type="checkbox"] {
@@ -392,8 +405,9 @@ h1, h2, h3 { font-weight: 400; }
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
-.table-choice input[type="radio"], .rule-radio input[type="radio"] { border-radius: 50%; }
-.table-choice input[type="radio"]:checked, .rule-radio input[type="radio"]:checked { background: var(--royal); box-shadow: inset 0 0 0 1.5px var(--gold), inset 0 0 0 5px var(--parch); }
+/* One-of-several is a small gem, set on its point. */
+.table-choice input[type="radio"], .rule-radio input[type="radio"] { width: 14px; height: 14px; margin: 3px; border-radius: 1px; transform: rotate(45deg); }
+.table-choice input[type="radio"]:checked, .rule-radio input[type="radio"]:checked { background: var(--royal); box-shadow: inset 0 0 0 1.5px var(--gold); }
 
 /* ---------- The game ---------- */
 .game { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -410,6 +424,11 @@ h1, h2, h3 { font-weight: 400; }
 .quest-dot.success .quest-label { color: var(--royal-soft); font-weight: 700; }
 .quest-dot.fail .quest-label { color: var(--crimson-soft); font-weight: 700; }
 .quest-star { color: var(--crimson-soft); font-size: 11px; line-height: 1.2; }
+/* Rejections as five small studs; the words beside them say the same. */
+.board-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 4px; }
+.reject-pips { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; }
+.reject-pips i { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--gold-deep); }
+.reject-pips i.on { background: var(--crimson-bright); box-shadow: inset 0 0 0 1.5px var(--gold); }
 .game-guide { align-items: stretch; text-align: left; }
 .guide-waiting { margin: 0; color: var(--ink-soft); font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
 .guide-task { margin: 0; color: var(--ink); font-family: var(--title); font-size: 19px; line-height: 1.5; letter-spacing: .04em; }
@@ -423,7 +442,13 @@ h1, h2, h3 { font-weight: 400; }
 .game-history { align-items: stretch; text-align: left; padding: 4px 2px; }
 .game-history summary { color: var(--gold); font-size: 14px; cursor: pointer; }
 .history-list { margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; list-style: none; }
-.history-list li { padding: 8px 0 0; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid rgb(122 93 42 / .55); color: var(--parch); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.history-list li { padding: 8px 0 0; display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: start; gap: 2px 10px; border-top: 1px solid rgb(122 93 42 / .55); color: var(--parch); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.history-list li > :not(.ledger-seal) { grid-column: 2; }
+/* The ledger: a blue seal for a quest won, a red one for a quest lost, a plain one for the rest. */
+.history-list .ledger-seal { grid-column: 1; grid-row: 1 / span 4; width: 30px; height: 30px; margin-top: 1px; background: var(--m-seal-plain) center / contain no-repeat; filter: drop-shadow(0 2px 2px rgb(0 0 0 / .5)); }
+.history-list li.won .ledger-seal { background-image: var(--m-seal-good); }
+.history-list li.lost .ledger-seal { background-image: var(--m-seal-evil); }
+.history-list li.rejected .ledger-seal { opacity: .6; }
 .history-list li strong { color: var(--parch); font-family: var(--title); font-weight: 400; font-size: 15px; letter-spacing: .04em; }
 .history-list li span { color: var(--gold-soft); }
 .history-list li.quest strong, .history-list .lady strong, .history-list .flip strong { color: var(--gold); }
@@ -432,7 +457,7 @@ h1, h2, h3 { font-weight: 400; }
 .game-confirm .play-title { color: var(--crimson); }
 
 /* Ribbons hanging from the page edge, one per page. */
-.game-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 12px; border-top: 1px solid var(--gold-deep); }
+.game-tabs { position: sticky; bottom: 0; z-index: 6; margin: 0 -14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 18px calc(4px + env(safe-area-inset-bottom)); background: linear-gradient(rgb(14 11 8 / .92), var(--lacquer)); border-top: 1px solid var(--gold-deep); box-shadow: 0 -3px 0 -2px var(--gold-deep), 0 -8px 16px rgb(0 0 0 / .45); }
 .game-tab { min-height: 50px; padding: 0 4px 8px; border: 0; background: #2a1f15; color: var(--gold-soft); font-family: var(--title); font-size: 16px; letter-spacing: .1em; cursor: pointer; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); }
 .game-tab[aria-selected="true"] { min-height: 56px; background: var(--crimson); color: var(--parch-text); }
 
@@ -498,14 +523,19 @@ button.seat-card { cursor: pointer; }
 .seat-spot.lifted .seat-card { transform: scale(1.1); opacity: .94; }
 .choose-hint { margin: 0 0 6px; color: var(--parch); font-weight: 700; }
 /* Two small banners: what a tap on a seat does. */
-.tap-mode { display: flex; align-items: flex-start; align-self: stretch; gap: 6px; width: 100%; margin: 0 0 4px; }
+/* Stays at the top of the screen while the table scrolls, so notes are one tap away even mid-pick. */
+.tap-mode { position: sticky; top: 0; z-index: 5; display: flex; align-items: flex-start; align-self: stretch; gap: 6px; width: 100%; margin: 0 0 4px; padding: 4px 0 6px; background: var(--hall); box-shadow: 0 8px 10px -6px rgb(0 0 0 / .6); }
 .tap-mode-label { display: flex; align-items: center; min-height: 40px; padding-right: 4px; color: var(--gold-soft); font-weight: 700; white-space: nowrap; }
 .tap-mode-button { flex: 1; min-height: 44px; padding: 0 10px 8px; border: 0; background: #2a1f15; color: var(--gold-soft); font-family: var(--title); font-size: 17px; letter-spacing: .1em; white-space: nowrap; cursor: pointer; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); }
 .tap-mode-button[aria-pressed="true"] { background: var(--crimson); color: var(--parch-text); }
-.pick-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 6px 8px; }
-.pick-bar .play-meta { margin: 0; color: var(--ink); font-weight: 700; }
-.pick-bar .choice-row { margin: 0; }
-.pick-full { flex-basis: 100%; margin: 0; color: var(--crimson-bright); font-weight: 700; }
+/* The parchment scroll under the table: the count on the left, the wax button on the right. */
+.pick-bar { width: 100%; margin-top: 8px; padding: 4px 6px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; text-align: left; }
+.pick-bar .play-meta { margin: 0; color: var(--ink); font-size: 14px; font-weight: 700; }
+.pick-bar > .play-button { width: auto; min-width: 132px; }
+.pick-bar .choice-row, .pick-bar .pick-full { grid-column: 1 / -1; margin: 0; }
+.pick-full { color: var(--crimson-bright); font-weight: 700; }
+.seat-card.refused .seat-name { animation: refuse .32s cubic-bezier(.36, .07, .19, .97); }
+@keyframes refuse { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 .note-picker { width: 100%; margin-top: 8px; padding: 6px 8px; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .note-picker .play-title { color: var(--ink); }
 .note-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 6px; }
@@ -600,7 +630,7 @@ button.seat-card { cursor: pointer; }
   .dealer-wrap { padding: 8px 10px 8px; }
   .dealer-heading { flex-basis: 28px; min-height: 28px; }
   .dealer-card { padding: 8px 12px 8px; }
-  .sealed-art { width: 120px; height: 150px; margin: 3px 0 5px; }
+  .letter-wax { width: 88px; height: 88px; margin: 3px 0 8px; }
   .handoff-card h1 { font-size: clamp(28px, 7vw, 36px); }
   .card-prompt { font-size: 12px; }
   .primary-button { min-height: 44px; margin-top: 10px; font-size: 16px; }
@@ -657,7 +687,7 @@ button.seat-card { cursor: pointer; }
   .dealer-heading { flex-basis: 21px; min-height: 21px; }
   .back-link, .game-tag { font-size: 11px; }
   .dealer-card { padding: 4px 8px 4px; }
-  .sealed-art { width: 52px; height: 64px; margin: 2px 0 3px; }
+  .letter-wax { width: 48px; height: 48px; margin: 2px 0 3px; }
   .handoff-card h1 { margin-top: 2px; font-size: 25px; line-height: 1.08; }
   .card-prompt { margin-top: 3px; font-size: 11px; line-height: 1.25; }
   .primary-button { min-height: 34px; margin-top: 5px; padding-inline: 12px; font-size: 13px; }
@@ -707,6 +737,7 @@ button.seat-card { cursor: pointer; }
   .game > .page-history { grid-area: history; }
   .game > .game-tools { grid-area: tools; }
   .lobby-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; gap: 18px 28px; }
+  .lobby-grid > .lobby-banner { grid-column: 1 / -1; }
   .seat-spot { width: 84px; }
   .seat-name { width: 66px; height: 74px; padding-top: 21px; font-size: 15px; }
   .hold-card { min-height: 360px; }

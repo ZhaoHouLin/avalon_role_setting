@@ -136,11 +136,21 @@ function sendAssassin() {
   emit('act', 'assassinate', { step: game.value.step, seat: aim.value })
 }
 
+// The seat that was refused because the team is full shakes once.
+const refused = ref(0)
+let refusedTimer = 0
 function togglePick(seat) {
   const next = pickSeat(picked.value, seat, game.value.teamSize)
   picked.value = next.picked
   full.value = next.full ? `已經選滿 ${game.value.teamSize} 人，先點已選的人取消` : ''
+  clearTimeout(refusedTimer)
+  refused.value = 0
+  if (next.full) {
+    nextTick(() => { refused.value = seat })
+    refusedTimer = setTimeout(() => { refused.value = 0 }, 400)
+  }
 }
+onBeforeUnmount(() => clearTimeout(refusedTimer))
 
 function sendTeam() {
   if (picked.value.length !== game.value.teamSize) return
@@ -188,8 +198,8 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
           <span v-if="q.twoFails" class="quest-star" title="要兩張失敗才算失敗">＊兩張失敗</span>
         </li>
       </ol>
-      <p class="play-meta">
-        否決 {{ game.rejects }} ／ 5<template v-if="game.stage !== 'over'"> · 隊長 {{ leader }}</template>
+      <p class="play-meta board-meta">
+        <span class="reject-pips" aria-hidden="true"><i v-for="n in 5" :key="n" :class="{ on: n <= game.rejects }"></i></span>否決 {{ game.rejects }} ／ 5<template v-if="game.stage !== 'over'"> · 隊長 {{ leader }}</template>
         <template v-if="game.failsNeeded === 2 && game.stage !== 'over'"> · 這次要兩張失敗才算失敗</template>
       </p>
       <p v-if="game.lady && game.stage !== 'over'" class="play-meta lady-line"><span class="lady-badge">女神</span>湖中女神在 {{ ladyHolder }}{{ game.lady.holder === me ? '（你）' : '' }} 手上</p>
@@ -300,14 +310,6 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
 
     </div>
 
-    <!-- Pages on a phone -->
-    <div class="game-tabs" role="tablist" aria-label="切換畫面">
-      <button
-        v-for="item in TABS" :id="`tab-${item.id}`" :key="item.id" class="game-tab" type="button" role="tab"
-        :aria-selected="tab === item.id" :aria-controls="`page-${item.id}`" @click="tab = item.id"
-      >{{ item.label }}</button>
-    </div>
-
     <!-- The table -->
     <div id="page-table" class="play-panel game-page page-table" :class="{ hidden: tab !== 'table' }" role="tabpanel" aria-labelledby="tab-table">
       <div v-if="choosing" class="tap-mode" role="group" aria-label="點座位要做什麼">
@@ -319,7 +321,7 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
       <PlayTable
         :players="players" :me="me" :shape="view.table" :marks="marks" :presence="live?.presence ?? []"
         :notes="notes" :note-labels="noteLabels" :show-notes="showNotes" :can-note="true" :open="noteSeat" :center="center"
-        :choose="choosing" :tap-notes="!!choosing && tapMode === 'note'" @seat="openNote" @choose="onChoose"
+        :choose="choosing" :tap-notes="!!choosing && tapMode === 'note'" :refused="refused" @seat="openNote" @choose="onChoose"
       />
       <div v-if="choosing?.kind === 'team'" class="pick-bar">
         <p class="play-meta" role="status">已選 {{ picked.length }} ／ 需要 {{ game.teamSize }} · {{ pickNote }}</p>
@@ -367,7 +369,8 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
       <h2 class="play-title small">紀錄：每次的隊伍、投票和任務結果</h2>
       <p v-if="!rows.length" class="play-meta">還沒有紀錄</p>
       <ol v-else class="history-list">
-        <li v-for="(row, index) in rows" :key="index" :class="row.kind">
+        <li v-for="(row, index) in rows" :key="index" :class="[row.kind, row.kind === 'quest' ? (row.success ? 'won' : 'lost') : row.kind === 'vote' && !row.approved ? 'rejected' : '']">
+          <span class="ledger-seal" aria-hidden="true"></span>
           <template v-if="row.kind === 'vote'">
             <strong>第 {{ row.quest }} 次任務 · 隊長 {{ row.leader }} · {{ row.approved ? '通過' : '否決' }}</strong>
             <span>隊伍：{{ row.team.join('、') }}</span>
@@ -415,6 +418,14 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
           </div>
         </template>
       </template>
+    </div>
+
+    <!-- Pages on a phone: ribbon bookmarks that stay at the bottom edge while the page scrolls -->
+    <div class="game-tabs" role="tablist" aria-label="切換畫面">
+      <button
+        v-for="item in TABS" :id="`tab-${item.id}`" :key="item.id" class="game-tab" type="button" role="tab"
+        :aria-selected="tab === item.id" :aria-controls="`page-${item.id}`" @click="tab = item.id"
+      >{{ item.label }}</button>
     </div>
   </div>
 </template>

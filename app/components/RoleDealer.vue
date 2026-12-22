@@ -87,7 +87,8 @@ function chooseAgain() {
     <div v-else-if="!finished" class="dealer-card" :class="revealed ? `role-card ${currentRole?.allegiance}` : 'handoff-card'" aria-live="polite">
       <template v-if="!revealed">
         <p class="stage-step">席次 {{ String(currentIndex + 1).padStart(2, '0') }} <span>／</span> {{ String(playerCount).padStart(2, '0') }}</p>
-        <RoleArt role-id="sealed" alt="封存的角色牌" class="sealed-art" />
+        <span class="letter-fold" aria-hidden="true"></span>
+        <span class="letter-wax" aria-hidden="true"></span>
         <h1>請交給<br><em>第 {{ currentIndex + 1 }} 位玩家</em></h1>
         <p class="card-prompt">確認旁人看不見螢幕，再揭開你的身分。</p>
         <button class="primary-button reveal-button" type="button" @click="advance">只讓我看見 <span aria-hidden="true">↗</span></button>

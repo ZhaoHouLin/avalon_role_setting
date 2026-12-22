@@ -22,7 +22,9 @@ const props = defineProps({
   // Picking seats on the table, for the team or the assassination: { kind, chosen, allowed }.
   // While it is on, tapping a seat picks it, never opens a note.
   choose: { type: Object, default: null },
-  center: { type: String, default: '' }
+  center: { type: String, default: '' },
+  // A seat that could not be added because the team is full: it shakes once.
+  refused: { type: Number, default: 0 }
 })
 const emit = defineEmits(['seat', 'swap', 'place', 'choose'])
 
@@ -184,7 +186,7 @@ const tappable = (seat) => (picking.value ? choosable(seat) : props.arrange || (
         <component
           :is="tappable(item.seat) ? 'button' : 'div'"
           class="seat-card"
-          :class="{ me: item.seat === me, leader: item.mark.leader, team: item.mark.team, open: !picking && open === item.seat, picked: arrange && picked === item.seat, target: swapWith === item.seat, chosen: chosen(item.seat), muted: picking && !choosable(item.seat), [`p-${presence[index]}`]: !!presence[index] }"
+          :class="{ me: item.seat === me, leader: item.mark.leader, team: item.mark.team, open: !picking && open === item.seat, picked: arrange && picked === item.seat, target: swapWith === item.seat, chosen: chosen(item.seat), refused: refused === item.seat, muted: picking && !choosable(item.seat), [`p-${presence[index]}`]: !!presence[index] }"
           :type="tappable(item.seat) ? 'button' : undefined"
           :aria-label="item.label"
           :aria-expanded="!arrange && !picking && tappable(item.seat) ? open === item.seat : undefined"
@@ -205,7 +207,7 @@ const tappable = (seat) => (picking.value ? choosable(seat) : props.arrange || (
             <span v-if="item.away" class="seat-mark away">{{ item.away }}</span>
           </span>
           <span v-if="item.note" class="seat-note">猜 {{ item.note }}</span>
-          <span v-if="chosen(item.seat)" class="seat-chosen">✓ {{ CHOSEN[choose.kind] }}</span>
+          <span v-if="chosen(item.seat)" class="seat-chosen">{{ CHOSEN[choose.kind] }}</span>
           <span v-if="swapWith === item.seat" class="seat-drop-label">換位</span>
         </component>
       </li>

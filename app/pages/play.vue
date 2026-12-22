@@ -64,6 +64,8 @@ const startReason = computed(() => {
   if (problem) return `角色和人數對不上：${problem}`
   return ''
 })
+const hostName = computed(() => players.value.find((player) => player.isHost)?.name ?? '')
+const readyCount = computed(() => players.value.filter((player) => player.ready).length)
 const lobbyMarks = computed(() => tableMarks(null, players.value.length, players.value))
 const mySeatNumber = computed(() => players.value.findIndex((player) => player.id === view.value?.playerId) + 1)
 const offlineOthers = computed(() => players.value.filter((player, index) => player.id !== me.value?.id && isOffline(index)))
@@ -540,9 +542,10 @@ onBeforeUnmount(() => {
           <label class="play-label" for="create-name">你的名字</label>
           <input id="create-name" v-model="form.createName" class="play-input" type="text" maxlength="24" autocomplete="off" placeholder="1 到 24 個字">
           <fieldset class="table-choice">
-            <legend class="play-label">桌子（建好後不能改）</legend>
-            <label><input v-model="form.createTable" type="radio" name="create-table" value="round"> 圓桌</label>
-            <label><input v-model="form.createTable" type="radio" name="create-table" value="square"> 方桌</label>
+            <legend class="play-label">桌子</legend>
+            <p class="play-meta table-choice-note">建房時選，建好後不能改；每支手機看到同一張桌子</p>
+            <label><input v-model="form.createTable" type="radio" name="create-table" value="round"><span class="table-mini round" aria-hidden="true"></span>圓桌</label>
+            <label><input v-model="form.createTable" type="radio" name="create-table" value="square"><span class="table-mini square" aria-hidden="true"></span>方桌</label>
           </fieldset>
           <button class="play-button" type="submit" :disabled="!!busy">{{ busy === 'create' ? '建立中…' : '建立房間' }}</button>
         </form>
@@ -642,6 +645,11 @@ onBeforeUnmount(() => {
 
           <!-- Lobby -->
           <div v-if="inLobby" class="lobby-grid">
+            <!-- Who hosts and how many are ready, the same banner on every phone -->
+            <p class="lobby-banner" role="status">
+              <span>房主 <b>{{ hostName }}</b></span>
+              <span>已準備 <b>{{ readyCount }} ／ {{ players.length }}</b></span>
+            </p>
             <div class="play-panel">
               <p class="stage-step">房碼</p>
               <p class="room-code" aria-label="房碼">{{ roomCode }}</p>
@@ -663,11 +671,11 @@ onBeforeUnmount(() => {
                   <button class="play-button small danger" type="button" :disabled="!!busy" @click="kick(player.id)">移除</button>
                 </li>
               </ul>
-              <button class="play-button" type="button" :disabled="!!busy" @click="toggleReady">{{ me?.ready ? '取消準備' : '準備好了' }}</button>
-              <template v-if="me?.isHost">
-                <button class="play-button" type="button" :disabled="!!busy || !!startReason" @click="startGame">開始</button>
-                <p v-if="startReason" class="play-meta">{{ startReason }}</p>
-              </template>
+              <div class="lobby-actions" :class="{ both: me?.isHost }">
+                <button class="play-button" :class="{ quiet: me?.isHost }" type="button" :disabled="!!busy" @click="toggleReady">{{ me?.ready ? '取消準備' : '準備好了' }}</button>
+                <button v-if="me?.isHost" class="play-button" type="button" :disabled="!!busy || !!startReason" @click="startGame">開始</button>
+              </div>
+              <p v-if="me?.isHost && startReason" class="play-meta">{{ startReason }}</p>
             </div>
 
             <PlayRules v-if="view.rules" :rules="view.rules" :count="players.length" :editable="!!me?.isHost" :busy="!!busy" @change="setRules" />
