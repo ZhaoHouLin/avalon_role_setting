@@ -164,7 +164,8 @@ h1, h2, h3 { font-weight: 400; }
 }
 .play-button.quiet:hover:not(:disabled) { background: rgb(201 164 92 / .18); filter: none; }
 .play-button.quiet:disabled { background: transparent; color: rgb(43 29 18 / .5); box-shadow: inset 0 0 0 1.5px rgb(122 93 42 / .4); }
-:is(.page-table, .lobby-table, .game-board, .game-history, .game-tools, .site-shell > main .landing-copy) :is(.play-button.quiet, .multi-link.quiet) { color: var(--parch); box-shadow: inset 0 0 0 1.5px var(--gold-soft); }
+/* Quiet buttons straight on the hall read light; on a parchment scroll inside the hall they stay ink. */
+:is(.page-table, .lobby-table, .game-board, .game-history, .game-tools, .landing-copy) :is(.play-button.quiet, .multi-link.quiet):not(:is(.pick-bar, .note-picker) *) { color: var(--parch); box-shadow: inset 0 0 0 1.5px var(--gold-soft); }
 .play-button.danger { background: var(--lacquer); color: var(--crimson-soft); text-shadow: none; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--crimson-bright); }
 .play-button.small { width: auto; min-height: 38px; flex: 0 0 auto; padding: 0 16px; font-size: 15px; }
 .text-button { margin-top: 3px; padding: 4px 8px; border: 0; background: none; color: var(--ink-soft); font-size: 12px; text-decoration: underline; text-decoration-color: var(--gold-deep); text-underline-offset: 4px; cursor: pointer; }
@@ -429,8 +430,9 @@ h1, h2, h3 { font-weight: 400; }
 /* Rejections as five small studs; the words beside them say the same. */
 .board-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 4px; }
 .reject-pips { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; }
-.reject-pips i { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--gold-deep); }
-.reject-pips i.on { background: var(--crimson-bright); box-shadow: inset 0 0 0 1.5px var(--gold); }
+/* Each rejection is a drop of wax: plain while unused, red once spent. */
+.reject-pips i { width: 15px; height: 15px; background: var(--m-seal-plain) center / contain no-repeat; opacity: .75; }
+.reject-pips i.on { background-image: var(--m-seal-evil); opacity: 1; }
 .game-guide { align-items: stretch; text-align: left; }
 .guide-waiting { margin: 0; color: var(--ink-soft); font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
 .guide-task { margin: 0; color: var(--ink); font-family: var(--title); font-size: 19px; line-height: 1.5; letter-spacing: .04em; }
@@ -464,7 +466,7 @@ h1, h2, h3 { font-weight: 400; }
 .game-confirm .play-title { color: var(--crimson); }
 
 /* Ribbons hanging from the page edge, one per page. */
-.game-tabs { position: sticky; bottom: 0; z-index: 6; margin: 0 -14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 18px calc(4px + env(safe-area-inset-bottom)); background: linear-gradient(rgb(14 11 8 / .92), var(--lacquer)); border-top: 1px solid var(--gold-deep); box-shadow: 0 -3px 0 -2px var(--gold-deep), 0 -8px 16px rgb(0 0 0 / .45); }
+.game-tabs { position: sticky; bottom: 0; z-index: 6; margin: 0 -14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 18px calc(4px + env(safe-area-inset-bottom)); background: var(--lacquer); border-top: 1px solid var(--gold-deep); box-shadow: 0 -3px 0 -2px var(--gold-deep), 0 -8px 16px rgb(0 0 0 / .45); }
 .game-tab { min-height: 50px; padding: 0 4px 8px; border: 0; background: #2a1f15; color: var(--gold-soft); font-family: var(--title); font-size: 16px; letter-spacing: .1em; cursor: pointer; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); }
 .game-tab[aria-selected="true"] { min-height: 56px; background: var(--crimson); color: var(--parch-text); }
 
@@ -535,7 +537,8 @@ button.seat-card { cursor: pointer; }
 .choose-hint { margin: 0 0 6px; color: var(--parch); font-weight: 700; }
 /* Two small banners: what a tap on a seat does. */
 /* Stays at the top of the screen while the table scrolls, so notes are one tap away even mid-pick. */
-.tap-mode { position: sticky; top: 0; z-index: 5; display: flex; align-items: flex-start; align-self: stretch; gap: 6px; width: 100%; margin: 0 0 4px; padding: 4px 0 6px; background: var(--hall); box-shadow: 0 8px 10px -6px rgb(0 0 0 / .6); }
+/* The negative top reaches over the scroller's own top padding, so nothing scrolled shows above it. */
+.tap-mode { position: sticky; top: -14px; z-index: 5; display: flex; align-items: flex-start; align-self: stretch; gap: 6px; width: 100%; margin: 0 0 4px; padding: 18px 0 6px; background: var(--hall); box-shadow: 0 8px 10px -6px rgb(0 0 0 / .6); }
 .tap-mode-label { display: flex; align-items: center; min-height: 40px; padding-right: 4px; color: var(--gold-soft); font-weight: 700; white-space: nowrap; }
 .tap-mode-button { flex: 1; min-height: 44px; padding: 0 10px 8px; border: 0; background: #2a1f15; color: var(--gold-soft); font-family: var(--title); font-size: 17px; letter-spacing: .1em; white-space: nowrap; cursor: pointer; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); }
 .tap-mode-button[aria-pressed="true"] { background: var(--crimson); color: var(--parch-text); }
@@ -610,6 +613,8 @@ button.seat-card { cursor: pointer; }
 /* ---------- Phones ---------- */
 @media (max-width: 719px) {
   .game-page.hidden { display: none; }
+  /* In a game the ribbons sit flush on the bottom edge: no scroller padding under them. */
+  .play-scroll:has(> .game) { padding-bottom: 0; }
   /* The ribbons stay at the bottom of the screen: the game leaves room under its last line for them,
      and anything scrolled into view (a focused button, a seat) stops above them and below the banners. */
   .game { padding-bottom: 72px; }
@@ -764,9 +769,16 @@ button.seat-card { cursor: pointer; }
   .game { grid-template-columns: minmax(0, 1fr) 400px; gap: 18px 48px; }
   .game > .page-table { justify-self: center; width: 100%; max-width: 640px; }
   /* The whole table fits on the screen; its shape stays the one every phone draws. */
-  .table-view { max-width: min(600px, calc((100dvh - 300px) / 1.3)); }
+  .table-view { max-width: min(600px, calc((100dvh - 340px) / 1.3)); }
   .seat-spot { width: 96px; }
   .seat-name { width: 76px; height: 84px; padding-top: 24px; font-size: 16px; }
+  .tap-mode { top: -20px; padding-top: 24px; }
+  /* A desktop reads from further away: the small print one step larger. */
+  .footer { font-size: 13px; }
+  .brand-name span, .top-note { font-size: 14px; }
+  .play-status, .play-notices, .play-meta, .play-hint { font-size: 14px; }
+  .card-prompt, .privacy-note, .dealer-reminder, .seat-row { font-size: 14px; }
+  .text-button { font-size: 13px; }
 }
 @media (min-width: 1280px) {
   .lobby-grid { grid-template-columns: 300px minmax(0, 1fr) 340px; }
@@ -778,6 +790,7 @@ button.seat-card { cursor: pointer; }
 /* ---------- Drawn line icons ---------- */
 .line-icon { flex: none; width: 1em; height: 1em; vertical-align: -.14em; color: var(--gold-pale); }
 .primary-button .line-icon, .multi-link .line-icon { width: 1.05em; height: 1.05em; }
+.text-button .line-icon, .back-link .line-icon { color: currentColor; }
 .option-arrow.line-icon { color: var(--gold-ink); width: 17px; height: 17px; }
 .seat-host .line-icon { width: 12px; height: 12px; vertical-align: 0; }
 .legend-crown { color: var(--gold); }

@@ -60,7 +60,7 @@ function chooseAgain() {
 <template>
   <section class="dealer-wrap">
     <div class="dealer-heading">
-      <NuxtLink class="back-link" to="/">← 更改人數</NuxtLink>
+      <NuxtLink class="back-link" to="/"><LineIcon name="arrow-left" /> 更改人數</NuxtLink>
       <span class="game-tag">{{ playerCount }} 位玩家 <span>／</span> 角色分配</span>
     </div>
 

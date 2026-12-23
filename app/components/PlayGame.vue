@@ -254,7 +254,7 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
       <div v-else-if="game.stage === 'vote'" class="play-panel">
         <h2 class="play-title small">隊伍：{{ game.team.map((seat) => players[seat - 1]?.name).join('、') }}</h2>
         <div v-if="game.myVote === null" class="choice-row">
-          <button class="play-button" type="button" :disabled="!!busy" @click="choose('vote', { approve: true }, '投「贊成」')">贊成</button>
+          <button class="play-button quiet" type="button" :disabled="!!busy" @click="choose('vote', { approve: true }, '投「贊成」')">贊成</button>
           <button class="play-button quiet" type="button" :disabled="!!busy" @click="choose('vote', { approve: false }, '投「反對」')">反對</button>
         </div>
         <p v-else class="play-meta strong">你投了{{ game.myVote ? '贊成' : '反對' }}</p>
@@ -266,7 +266,7 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
         <h2 class="play-title small">出任務：{{ game.team.map((seat) => players[seat - 1]?.name).join('、') }}</h2>
         <template v-if="onTeam">
           <div v-if="game.myCard === null" class="choice-row">
-            <button class="play-button" type="button" :disabled="!!busy" @click="choose('quest', { success: true }, '出「成功」')">成功</button>
+            <button class="play-button quiet" type="button" :disabled="!!busy" @click="choose('quest', { success: true }, '出「成功」')">成功</button>
             <button class="play-button quiet" type="button" :disabled="!!busy" @click="choose('quest', { success: false }, '出「失敗」')">失敗</button>
           </div>
           <p v-else class="play-meta strong">你已出牌</p>

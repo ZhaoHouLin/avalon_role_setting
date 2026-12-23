@@ -12,7 +12,7 @@ useHead({ title: '阿瓦隆｜規則說明' })
   <section class="rules-wrap">
     <div class="rules-scroll">
       <div class="rules-heading">
-        <NuxtLink class="back-link" to="/">← 回首頁</NuxtLink>
+        <NuxtLink class="back-link" to="/"><LineIcon name="arrow-left" /> 回首頁</NuxtLink>
         <h1 class="rules-title">規則說明</h1>
       </div>
 

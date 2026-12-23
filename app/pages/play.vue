@@ -559,7 +559,7 @@ onBeforeUnmount(() => {
           <button class="play-button" type="submit" :disabled="!!busy">{{ busy === 'join' ? '加入中…' : '加入房間' }}</button>
           <button class="text-button" type="button" :disabled="!!busy" @click="openClaim">我換了手機（原本就在這房）</button>
         </form>
-        <div class="play-row play-back"><NuxtLink class="text-button" to="/">← 回首頁</NuxtLink><NuxtLink class="text-button" to="/rules">規則說明</NuxtLink></div>
+        <div class="play-row play-back"><NuxtLink class="text-button" to="/"><LineIcon name="arrow-left" /> 回首頁</NuxtLink><NuxtLink class="text-button" to="/rules">規則說明</NuxtLink></div>
       </template>
 
       <!-- A new phone asking for a seat -->
@@ -579,7 +579,7 @@ onBeforeUnmount(() => {
               <button class="play-button small" type="button" :disabled="!!busy" @click="chooseSeat(player.id)">這是我</button>
             </li>
           </ul>
-          <button class="text-button" type="button" @click="backToEntry">← 返回</button>
+          <button class="text-button" type="button" @click="backToEntry"><LineIcon name="arrow-left" /> 返回</button>
         </div>
 
         <div v-else class="play-panel">
@@ -594,7 +594,7 @@ onBeforeUnmount(() => {
           </div>
           <p v-else-if="claimLeft === 0" class="play-hint">申請已經過期。</p>
           <button class="play-button" type="button" :disabled="!!busy" @click="askAgain">重新申請</button>
-          <button class="text-button" type="button" @click="backToEntry">← 返回</button>
+          <button class="text-button" type="button" @click="backToEntry"><LineIcon name="arrow-left" /> 返回</button>
         </div>
       </template>
 

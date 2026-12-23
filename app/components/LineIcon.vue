@@ -5,6 +5,7 @@ defineProps({ name: { type: String, required: true } })
 const PATHS = {
   'arrow-up-right': 'M7 17 17 7M9 7h8v8',
   'arrow-right': 'M4 12h15M13 6l6 6-6 6',
+  'arrow-left': 'M20 12H5M11 6l-6 6 6 6',
   refresh: 'M19 12a7 7 0 1 1-2.05-4.95M19 4v4h-4',
   crown: 'M4 18h16M5 15 4 7l5 4 3-6 3 6 5-4-1 8z'
 }
