@@ -638,9 +638,14 @@ button.seat-card { cursor: pointer; }
      site footer steps aside (the boss, 20261223). The lobby and the home page keep it. */
   .play-scroll:has(> .game) { padding-bottom: 0; }
   .site-shell:has(.game) .footer { display: none; }
-  /* The ribbons stay at the bottom of the screen: the game leaves room under its last line for them,
-     and anything scrolled into view (a focused button, a seat) stops above them and below the banners. */
-  .game { padding-bottom: 72px; }
+  /* The ribbons hang at the bottom of the screen: the game fills at least the whole scroller and the
+     ribbons come last in it, pushed down, so a short page still has them at the bottom and a long
+     one keeps them pinned there while it scrolls. Anything scrolled into view (a focused button, a
+     seat) stops above them and below the banners. */
+  .game { min-height: 100%; }
+  .game > .game-tabs { order: 99; margin-top: auto; }
+  /* The rules link and "換手機" go to the top during a game, so nothing follows the ribbons. */
+  .play-scroll:has(> .game) > .play-row.end { order: -1; justify-content: flex-end; gap: 4px 14px; }
   .play-scroll { scroll-padding: 64px 0 84px; }
 }
 @media (max-width: 800px) {

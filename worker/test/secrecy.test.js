@@ -533,7 +533,9 @@ describe("each phone's view with the new roles and rules", () => {
   it.each([
     ["two minions and the Lady", 8, { roles: [], lady: true, lancelot: 1 }, null],
     ["Lancelot game 1 with the Lady, switched twice", 7, { roles: ["percival", "lancelot"], lady: true, lancelot: 1 }, [true, false, true, false, false]],
-    ["Lancelot game 2 with the Lady, switched once", 7, { roles: ["percival", "lancelot"], lady: true, lancelot: 2 }, [false, true, false]],
+    // The switch is planned before quest 3: every game plays at least three quests, so it always
+    // happens, whichever way the dealt roles make the quests go.
+    ["Lancelot game 2 with the Lady, switched once", 7, { roles: ["percival", "lancelot"], lady: true, lancelot: 2 }, [true, false, false]],
     ["Lancelot game 3 with two minions and the Lady", 10, { roles: ["lancelot"], lady: true, lancelot: 3 }, null],
   ])("is only that phone's own with %s", async (_, count, rules, cards) => {
     const room = await startedRoom(count, rules);
