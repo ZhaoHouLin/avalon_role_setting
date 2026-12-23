@@ -2,12 +2,27 @@
 // already says during a game (game-guide.js, PlayGame.vue, the end of a game) or from the research
 // note 研究/20261220-阿瓦隆湖中女神與藍斯洛特規則.md (rule book page numbers as given there).
 // Numbers come straight from the game's own tables, so the page cannot drift from the game.
-import { ROLES, SIDE_COUNTS, LANCELOT_VARIANTS, LANCELOT_NAMES, LANCELOT_NOTES, getKnowledge } from './avalon.js'
+import { ROLES, SIDE_COUNTS, LANCELOT_VARIANTS, LANCELOT_NAMES, LANCELOT_NOTES, getKnowledge, roleCard } from './avalon.js'
 import { TEAM_SIZES, questTrack } from './game-guide.js'
 
-// Who each role sees at the start: one of every role at one table, asked the way the deal asks.
-const TABLE = Object.values(ROLES).map((role, index) => ({ id: role.id, allegiance: role.allegiance, seat: index + 1 }))
-const sees = (id) => getKnowledge(TABLE.find((item) => item.id === id).seat, TABLE).map((seat) => TABLE[seat - 1].id)
+// Who each role sees at the start, asked the way the deal asks: every role at one table, and a second
+// minion, because the empty evil places are all minions and minions see each other.
+const TABLE = [...Object.values(ROLES), ROLES.minion].map((role, index) => ({ id: role.id, allegiance: role.allegiance, seat: index + 1 }))
+const sees = (id, lancelot = 1) => getKnowledge(TABLE.find((item) => item.id === id).seat, TABLE, { lancelot }).map((seat) => TABLE[seat - 1].id)
+// The names, once each; another player with one's own role reads as "其他…".
+const seesText = (id, ids) => [...new Set(ids)].map((other) => (other === id ? `其他${ROLES[other].name}` : ROLES[other].name)).join('、') || '沒有'
+const entry = (id) => {
+  const seen = sees(id)
+  const role = { ...ROLES[id], sees: seen, seesText: seesText(id, seen) }
+  // What a Lancelot reads and sees depends on the Lancelot game the host picked.
+  if (id.startsWith('lancelot-')) {
+    role.variants = LANCELOT_VARIANTS.map((v) => {
+      const ids = sees(id, v)
+      return { id: v, name: LANCELOT_NAMES[v], description: roleCard(id, v).description, sees: ids, seesText: seesText(id, ids) }
+    })
+  }
+  return role
+}
 
 const ORDER = ['merlin', 'percival', 'loyal', 'lancelot-good', 'assassin', 'morgana', 'mordred', 'oberon', 'minion', 'lancelot-evil']
 
@@ -43,7 +58,7 @@ export const RULES = Object.freeze({
     sizes: TEAM_SIZES[players],
     twoFails: questTrack({ results: [], stage: 'team', quest: 1 }, players).map((quest) => quest.twoFails)
   })),
-  roles: ORDER.map((id) => ({ ...ROLES[id], sees: sees(id) })),
+  roles: ORDER.map(entry),
   // The Lady of the Lake (rule book p. 8), as the research note gives it.
   lady: [
     { title: '誰先拿', text: '開局時，第一位隊長的前一個座位（隊長順時針傳，所以是他的右手邊）', status: '規則書第 8 頁' },
@@ -60,7 +75,7 @@ export const RULES = Object.freeze({
     status: '未確認：藍斯洛特的官方原文還沒讀到，下面是老闆 20261220 定的玩法',
     common: [
       '勾「藍斯洛特」就是一對：正義的藍斯洛特佔一個正義名額，邪惡的藍斯洛特佔一個邪惡名額',
-      '開局時，其他壞人（奧伯倫除外）和梅林看得到邪惡的藍斯洛特；他看不到其他壞人，正義的藍斯洛特什麼都不知道',
+      '開局時，其他壞人（奧伯倫除外）和梅林看得到邪惡的藍斯洛特；邪惡的藍斯洛特看不到其他壞人。兩位藍斯洛特彼此看不看得到，依玩法而定，見下面三種玩法和角色欄',
       '換邊後，出任務照現在的陣營出牌，遊戲結束時也跟著現在的陣營算輸贏；刺殺照舊只看有沒有刺中梅林',
       '湖中女神查藍斯洛特，查到的是他現在的陣營',
       '梅林和其他壞人的情報只在開局給一次，換邊後不更新'

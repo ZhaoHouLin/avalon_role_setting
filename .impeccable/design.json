@@ -621,17 +621,17 @@
       },
       {
         "family": "Noto Serif TC",
-        "file": "app/assets/fonts/noto-serif-tc-500.woff2",
+        "file": "app/assets/fonts/noto-serif-tc-500-*.woff2",
         "weights": "400 600 (500 cut)",
         "license": "OFL",
-        "subset": true
+        "slices": "108 unicode-range slices (tools/noto-serif-tc-ranges.txt), declared in app/assets/css/fonts.css"
       },
       {
         "family": "Noto Serif TC",
-        "file": "app/assets/fonts/noto-serif-tc-700.woff2",
+        "file": "app/assets/fonts/noto-serif-tc-700-*.woff2",
         "weights": "700 900",
         "license": "OFL",
-        "subset": true
+        "slices": "108 unicode-range slices (tools/noto-serif-tc-ranges.txt), declared in app/assets/css/fonts.css"
       }
     ],
     "shadows": [
@@ -890,8 +890,8 @@
         "section": "typography"
       },
       {
-        "name": "The Subset Fallback Rule",
-        "body": "思源宋體是子集，只含介面用到的字；玩家自己取的名字會有子集外的字，這些字落到 Songti TC／PMingLiU。所以玩家名的樣式不能依賴只有自架字型才有的效果（例如極細字重），退路字型也要讀得清楚。",
+        "name": "The Whole Font Rule",
+        "body": "思源宋體是整套自架、分片下載，玩家名字也用同一套字，不會一行裡混兩種字面。只有標題用的 Cactus Classical Serif 是子集（只含網站自己的字）；標題裡出現玩家名字時，名字落到思源宋體。",
         "section": "typography"
       },
       {

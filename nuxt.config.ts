@@ -43,5 +43,5 @@ export default defineNuxtConfig({
     }
   },
   vite: { define: { __AVALON_TEST_TABLE__: JSON.stringify(testTable) } },
-  css: ['~/assets/css/main.css']
+  css: ['~/assets/css/fonts.css', '~/assets/css/main.css']
 })

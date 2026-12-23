@@ -1,10 +1,7 @@
 <script setup>
 // Public rules only: nothing here knows of any room, seat or role that anybody holds.
 import { RULES, SIDE_WORDS } from '~/utils/rules-text.js'
-import { ROLES } from '~/utils/avalon.js'
 
-const nameOf = (id) => ROLES[id]?.name ?? id
-const seesText = (role) => (role.sees.length ? role.sees.map(nameOf).join('、') : '沒有')
 useHead({ title: '阿瓦隆｜規則說明' })
 </script>
 
@@ -59,8 +56,17 @@ useHead({ title: '阿瓦隆｜規則說明' })
             </ClientOnly>
             <div>
               <h3>{{ role.name }} <span class="rules-side" :class="role.allegiance">{{ SIDE_WORDS[role.allegiance] }}</span></h3>
-              <p>{{ role.description }}</p>
-              <p class="rules-sees"><b>開局看得到</b>{{ seesText(role) }}</p>
+              <template v-if="role.variants">
+                <div v-for="v in role.variants" :key="v.id" class="rules-variant">
+                  <p class="rules-variant-name">{{ v.name }}</p>
+                  <p>{{ v.description }}</p>
+                  <p class="rules-sees"><b>開局看得到</b>{{ v.seesText }}</p>
+                </div>
+              </template>
+              <template v-else>
+                <p>{{ role.description }}</p>
+                <p class="rules-sees"><b>開局看得到</b>{{ role.seesText }}</p>
+              </template>
             </div>
           </li>
         </ul>

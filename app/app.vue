@@ -16,7 +16,7 @@ const isPlay = computed(() => route.path.replace(/\/$/, '') === '/play')
         <img class="brand-seal" :src="sealUrl" alt="" width="42" height="42">
         <span class="brand-name">阿瓦隆<span>圓桌密儀</span></span>
       </NuxtLink>
-      <div class="top-note"><span class="status-dot"></span> {{ isPlay ? '每人一支手機' : '一支手機，輪流查看' }}</div>
+      <div v-if="isPlay" class="top-note"><span class="status-dot"></span> 每人一支手機</div>
     </header>
     <main id="main-content"><NuxtPage /></main>
     <footer class="footer"><span>每個人的命運，都只在此刻揭曉。</span><span>{{ isPlay ? '座位憑證只存在這支手機' : '角色資料僅留在此裝置' }}</span></footer>

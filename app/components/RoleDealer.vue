@@ -81,7 +81,7 @@ function chooseAgain() {
       </div>
       <p v-else class="rule-problem" role="alert">{{ list.problem }}</p>
       <p class="dealer-reminder">湖中女神、藍斯洛特的忠誠牌是遊戲中才進行的規則，這裡只發角色，請在桌上照規則進行。</p>
-      <button class="primary-button" type="button" :disabled="!!list.problem" @click="shuffle">開始發牌 <LineIcon name="arrow-right" /></button>
+      <div class="dealer-start"><button class="primary-button" type="button" :disabled="!!list.problem" @click="shuffle">開始發牌 <LineIcon name="arrow-right" /></button></div>
     </div>
 
     <div v-else-if="!finished" class="dealer-card" :class="revealed ? `role-card ${currentRole?.allegiance}` : 'handoff-card'" aria-live="polite">

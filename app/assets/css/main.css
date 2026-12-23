@@ -2,8 +2,7 @@
    Materials (wood, parchment, frame, shields, wax) arrive as --m-* variables from utils/materials.js. */
 
 @font-face { font-family: 'Cactus Classical Serif'; src: url('../fonts/cactus-classical-serif.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Noto Serif TC'; src: url('../fonts/noto-serif-tc-500.woff2') format('woff2'); font-weight: 400 600; font-display: swap; }
-@font-face { font-family: 'Noto Serif TC'; src: url('../fonts/noto-serif-tc-700.woff2') format('woff2'); font-weight: 700 900; font-display: swap; }
+/* Noto Serif TC comes in slices, one @font-face each: fonts.css, made by tools/subset-fonts.py. */
 
 :root {
   color-scheme: dark;
@@ -259,8 +258,11 @@ h1, h2, h3 { font-weight: 400; }
 .privacy-note { margin: 10px 0 0; display: flex; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 12px; }
 .handoff-card .privacy-dot { background: var(--crimson-bright); box-shadow: 0 0 0 3px rgb(168 52 47 / .25); }
 /* The letter opened. */
-.role-card { justify-content: center; animation: unroll .3s .12s cubic-bezier(.16, 1, .3, 1) both; transform-origin: 50% 0; }
-@keyframes unroll { from { transform: scaleY(.65); opacity: .4; } to { transform: none; opacity: 1; } }
+.role-card { justify-content: center; }
+/* The letter unfolds inside the card: only what is drawn on it moves. The card itself keeps its size
+   from the first frame, because a finger that leaves it closes the letter. */
+.role-card > :not(.seal-break) { animation: unroll .3s .12s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes unroll { from { transform: translateY(-10px); opacity: 0; } to { transform: none; opacity: 1; } }
 .role-topline { width: 100%; min-height: 30px; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
 .role-allegiance { padding: 4px 18px 5px; color: var(--parch-text); background: var(--royal); font-family: var(--title); font-size: 14px; letter-spacing: .18em; clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%); }
 .role-allegiance.evil { background: var(--crimson); }
@@ -472,7 +474,11 @@ h1, h2, h3 { font-weight: 400; }
 
 /* ---------- The carved table ---------- */
 .page-table, .lobby-table { padding: 2px 0; }
-.table-view { position: relative; width: 100%; max-width: 460px; aspect-ratio: 1 / 1.3; margin: 0 auto; }
+.table-view { position: relative; width: 100%; max-width: 460px; aspect-ratio: 1 / 1.3; margin: 0 auto; --spot-w: 74px; --shield-w: 72px; --shield-h: 50px; --name-size: 12px; --chip-size: 11px; }
+/* Seat sizes. A name of five characters fits on every shield. On the smallest table (310 × 403 px on a
+   360 px phone) a seat with three rows of tags is at most 76 px tall and 68 px wide, the clearance the
+   game keeps between seats (table-view.js CLEAR, and the room's own check), so neighbours never cover
+   each other there; every larger table gives more room than the seats grow. */
 .table-top {
   position: absolute;
   inset: 22% 23%;
@@ -492,11 +498,11 @@ h1, h2, h3 { font-weight: 400; }
 .table-view.round .table-top { inset: auto; top: 50%; left: 50%; width: 60%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); }
 .table-view.square .table-top { inset: 21% 22%; border-radius: 10px; background-position: center 44%, center, center; background-size: 54%, 240px, auto; padding-bottom: 8%; }
 .seat-ring { margin: 0; padding: 0; list-style: none; }
-.seat-spot { position: absolute; width: 74px; transform: translate(-50%, -50%); }
-.seat-card { position: relative; width: 100%; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: none; color: var(--ink); font: inherit; line-height: 1.25; text-align: center; }
+.seat-spot { position: absolute; width: var(--spot-w); transform: translate(-50%, -50%); }
+.seat-card { position: relative; width: 100%; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: none; color: var(--ink); font: inherit; line-height: 1.25; text-align: center; }
 button.seat-card { cursor: pointer; }
 /* Each seat is a heater shield with the name on its face. */
-.seat-name { width: 60px; height: 66px; padding: 18px 7px 0; display: block; overflow: hidden; background: var(--m-shield) center / 100% 100% no-repeat; color: var(--ink); font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; filter: drop-shadow(0 5px 5px rgb(0 0 0 / .55)); transition: filter .18s ease, transform .18s ease; }
+.seat-name { width: var(--shield-w); height: var(--shield-h); padding: calc(var(--shield-h) * .2) calc(var(--shield-w) * .075) 0; display: block; overflow: hidden; background: var(--m-shield) center / 100% 100% no-repeat; color: var(--ink); font-size: var(--name-size); line-height: 1.25; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; filter: drop-shadow(0 5px 5px rgb(0 0 0 / .55)); transition: filter .18s ease, transform .18s ease; }
 .seat-card.me .seat-name { background-image: var(--m-shield-me); }
 .seat-card.team .seat-name { background-image: var(--m-shield-team); }
 .seat-card.leader .seat-name { filter: drop-shadow(0 5px 5px rgb(0 0 0 / .55)) drop-shadow(0 0 5px rgb(201 164 92 / .55)); }
@@ -506,21 +512,29 @@ button.seat-card { cursor: pointer; }
 .seat-card.muted { opacity: .45; }
 .seat-card.p-away .seat-name, .seat-card.p-offline .seat-name { filter: grayscale(.7) brightness(.8) drop-shadow(0 5px 5px rgb(0 0 0 / .55)); }
 /* The host's crown sits in a small gold boss on the shield's corner. */
-.seat-host { position: absolute; top: -4px; left: 2px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--lacquer); box-shadow: inset 0 0 0 1.5px var(--gold); color: var(--gold-pale); }
-.seat-tags, .seat-marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
-.seat-tag, .seat-mark { padding: 1px 5px; border-radius: 2px; background: rgb(14 11 8 / .85); box-shadow: inset 0 0 0 1px rgb(201 164 92 / .3); color: var(--parch); font-size: 11px; line-height: 14px; white-space: nowrap; }
+.seat-host { position: absolute; top: -5px; left: calc(50% - var(--shield-w) / 2 - 4px); width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--lacquer); box-shadow: inset 0 0 0 1.5px var(--gold); color: var(--gold-pale); }
+/* Tags, marks, the Lady's answer and the guess share one wrapping block under the shield. */
+/* The block tucks a little over the shield's point, so three rows still clear the seat below. */
+.seat-chips { position: relative; max-width: 100%; margin-top: calc(var(--shield-h) * -.22); display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
+.seat-chosen + .seat-chips, .seat-drop-label + .seat-chips { margin-top: 0; }
+.seat-tags, .seat-marks { display: contents; }
+.seat-tag, .seat-mark, .seat-seen { padding: 0 3px; border-radius: 2px; background: rgb(14 11 8 / .85); box-shadow: inset 0 0 0 1px rgb(201 164 92 / .3); color: var(--parch); font-size: var(--chip-size); line-height: calc(var(--chip-size) + 2px); white-space: nowrap; }
+/* The Lady's answer, on the holder's table only: the side's own colour and word, never the guess's amber. */
+.seat-seen { color: var(--parch-text); font-weight: 700; box-shadow: inset 0 0 0 1px var(--gold); }
+.seat-seen.good { background: var(--royal); }
+.seat-seen.evil { background: var(--crimson); }
 .seat-tag.leader { color: var(--gold-pale); box-shadow: inset 0 0 0 1px var(--gold); }
 .seat-tag.lady, .lady-badge { color: var(--royal-soft); box-shadow: inset 0 0 0 1px rgb(169 188 230 / .6); }
 .seat-mark.approve { color: var(--parch-text); font-weight: 700; }
 .seat-mark.reject { color: rgb(234 220 188 / .75); }
 .seat-mark.done { color: var(--gold-pale); }
 .seat-mark.away { color: var(--crimson-soft); box-shadow: inset 0 0 0 1px rgb(240 165 154 / .5); }
-.seat-note { max-width: 100%; padding: 1px 5px; overflow: hidden; border-radius: 2px; background: rgb(14 11 8 / .85); color: var(--gold-pale); font-family: var(--title); font-size: 12px; font-style: italic; line-height: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.seat-note { max-width: 100%; padding: 0 3px; overflow: hidden; border-radius: 2px; background: rgb(14 11 8 / .85); color: var(--gold-pale); font-family: var(--title); font-size: var(--chip-size); font-style: italic; line-height: calc(var(--chip-size) + 2px); text-overflow: ellipsis; white-space: nowrap; }
 /* Under the shield come, in order: the ribbon of this pick, then the tags and marks. */
 .seat-card > * { order: 2; }
 .seat-card > .seat-name { order: 0; }
 .seat-card > .seat-chosen { order: 1; }
-.seat-chosen { margin-top: -12px; padding: 1px 10px 2px; background: var(--crimson); color: var(--parch-text); font-size: 11px; font-weight: 700; line-height: 15px; letter-spacing: .06em; clip-path: polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%, 8% 50%); }
+.seat-chosen { margin-top: -10px; padding: 1px 10px 2px; background: var(--crimson); color: var(--parch-text); font-size: 11px; font-weight: 700; line-height: 15px; letter-spacing: .06em; clip-path: polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%, 8% 50%); }
 .seat-drop-label { padding: 0 6px; background: var(--gold-deep); color: var(--parch-text); font-size: 11px; font-weight: 700; }
 .seat-drop { position: absolute; z-index: 1; width: 66px; height: 70px; display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%); border: 2px dashed var(--gold-pale); border-radius: 6px 6px 50% 50% / 6px 6px 40% 40%; background: rgb(14 11 8 / .55); color: var(--gold-pale); font-size: 12px; font-weight: 700; pointer-events: none; }
 .table-legend { color: var(--gold-soft); }
@@ -582,6 +596,11 @@ button.seat-card { cursor: pointer; }
 .rule-problem { margin: 0; padding: 8px 12px; background: #f1dccb; box-shadow: inset 0 0 0 1px var(--crimson-bright); color: var(--crimson); font-size: 13px; font-weight: 700; line-height: 1.5; }
 .rules-panel .text-button { align-self: center; }
 .dealer-setup { gap: 6px; }
+/* Choosing roles can be taller than a short phone: the card scrolls inside, and "開始發牌" stays
+   pinned to its bottom edge, always in reach. */
+.dealer-card.dealer-setup { overflow-y: auto; overscroll-behavior: contain; }
+.dealer-start { position: sticky; bottom: -10px; z-index: 2; width: 100%; display: flex; justify-content: center; padding: 12px 0 10px; background: linear-gradient(rgb(220 199 158 / 0), var(--parch-2) 40%); }
+.dealer-start .primary-button { margin-top: 0; }
 .dealer-setup h1 { margin: 0; color: var(--ink); font-family: var(--title); font-size: clamp(28px, 6vw, 36px); line-height: 1.25; letter-spacing: .08em; }
 .dealer-setup h1 em { color: var(--crimson); font-style: normal; }
 .dealer-rules { width: 100%; max-width: 380px; text-align: left; }
@@ -605,6 +624,8 @@ button.seat-card { cursor: pointer; }
 .lady-seen-row { margin: 2px 0 0; font-weight: 700; }
 .lady-seen-row.good { color: var(--royal); }
 .lady-seen-row.evil { color: var(--crimson-bright); }
+.game-history .lady-seen-row.good { color: var(--royal-soft); }
+.game-history .lady-seen-row.evil { color: var(--crimson-soft); }
 
 .page-enter-active, .page-leave-active { transition: opacity .16s ease, transform .16s ease; }
 .page-enter-from { opacity: 0; transform: translateY(5px); }
@@ -613,8 +634,10 @@ button.seat-card { cursor: pointer; }
 /* ---------- Phones ---------- */
 @media (max-width: 719px) {
   .game-page.hidden { display: none; }
-  /* In a game the ribbons sit flush on the bottom edge: no scroller padding under them. */
+  /* In a game the ribbons sit flush on the bottom edge: no scroller padding under them, and the
+     site footer steps aside (the boss, 20261223). The lobby and the home page keep it. */
   .play-scroll:has(> .game) { padding-bottom: 0; }
+  .site-shell:has(.game) .footer { display: none; }
   /* The ribbons stay at the bottom of the screen: the game leaves room under its last line for them,
      and anything scrolled into view (a focused button, a seat) stops above them and below the banners. */
   .game { padding-bottom: 72px; }
@@ -682,8 +705,15 @@ button.seat-card { cursor: pointer; }
   .landing { padding-inline: 12px; }
   .dealer-wrap { padding-inline: 8px; }
   .seat-row { grid-template-columns: 19px 23px 1fr 1fr; gap: 3px; }
-  .seat-spot { width: 66px; }
-  .seat-name { width: 56px; height: 62px; padding-top: 17px; font-size: 13px; }
+  .table-view { --spot-w: 68px; --shield-w: 68px; --shield-h: 42px; --name-size: 11px; --chip-size: 10px; }
+}
+
+@media (max-height: 740px) {
+  .dealer-setup { gap: 2px; }
+  .dealer-setup h1 { font-size: clamp(24px, 5.6vw, 30px); line-height: 1.15; }
+  .dealer-setup .card-prompt { margin-top: 2px; }
+  .dealer-rules .rule-check { min-height: 34px; }
+  .dealer-reminder { font-size: 11px; line-height: 1.4; }
 }
 
 @media (max-height: 560px) {
@@ -758,8 +788,7 @@ button.seat-card { cursor: pointer; }
   .game > .game-tools { grid-area: tools; }
   .lobby-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; gap: 18px 28px; }
   .lobby-grid > .lobby-banner { grid-column: 1 / -1; }
-  .seat-spot { width: 84px; }
-  .seat-name { width: 66px; height: 74px; padding-top: 21px; font-size: 15px; }
+  .table-view { --spot-w: 84px; --shield-w: 80px; --shield-h: 58px; --name-size: 13px; --chip-size: 11px; }
   .hold-card { min-height: 360px; }
 }
 /* The great hall: a wider room, the table larger on the left, the scrolls on the right. */
@@ -769,9 +798,9 @@ button.seat-card { cursor: pointer; }
   .game { grid-template-columns: minmax(0, 1fr) 400px; gap: 18px 48px; }
   .game > .page-table { justify-self: center; width: 100%; max-width: 640px; }
   /* The whole table fits on the screen; its shape stays the one every phone draws. */
-  .table-view { max-width: min(600px, calc((100dvh - 340px) / 1.3)); }
-  .seat-spot { width: 96px; }
-  .seat-name { width: 76px; height: 84px; padding-top: 24px; font-size: 16px; }
+  /* As much table as the screen holds, but never so small that the seats crowd each other: on a short
+     window the page scrolls instead. */
+  .table-view { max-width: clamp(440px, calc((100dvh - 340px) / 1.3), 600px); --spot-w: 96px; --shield-w: 88px; --shield-h: 64px; --name-size: 14px; --chip-size: 12px; }
   .tap-mode { top: -20px; padding-top: 24px; }
   /* A desktop reads from further away: the small print one step larger. */
   .footer { font-size: 13px; }
@@ -829,6 +858,8 @@ button.seat-card { cursor: pointer; }
 .rules-side.evil { color: var(--crimson-bright); }
 .rules-sees { margin-top: 2px !important; color: var(--ink-soft) !important; font-size: 13px !important; }
 .rules-sees b { margin-right: 6px; color: var(--gold-ink); font-family: var(--title); font-weight: 400; letter-spacing: .08em; }
+.rules-variant { margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgb(122 93 42 / .35); }
+.rules-variant-name { color: var(--gold-ink) !important; font-family: var(--title); font-size: 14px !important; letter-spacing: .06em; }
 .rules-list { margin: 0; display: grid; gap: 0; }
 .rules-list > div { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 12px; padding: 8px 0; border-top: 1px dashed rgb(122 93 42 / .45); }
 .rules-list > div:first-child { border-top: 0; }
@@ -850,4 +881,6 @@ button.seat-card { cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  .role-card > :not(.seal-break) { animation: none; }
+  .seal-break { display: none; }
 }

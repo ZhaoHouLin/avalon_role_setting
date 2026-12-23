@@ -9,6 +9,8 @@ const props = defineProps({
   presence: { type: Array, default: () => [] },
   notes: { type: Object, default: () => ({}) },
   noteLabels: { type: Object, default: () => ({}) },
+  // What this phone saw with the Lady of the Lake, by seat ('good' or 'evil'); only the holder has any.
+  seen: { type: Object, default: () => ({}) },
   showNotes: { type: Boolean, default: true },
   // While seats are chosen, a tap writes a note instead (the chosen seats stay as they are).
   tapNotes: { type: Boolean, default: false },
@@ -30,6 +32,7 @@ const emit = defineEmits(['seat', 'swap', 'place', 'choose'])
 
 const PRESENCE = { away: '斷線', offline: '離線' }
 const CHOSEN = { team: '出任務', assassin: '刺殺', lady: '查他' }
+const SIDE = { good: '正義', evil: '邪惡' }
 // The same table on every phone; this phone only marks its own seat.
 const places = computed(() => seatPlaces(props.players, props.shape))
 
@@ -162,11 +165,13 @@ function seatInfo(index) {
   const status = [mark.mark, mark.played && `${mark.played === '已出' ? '已出牌' : '還沒出牌'}`].filter(Boolean)
   const away = PRESENCE[props.presence[index]] ?? ''
   const note = props.showNotes && seat !== props.me ? props.noteLabels[props.notes[seat]] ?? '' : ''
+  const seen = SIDE[props.seen[seat]] ? props.seen[seat] : ''
   const words = [
     `從上方順時針第 ${seat} 位`, seat === props.me ? `${player.name}（你）` : player.name, player.isHost && '房主', ...tags, ...status,
-    away && (away === '斷線' ? '連線中斷' : '離線'), note && `我猜：${note}`, chosen(seat) && `已選${CHOSEN[props.choose.kind]}`
+    away && (away === '斷線' ? '連線中斷' : '離線'), seen && `湖中女神查到：${SIDE[seen]}`, note && `我猜：${note}`, chosen(seat) && `已選${CHOSEN[props.choose.kind]}`
   ]
-  return { seat, player, mark, tags, status, away, note, label: words.filter(Boolean).join('，') }
+  const chips = tags.length || mark.mark || mark.played || away || seen || note
+  return { seat, player, mark, tags, status, away, note, seen, chips, label: words.filter(Boolean).join('，') }
 }
 const seats = computed(() => props.players.map((_, index) => seatInfo(index)))
 const tappable = (seat) => (picking.value ? choosable(seat) : props.arrange || (props.canNote && seat !== props.me))
@@ -198,17 +203,22 @@ const tappable = (seat) => (picking.value ? choosable(seat) : props.arrange || (
           @pointercancel="up"
         >
           <span class="seat-name"><span v-if="item.player.isHost" class="seat-host"><LineIcon name="crown" /></span>{{ item.seat === me ? '你' : item.player.name }}</span>
-          <span v-if="item.tags.length" class="seat-tags">
-            <span v-for="tag in item.tags" :key="tag" class="seat-tag" :class="{ leader: tag === '隊長', lady: tag === '女神' }">{{ tag }}</span>
-          </span>
-          <span v-if="item.mark.mark || item.mark.played || item.away" class="seat-marks">
-            <span v-if="item.mark.mark" class="seat-mark" :class="item.mark.vote ?? (item.mark.mark.startsWith('已') ? 'done' : '')">{{ item.mark.mark }}</span>
-            <span v-if="item.mark.played" class="seat-mark" :class="{ done: item.mark.played === '已出' }">{{ item.mark.played === '已出' ? '已出' : '未出' }}</span>
-            <span v-if="item.away" class="seat-mark away">{{ item.away }}</span>
-          </span>
-          <span v-if="item.note" class="seat-note">猜 {{ item.note }}</span>
           <span v-if="chosen(item.seat)" class="seat-chosen">{{ CHOSEN[choose.kind] }}</span>
           <span v-if="swapWith === item.seat" class="seat-drop-label">換位</span>
+          <!-- Everything said about a seat shares one wrapping block under the shield, so a seat stays
+               short enough for its neighbours on the smallest table. -->
+          <span v-if="item.chips" class="seat-chips">
+            <span v-if="item.tags.length" class="seat-tags">
+              <span v-for="tag in item.tags" :key="tag" class="seat-tag" :class="{ leader: tag === '隊長', lady: tag === '女神' }">{{ tag }}</span>
+            </span>
+            <span v-if="item.mark.mark || item.mark.played || item.away" class="seat-marks">
+              <span v-if="item.mark.mark" class="seat-mark" :class="item.mark.vote ?? (item.mark.mark.startsWith('已') ? 'done' : '')">{{ item.mark.mark }}</span>
+              <span v-if="item.mark.played" class="seat-mark" :class="{ done: item.mark.played === '已出' }">{{ item.mark.played === '已出' ? '已出' : '未出' }}</span>
+              <span v-if="item.away" class="seat-mark away">{{ item.away }}</span>
+            </span>
+            <span v-if="item.seen" class="seat-seen" :class="item.seen">{{ SIDE[item.seen] }}</span>
+            <span v-if="item.note" class="seat-note">猜 {{ item.note }}</span>
+          </span>
         </component>
       </li>
     </ol>

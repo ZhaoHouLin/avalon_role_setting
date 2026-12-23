@@ -1,5 +1,5 @@
 <script setup>
-import { guide, questTrack, historyRows, skipState, ending, candidates, mySeat, pickSeat, ladyChoices, lancelotState } from '~/utils/game-guide.js'
+import { guide, questTrack, historyRows, skipState, ending, candidates, mySeat, pickSeat, ladyChoices, lancelotState, ladySeen, SIDE_NAMES } from '~/utils/game-guide.js'
 import { tableMarks, noteOptions } from '~/utils/table-view.js'
 
 const props = defineProps({
@@ -50,8 +50,13 @@ const lastCheck = computed(() => {
   const check = game.value.lady?.checks?.at(-1)
   if (!check || game.value.stage === 'over' || check.quest !== game.value.quest - 1) return null
   const holder = players.value[check.holder - 1]?.name ?? ''
-  return check.target ? { mine: check.holder === me.value, looked: true, text: `${holder} 用湖中女神查了 ${players.value[check.target - 1]?.name ?? ''}` } : { mine: false, looked: false, text: `${holder} 這次沒有用湖中女神` }
+  const target = players.value[check.target - 1]?.name ?? ''
+  // The holder's own phone is told the side; it says so here, in the open, as the boss asked.
+  const result = check.holder === me.value && SIDE_NAMES[check.side] ? { side: check.side, text: `你查到的：${target} 是${SIDE_NAMES[check.side]}陣營` } : null
+  return check.target ? { mine: check.holder === me.value, looked: true, result, text: `${holder} 用湖中女神查了 ${target}` } : { mine: false, looked: false, result: null, text: `${holder} 這次沒有用湖中女神` }
 })
+// Seats this phone looked at with the Lady, marked with their side on its own table for the whole game.
+const seen = computed(() => ladySeen(game.value, me.value))
 const lancelot = computed(() => lancelotState(game.value))
 // Whether this phone's Lancelot must fail now, in the game where the evil one has no choice.
 const mustFail = computed(() => game.value.lancelot?.variant === 2 && game.value.side === 'evil' && !!props.view.role?.id?.startsWith('lancelot-'))
@@ -183,6 +188,13 @@ function sendSimple(type) {
   emit('act', type, { step: game.value.step })
 }
 
+// The holder's own result for the Lady's use after a quest, in the history.
+function ladyRow(quest) {
+  const check = game.value.lady?.checks?.find((item) => item.quest === quest)
+  if (!check || check.holder !== me.value || !SIDE_NAMES[check.side]) return null
+  return { side: check.side, text: `你查到的：${players.value[check.target - 1]?.name ?? ''} 是${SIDE_NAMES[check.side]}陣營` }
+}
+
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 </script>
 
@@ -214,7 +226,7 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
     </div>
     <div v-if="lastCheck" class="play-panel lady-news" role="status">
       <strong>{{ lastCheck.text }}</strong>
-      <p v-if="lastCheck.mine" class="lady-pointer">你有新的秘密資訊：查到的結果在「我的角色」，按住才看得到</p>
+      <p v-if="lastCheck.result" class="lady-result" :class="lastCheck.result.side">{{ lastCheck.result.text }}</p>
       <p v-else-if="lastCheck.looked" class="play-meta">查到什麼只有持有者知道，他可以說，也可以說謊</p>
     </div>
 
@@ -320,7 +332,7 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
       <p v-if="choosing" class="choose-hint" role="status">{{ tapMode === 'note' ? `現在點座位是記筆記（${{ team: '隊伍', assassin: '刺殺對象', lady: '要查的人' }[choosing.kind]}不會變）` : { team: '現在點座位是選隊員', assassin: '現在點座位是選刺殺對象', lady: '現在點座位是選要查的人（灰色的不能查）' }[choosing.kind] }}</p>
       <PlayTable
         :players="players" :me="me" :shape="view.table" :marks="marks" :presence="live?.presence ?? []"
-        :notes="notes" :note-labels="noteLabels" :show-notes="showNotes" :can-note="true" :open="noteSeat" :center="center"
+        :notes="notes" :note-labels="noteLabels" :seen="seen" :show-notes="showNotes" :can-note="true" :open="noteSeat" :center="center"
         :choose="choosing" :tap-notes="!!choosing && tapMode === 'note'" :refused="refused" @seat="openNote" @choose="onChoose"
       />
       <div v-if="choosing?.kind === 'team'" class="pick-bar">
@@ -383,7 +395,7 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
           </template>
           <template v-else-if="row.kind === 'lady'">
             <strong>湖中女神 · {{ row.target ? `${row.holder} 查了 ${row.target}` : `${row.holder} 這次沒有用` }}</strong>
-            <span v-if="row.seen && players[game.lady.checks.find((check) => check.quest === row.quest)?.holder - 1]?.id === view.playerId">查到的結果在「我的角色」，按住才看得到</span>
+            <span v-if="row.seen && ladyRow(row.quest)" class="lady-seen-row" :class="ladyRow(row.quest).side">{{ ladyRow(row.quest).text }}</span>
           </template>
           <template v-else>
             <strong>第 {{ row.quest }} 次任務前翻忠誠牌 · {{ row.change ? '換邊' : '不變' }}</strong>

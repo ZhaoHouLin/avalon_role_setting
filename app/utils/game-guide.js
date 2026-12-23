@@ -76,6 +76,16 @@ export function myChecks(game, me, players) {
     .reverse()
 }
 
+// What this phone saw with the Lady of the Lake, by seat: { seat: 'good' | 'evil' }. The room sends
+// the side only to the phone that looked, so every other phone gets nothing to mark.
+export function ladySeen(game, me) {
+  const seen = {}
+  for (const check of game?.lady?.checks ?? []) {
+    if (check.holder === me && check.target && (check.side === 'good' || check.side === 'evil')) seen[check.target] = check.side
+  }
+  return seen
+}
+
 // The loyalty cards everybody can see, in words.
 export function lancelotState(game) {
   const lancelot = game?.lancelot

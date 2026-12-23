@@ -8,8 +8,8 @@ import { ROLES } from '../app/utils/avalon.js'
 import { ART_FALLBACK, roleArtFile } from '../app/utils/role-art.js'
 
 const roleIds = Object.keys(ROLES)
-// The boss's portraits (20261222); the minion has none yet.
-const PORTRAITS = ['merlin', 'percival', 'loyal-1', 'loyal-2', 'loyal-3', 'loyal-4', 'lancelot-good', 'assassin', 'morgana', 'mordred', 'oberon', 'lancelot-evil']
+// The boss's portraits (20261222), and the minion's (20261223).
+const PORTRAITS = ['merlin', 'percival', 'loyal-1', 'loyal-2', 'loyal-3', 'loyal-4', 'lancelot-good', 'assassin', 'morgana', 'mordred', 'oberon', 'lancelot-evil', 'minion']
 
 test('every portrait is a WebP of the same size, small enough for a phone', () => {
   for (const id of PORTRAITS) {
@@ -30,6 +30,11 @@ test('every role has a picture: a portrait, or the minion placeholder that says 
   }
   const svg = readFileSync(resolve('public/roles', ART_FALLBACK.minion), 'utf8')
   assert.match(svg, /data-placeholder="true"/, 'the minion placeholder must say so')
+})
+
+test('the minion now shows its own portrait; the placeholder stays only as the fallback', () => {
+  assert.equal(roleArtFile('minion'), 'minion.webp')
+  assert.ok(existsSync(resolve('public/roles', 'minion.webp')), 'the minion portrait is in place, so the placeholder is not shown')
 })
 
 test('the shared motifs are accessible scalable vectors', () => {

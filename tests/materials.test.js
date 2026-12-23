@@ -33,9 +33,19 @@ test('the stylesheet uses every material through its variable and never names a 
 })
 
 test('fonts are served from this site, never from Google', () => {
-  assert.doesNotMatch(css, /fonts\.(googleapis|gstatic)\.com/)
-  const faces = [...css.matchAll(/@font-face\s*\{[^}]*\}/g)].map((m) => m[0])
+  const fonts = readFileSync(resolve('app/assets/css/fonts.css'), 'utf8')
+  assert.doesNotMatch(css + fonts, /fonts\.(googleapis|gstatic)\.com/)
+  const faces = [...(css + fonts).matchAll(/@font-face\s*\{[^}]*\}/g)].map((m) => m[0])
   assert.ok(faces.length >= 2, 'the title face and the text face')
+  // The text face is the whole font in slices: every slice says which characters it holds.
+  const slices = faces.filter((face) => face.includes("'Noto Serif TC'"))
+  assert.ok(slices.length > 100, `Noto Serif TC in slices, found ${slices.length}`)
+  for (const face of slices) assert.match(face, /unicode-range:\s*U\+/)
+  const covers = (face, char) => /unicode-range:\s*([^;]+)/.exec(face)[1].split(',').some((part) => {
+    const [a, b = a] = part.trim().replace(/^U\+/i, '').split('-').map((hex) => parseInt(hex, 16))
+    return char.codePointAt(0) >= a && char.codePointAt(0) <= b
+  })
+  for (const char of '安哲熊君玲豪') assert.ok(slices.some((face) => covers(face, char)), `${char}, common in names, is in a slice`)
   for (const face of faces) {
     const url = /url\(['"]?([^'")]+)['"]?\)/.exec(face)?.[1]
     assert.ok(url && !/^https?:/.test(url), `font must be a local file: ${url}`)
