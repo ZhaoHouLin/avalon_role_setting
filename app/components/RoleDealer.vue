@@ -81,7 +81,7 @@ function chooseAgain() {
       </div>
       <p v-else class="rule-problem" role="alert">{{ list.problem }}</p>
       <p class="dealer-reminder">湖中女神、藍斯洛特的忠誠牌是遊戲中才進行的規則，這裡只發角色，請在桌上照規則進行。</p>
-      <button class="primary-button" type="button" :disabled="!!list.problem" @click="shuffle">開始發牌 <span aria-hidden="true">→</span></button>
+      <button class="primary-button" type="button" :disabled="!!list.problem" @click="shuffle">開始發牌 <LineIcon name="arrow-right" /></button>
     </div>
 
     <div v-else-if="!finished" class="dealer-card" :class="revealed ? `role-card ${currentRole?.allegiance}` : 'handoff-card'" aria-live="polite">
@@ -91,7 +91,7 @@ function chooseAgain() {
         <span class="letter-wax" aria-hidden="true"></span>
         <h1>請交給<br><em>第 {{ currentIndex + 1 }} 位玩家</em></h1>
         <p class="card-prompt">確認旁人看不見螢幕，再揭開你的身分。</p>
-        <button class="primary-button reveal-button" type="button" @click="advance">只讓我看見 <span aria-hidden="true">↗</span></button>
+        <button class="primary-button reveal-button" type="button" @click="advance">只讓我看見 <LineIcon name="arrow-up-right" /></button>
         <p class="privacy-note"><span class="privacy-dot"></span> 其餘玩家請移開視線</p>
       </template>
 
@@ -109,7 +109,7 @@ function chooseAgain() {
           <span class="knowledge-label">你掌握的資訊</span><p>{{ currentRole.hint }}</p>
         </div>
         <p v-else class="knowledge-muted">{{ currentRole.allegiance === 'evil' ? '你獨自潛伏，不知道其他邪惡玩家的身分。' : '你沒有額外的座位資訊。' }}</p>
-        <button class="primary-button" type="button" @click="advance">{{ currentIndex === playerCount - 1 ? '收起角色，查看座位' : '記住了，交給下一位' }} <span aria-hidden="true">→</span></button>
+        <button class="primary-button" type="button" @click="advance">{{ currentIndex === playerCount - 1 ? '收起角色，查看座位' : '記住了，交給下一位' }} <LineIcon name="arrow-right" /></button>
         <p class="privacy-note">看完請收起手機，再交給下一位。</p>
       </template>
     </div>
@@ -127,13 +127,13 @@ function chooseAgain() {
           <span class="seat-role" :class="role.allegiance">{{ role.name }}</span>
         </div>
       </div>
-      <button class="primary-button" type="button" @click="shuffle">重新洗牌 <span aria-hidden="true">⟳</span></button>
+      <button class="primary-button" type="button" @click="shuffle">重新洗牌 <LineIcon name="refresh" /></button>
       <button class="text-button" type="button" @click="chooseAgain">改選角色</button>
       <button class="text-button" type="button" @click="showSeats">再次查看座位表</button>
     </div>
 
     <div class="progress-track" role="progressbar" :aria-valuenow="assignedCount" :aria-valuemin="0" :aria-valuemax="playerCount" :aria-label="`已分配 ${assignedCount} 位玩家，共 ${playerCount} 位`">
-      <span :style="{ width: `${(assignedCount / playerCount) * 100}%` }"></span>
+      <span :style="{ transform: `scaleX(${assignedCount / playerCount})` }"></span>
     </div>
     <p class="progress-caption">{{ finished ? '角色分配完成' : `已完成 ${assignedCount} ／ ${playerCount} 位` }}</p>
   </section>

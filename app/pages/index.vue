@@ -29,9 +29,10 @@ onMounted(async () => {
       <h1>今夜，<br><em>幾人入席？</em></h1>
       <p class="landing-description">選好人數後，手機沿著圓桌傳遞。<br>每個人只看見自己的身分，不需主持人。</p>
       <div v-if="multiplayerApi" class="multi-entry">
-        <NuxtLink class="multi-link" to="/play">多人連線（每人一支手機） <span aria-hidden="true">↗</span></NuxtLink>
+        <NuxtLink class="multi-link" to="/play">多人連線（每人一支手機） <LineIcon name="arrow-up-right" /></NuxtLink>
         <NuxtLink v-if="lastRoom" class="multi-link quiet" :to="{ path: '/play', query: { room: lastRoom } }">回到房間 {{ lastRoom }}</NuxtLink>
       </div>
+      <NuxtLink class="rules-link" to="/rules">規則說明 <LineIcon name="arrow-right" /></NuxtLink>
       <div class="landing-footnote"><span>一場遊戲</span><span>五至十位玩家</span><span>不需主持人</span></div>
     </div>
 
@@ -44,7 +45,7 @@ onMounted(async () => {
         <NuxtLink v-for="count in playerCounts" :key="count" class="player-option" :to="`/${count}`" :aria-label="`${count} 位玩家，開始分配角色`">
           <span class="player-count">{{ String(count).padStart(2, '0') }}</span>
           <span class="player-label">位玩家</span>
-          <span class="option-arrow" aria-hidden="true">↗</span>
+          <LineIcon name="arrow-up-right" class="option-arrow" />
         </NuxtLink>
       </div>
       <div class="stage-footer"><span class="seal-mini" aria-hidden="true">✳</span><p>選定人數後，按席次逐一私下揭牌。<br><strong>請其他玩家暫時移開視線。</strong></p></div>

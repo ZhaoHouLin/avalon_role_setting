@@ -197,7 +197,7 @@ const tappable = (seat) => (picking.value ? choosable(seat) : props.arrange || (
           @pointerup="up"
           @pointercancel="up"
         >
-          <span class="seat-name"><span v-if="item.player.isHost" class="seat-host">★</span>{{ item.seat === me ? '你' : item.player.name }}</span>
+          <span class="seat-name"><span v-if="item.player.isHost" class="seat-host"><LineIcon name="crown" /></span>{{ item.seat === me ? '你' : item.player.name }}</span>
           <span v-if="item.tags.length" class="seat-tags">
             <span v-for="tag in item.tags" :key="tag" class="seat-tag" :class="{ leader: tag === '隊長', lady: tag === '女神' }">{{ tag }}</span>
           </span>
@@ -214,5 +214,5 @@ const tappable = (seat) => (picking.value ? choosable(seat) : props.arrange || (
     </ol>
     <div v-if="dropSpot" class="seat-drop" :style="{ left: `${dropSpot.x}%`, top: `${dropSpot.y}%` }" aria-hidden="true">放這裡</div>
   </div>
-  <p class="play-meta table-legend"><strong>隊長照順時針輪</strong><br>★ 房主 · 框線加粗的是你 · 黃底是這次的隊伍</p>
+  <p class="play-meta table-legend"><strong>隊長照順時針輪</strong><br><LineIcon name="crown" class="legend-crown" /> 房主 · 框線加粗的是你 · 金色盾牌是這次的隊伍</p>
 </template>

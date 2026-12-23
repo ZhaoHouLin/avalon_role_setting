@@ -559,7 +559,7 @@ onBeforeUnmount(() => {
           <button class="play-button" type="submit" :disabled="!!busy">{{ busy === 'join' ? '加入中…' : '加入房間' }}</button>
           <button class="text-button" type="button" :disabled="!!busy" @click="openClaim">我換了手機（原本就在這房）</button>
         </form>
-        <NuxtLink class="text-button play-back" to="/">← 回首頁</NuxtLink>
+        <div class="play-row play-back"><NuxtLink class="text-button" to="/">← 回首頁</NuxtLink><NuxtLink class="text-button" to="/rules">規則說明</NuxtLink></div>
       </template>
 
       <!-- A new phone asking for a seat -->
@@ -701,6 +701,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="play-row end">
+            <a class="text-button" :href="`${baseURL}rules/`" target="_blank" rel="noopener">規則說明（開新分頁）</a>
             <button v-if="!transfer" class="text-button" type="button" :disabled="!!busy" @click="makeTransfer">換手機</button>
             <button v-if="inLobby" class="text-button" type="button" :disabled="!!busy" @click="leave">離開房間</button>
           </div>

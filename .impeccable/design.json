@@ -1,762 +1,929 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T13:38:23.221Z",
+  "generatedAt": "2026-12-23T12:16:02Z",
   "title": "Design System: 阿瓦隆",
   "extensions": {
     "colorMeta": {
-      "felt": {
+      "gold": {
         "role": "primary",
-        "displayName": "桌布深藍",
-        "canonical": "#1b3850",
-        "oklch": "oklch(33.0% 0.055 245.5)",
+        "displayName": "金箔",
+        "canonical": "#c9a45c",
+        "oklch": "oklch(73.7% 0.101 82.7)",
         "tonalRamp": [
-          "#000c1a",
-          "#09273e",
-          "#28455e",
-          "#46657f",
-          "#6786a2",
-          "#89a9c6",
-          "#acceec",
-          "#e2f1fe"
+          "#110a00",
+          "#302101",
+          "#533b03",
+          "#785808",
+          "#9a772d",
+          "#bd9850",
+          "#e4be76",
+          "#ffecca"
         ]
       },
-      "felt-deep": {
+      "gold-pale": {
         "role": "primary",
-        "displayName": "桌布暗邊",
-        "canonical": "#12283a",
-        "oklch": "oklch(26.8% 0.044 245.2)",
+        "displayName": "淡金",
+        "canonical": "#e9c77f",
+        "oklch": "oklch(84.3% 0.098 85.1)",
         "tonalRamp": [
-          "#000c1a",
-          "#112739",
-          "#2e4558",
-          "#4c6479",
-          "#6d869b",
-          "#8fa9bf",
-          "#b2cde4",
-          "#e1f1ff"
+          "#110a00",
+          "#302100",
+          "#513c05",
+          "#775800",
+          "#98782f",
+          "#ba9a52",
+          "#e1c078",
+          "#ffedc7"
         ]
       },
-      "felt-top": {
+      "gold-soft": {
         "role": "primary",
-        "displayName": "桌布受光處",
-        "canonical": "#224763",
-        "oklch": "oklch(38.4% 0.064 243.4)",
+        "displayName": "舊金",
+        "canonical": "#b39363",
+        "oklch": "oklch(68.1% 0.075 77.1)",
         "tonalRamp": [
-          "#000c19",
-          "#002741",
-          "#204561",
-          "#406583",
-          "#6187a6",
-          "#83aacb",
-          "#a6cff0",
-          "#e1f1ff"
-        ]
-      },
-      "felt-centre": {
-        "role": "primary",
-        "displayName": "桌心亮面",
-        "canonical": "#28526f",
-        "oklch": "oklch(42.2% 0.067 241.0)",
-        "tonalRamp": [
-          "#000d18",
-          "#012840",
-          "#1c4662",
-          "#3c6684",
-          "#5d88a7",
-          "#7fabcc",
-          "#a2d0f2",
-          "#e0f1fe"
-        ]
-      },
-      "felt-centre-edge": {
-        "role": "primary",
-        "displayName": "桌心外圈",
-        "canonical": "#1f435c",
-        "oklch": "oklch(36.8% 0.060 241.3)",
-        "tonalRamp": [
-          "#000d19",
-          "#02283f",
-          "#22465f",
-          "#416680",
-          "#6287a3",
-          "#84aac8",
-          "#a7cfed",
-          "#e0f1fe"
-        ]
-      },
-      "felt-ink": {
-        "role": "neutral",
-        "displayName": "桌布主文字",
-        "canonical": "#e8eef3",
-        "oklch": "oklch(94.6% 0.009 242.8)",
-        "tonalRamp": [
-          "#080c0f",
-          "#212629",
-          "#3e4347",
-          "#5d6266",
-          "#7e8388",
-          "#a0a6aa",
-          "#c4cacf",
-          "#e9eff4"
-        ]
-      },
-      "felt-soft": {
-        "role": "neutral",
-        "displayName": "桌布說明字",
-        "canonical": "#a8bccb",
-        "oklch": "oklch(78.5% 0.031 240.3)",
-        "tonalRamp": [
-          "#010d17",
-          "#172733",
-          "#334451",
-          "#526471",
-          "#728593",
-          "#94a8b7",
-          "#b8ccdc",
-          "#dff1ff"
-        ]
-      },
-      "rail": {
-        "role": "secondary",
-        "displayName": "黃銅桌緣",
-        "canonical": "#b38f59",
-        "oklch": "oklch(67.2% 0.084 76.7)",
-        "tonalRamp": [
-          "#130900",
-          "#342100",
-          "#593b00",
-          "#7c5a23",
-          "#9f7c46",
-          "#c39e68",
-          "#e8c28b",
+          "#120900",
+          "#322001",
+          "#563a03",
+          "#755828",
+          "#967748",
+          "#b99969",
+          "#e0be8d",
           "#feecd1"
         ]
       },
-      "rail-soft": {
-        "role": "secondary",
-        "displayName": "舊黃銅",
-        "canonical": "#7d6744",
-        "oklch": "oklch(52.6% 0.058 78.6)",
+      "gold-deep": {
+        "role": "primary",
+        "displayName": "暗金",
+        "canonical": "#7a5d2a",
+        "oklch": "oklch(49.7% 0.078 79.4)",
         "tonalRamp": [
           "#120900",
-          "#332100",
-          "#533e1c",
-          "#735d3b",
-          "#957f5b",
-          "#b9a17c",
-          "#dec59f",
-          "#feeccf"
+          "#322000",
+          "#543a04",
+          "#755825",
+          "#967845",
+          "#b89966",
+          "#dfbf8a",
+          "#ffecce"
         ]
       },
-      "rack-wood": {
-        "role": "neutral",
-        "displayName": "牌架木頭",
-        "canonical": "#3a2c1d",
-        "oklch": "oklch(30.5% 0.032 68.1)",
-        "tonalRamp": [
-          "#140800",
-          "#302213",
-          "#4e3f2f",
-          "#6e5e4e",
-          "#907f6e",
-          "#b3a290",
-          "#d8c6b3",
-          "#feebd8"
-        ]
-      },
-      "rack-wood-deep": {
-        "role": "neutral",
-        "displayName": "牌架木頭暗面",
-        "canonical": "#2a2015",
-        "oklch": "oklch(25.2% 0.025 69.0)",
-        "tonalRamp": [
-          "#120902",
-          "#2d2318",
-          "#4b4034",
-          "#6b5f52",
-          "#8c8073",
-          "#b0a395",
-          "#d4c7b8",
-          "#faecdd"
-        ]
-      },
-      "bone": {
+      "gold-ink": {
         "role": "primary",
-        "displayName": "骨白牌面",
-        "canonical": "#efe6d2",
-        "oklch": "oklch(92.7% 0.028 86.6)",
+        "displayName": "金墨（羊皮紙小字）",
+        "canonical": "#614519",
+        "oklch": "oklch(41.2% 0.071 75.6)",
         "tonalRamp": [
-          "#100a01",
-          "#2b2415",
-          "#494131",
-          "#68604f",
-          "#8a826f",
-          "#ada491",
-          "#d1c8b5",
-          "#f7eeda"
-        ]
+          "#130900",
+          "#332000",
+          "#553a0b",
+          "#75582d",
+          "#96774c",
+          "#b8996c",
+          "#dfbe91",
+          "#ffebd1"
+        ],
+        "contrast": "6.51:1 on parch, 5.35:1 on parch-2"
       },
-      "bone-shade": {
-        "role": "primary",
-        "displayName": "骨白牌面下緣",
-        "canonical": "#dccfb3",
-        "oklch": "oklch(85.8% 0.040 86.1)",
-        "tonalRamp": [
-          "#110a00",
-          "#2e240c",
-          "#4c4129",
-          "#6b6047",
-          "#8d8167",
-          "#b0a489",
-          "#d5c8ac",
-          "#fbedd1"
-        ]
-      },
-      "bone-ink": {
-        "role": "neutral",
-        "displayName": "牌面說明字",
-        "canonical": "#5f574a",
-        "oklch": "oklch(46.1% 0.023 80.0)",
-        "tonalRamp": [
-          "#100a02",
-          "#2b2418",
-          "#484134",
-          "#686053",
-          "#8a8173",
-          "#ada495",
-          "#d1c8b9",
-          "#f7edde"
-        ]
-      },
-      "jade": {
+      "crimson": {
         "role": "secondary",
-        "displayName": "玉綠牌層",
-        "canonical": "#2d775c",
-        "oklch": "oklch(51.5% 0.086 165.9)",
+        "displayName": "封蠟深紅",
+        "canonical": "#7d1f22",
+        "oklch": "oklch(39.5% 0.128 23.7)",
         "tonalRamp": [
-          "#000f08",
-          "#012d1f",
-          "#034f38",
-          "#257056",
-          "#4a9376",
-          "#6eb699",
-          "#92dbbc",
-          "#c0ffe3"
+          "#1e0002",
+          "#4b0008",
+          "#75161b",
+          "#993a39",
+          "#be5b57",
+          "#e37c77",
+          "#feaba5",
+          "#fee9e7"
         ]
       },
-      "jade-deep": {
+      "crimson-bright": {
         "role": "secondary",
-        "displayName": "玉綠牌背暗面",
-        "canonical": "#1d5641",
-        "oklch": "oklch(40.9% 0.070 165.5)",
-        "tonalRamp": [
-          "#000f08",
-          "#022d1f",
-          "#124d39",
-          "#366e58",
-          "#589078",
-          "#7bb39b",
-          "#9ed8be",
-          "#c3fee3"
-        ]
-      },
-      "jade-ink": {
-        "role": "neutral",
-        "displayName": "玉綠刻字",
-        "canonical": "#1f6a4e",
-        "oklch": "oklch(47.1% 0.086 164.2)",
-        "tonalRamp": [
-          "#000f08",
-          "#022d1e",
-          "#064f37",
-          "#277054",
-          "#4c9375",
-          "#6fb697",
-          "#93dbba",
-          "#c1ffe2"
-        ]
-      },
-      "cinnabar": {
-        "role": "neutral",
-        "displayName": "硃砂刻字",
-        "canonical": "#b3302a",
-        "oklch": "oklch(51.1% 0.169 27.5)",
+        "displayName": "亮紅",
+        "canonical": "#962b27",
+        "oklch": "oklch(45.4% 0.143 26.7)",
         "tonalRamp": [
           "#1f0001",
-          "#4d0103",
-          "#800309",
-          "#ad2924",
-          "#d45046",
-          "#fd7568",
-          "#fdb4aa",
+          "#4a0305",
+          "#7b070d",
+          "#a22e2a",
+          "#c85249",
+          "#ee746a",
+          "#fdaca3",
           "#fee9e6"
         ]
       },
-      "navy-ink": {
-        "role": "neutral",
-        "displayName": "藏青刻字",
-        "canonical": "#1f3567",
-        "oklch": "oklch(34.0% 0.092 264.2)",
-        "tonalRamp": [
-          "#000331",
-          "#0d2151",
-          "#294073",
-          "#466096",
-          "#6681ba",
-          "#88a5df",
-          "#afc9fd",
-          "#e7efff"
-        ]
-      },
-      "tile-flat": {
-        "role": "neutral",
-        "displayName": "躺平牌",
-        "canonical": "#183a30",
-        "oklch": "oklch(31.9% 0.044 171.8)",
-        "tonalRamp": [
-          "#000f0a",
-          "#082c22",
-          "#284a3f",
-          "#476a5e",
-          "#688b7f",
-          "#8aaea2",
-          "#add3c6",
-          "#d2f9eb"
-        ]
-      },
-      "tile-flat-deep": {
-        "role": "neutral",
-        "displayName": "躺平牌暗面",
-        "canonical": "#12302a",
-        "oklch": "oklch(28.4% 0.038 178.5)",
-        "tonalRamp": [
-          "#000f0b",
-          "#0d2b25",
-          "#2b4942",
-          "#4a6961",
-          "#6a8a82",
-          "#8cada5",
-          "#b0d2c9",
-          "#d5f7ef"
-        ]
-      },
-      "tile-flat-ink": {
-        "role": "neutral",
-        "displayName": "躺平牌字",
-        "canonical": "#9fbfb2",
-        "oklch": "oklch(77.7% 0.039 168.7)",
-        "tonalRamp": [
-          "#000f09",
-          "#0f2b22",
-          "#2c493e",
-          "#4b695d",
-          "#6c8a7e",
-          "#8eada1",
-          "#b1d2c5",
-          "#d6f8ea"
-        ]
-      },
-      "lacquer": {
+      "crimson-soft": {
         "role": "secondary",
-        "displayName": "黑漆",
-        "canonical": "#0d0e0f",
-        "oklch": "oklch(16.3% 0.003 248.0)",
-        "tonalRamp": [
-          "#0a0b0c",
-          "#242526",
-          "#414243",
-          "#606163",
-          "#818284",
-          "#a4a5a7",
-          "#c8c9cb",
-          "#edeff0"
-        ]
-      },
-      "lacquer-edge": {
-        "role": "secondary",
-        "displayName": "黑漆受光邊",
-        "canonical": "#26282a",
-        "oklch": "oklch(27.6% 0.005 248.0)",
-        "tonalRamp": [
-          "#0a0b0d",
-          "#232527",
-          "#404244",
-          "#5f6164",
-          "#808385",
-          "#a3a5a8",
-          "#c7c9cc",
-          "#eceff1"
-        ]
-      },
-      "lacquer-ink": {
-        "role": "neutral",
-        "displayName": "黑漆面板說明字",
-        "canonical": "#b7b3ab",
-        "oklch": "oklch(76.8% 0.012 84.6)",
-        "tonalRamp": [
-          "#0e0b06",
-          "#28251e",
-          "#45423b",
-          "#64615a",
-          "#86827a",
-          "#a8a59d",
-          "#cdc9c0",
-          "#f2eee6"
-        ]
-      },
-      "led": {
-        "role": "tertiary",
-        "displayName": "紅色點陣燈",
-        "canonical": "#ff4b38",
-        "oklch": "oklch(66.9% 0.219 29.9)",
+        "displayName": "淡紅",
+        "canonical": "#f0a59a",
+        "oklch": "oklch(79.2% 0.091 28.5)",
         "tonalRamp": [
           "#1f0000",
-          "#4d0100",
-          "#7d0e05",
-          "#b70b01",
-          "#e83222",
-          "#fd7562",
-          "#fdb4a8",
+          "#460a07",
+          "#682923",
+          "#8a4840",
+          "#ad685e",
+          "#d1897e",
+          "#faaea3",
           "#fee9e5"
         ]
       },
-      "led-off": {
-        "role": "tertiary",
-        "displayName": "熄燈",
-        "canonical": "#3b1713",
-        "oklch": "oklch(25.8% 0.058 28.2)",
+      "wax-rim": {
+        "role": "secondary",
+        "displayName": "蠟的暗緣",
+        "canonical": "#5a1416",
+        "oklch": "oklch(31.3% 0.101 23.8)",
         "tonalRamp": [
-          "#1e0101",
-          "#3d1914",
-          "#5d3630",
-          "#7f554f",
-          "#a2756f",
-          "#c79891",
-          "#edbcb4",
-          "#ffe9e5"
+          "#1f0001",
+          "#4a0209",
+          "#6b2524",
+          "#8e4441",
+          "#b26460",
+          "#d68580",
+          "#fdaca6",
+          "#ffe9e7"
         ]
       },
-      "warn-ink": {
+      "wax-glint": {
+        "role": "secondary",
+        "displayName": "蠟的亮點",
+        "canonical": "#b4413a",
+        "oklch": "oklch(53.4% 0.151 26.9)",
+        "tonalRamp": [
+          "#1e0001",
+          "#4b0003",
+          "#7d0009",
+          "#a22f2b",
+          "#c7524a",
+          "#ed756a",
+          "#ffaba1",
+          "#fee9e6"
+        ]
+      },
+      "wax-text": {
+        "role": "secondary",
+        "displayName": "蠟上字",
+        "canonical": "#f8ead0",
+        "oklch": "oklch(94.1% 0.037 83.0)",
+        "tonalRamp": [
+          "#120a00",
+          "#2d220d",
+          "#493e29",
+          "#685c45",
+          "#887c64",
+          "#aa9d84",
+          "#d0c2a9",
+          "#fbedd3"
+        ]
+      },
+      "royal": {
+        "role": "tertiary",
+        "displayName": "皇家藍",
+        "canonical": "#22396b",
+        "oklch": "oklch(35.4% 0.092 263.8)",
+        "tonalRamp": [
+          "#000331",
+          "#0c204f",
+          "#263d70",
+          "#435c91",
+          "#617cb4",
+          "#819ed8",
+          "#a7c4fd",
+          "#e7efff"
+        ]
+      },
+      "royal-soft": {
+        "role": "tertiary",
+        "displayName": "淡藍",
+        "canonical": "#a9bce6",
+        "oklch": "oklch(79.5% 0.063 265.9)",
+        "tonalRamp": [
+          "#020725",
+          "#152243",
+          "#303f61",
+          "#4d5d82",
+          "#6b7da4",
+          "#8c9ec7",
+          "#b1c4ee",
+          "#e7effe"
+        ]
+      },
+      "hall": {
         "role": "neutral",
-        "displayName": "警示字",
-        "canonical": "#ffb4a8",
-        "oklch": "oklch(83.8% 0.090 29.2)",
+        "displayName": "大廳",
+        "canonical": "#15110d",
+        "oklch": "oklch(18.1% 0.010 67.1)",
         "tonalRamp": [
-          "#1f0000",
-          "#470c07",
-          "#6a2c25",
-          "#8d4c43",
-          "#b26d63",
-          "#d89084",
-          "#feb3a7",
-          "#ffe9e5"
+          "#0e0a07",
+          "#28231f",
+          "#443f3a",
+          "#625d58",
+          "#827c77",
+          "#a39d98",
+          "#c9c3bd",
+          "#f3ede7"
         ]
       },
-      "pencil": {
-        "role": "tertiary",
-        "displayName": "琥珀鉛筆",
-        "canonical": "#f2ab3c",
-        "oklch": "oklch(79.1% 0.147 74.1)",
+      "hall-2": {
+        "role": "neutral",
+        "displayName": "大廳燭光處",
+        "canonical": "#231a12",
+        "oklch": "oklch(22.6% 0.021 63.1)",
         "tonalRamp": [
-          "#130900",
-          "#352000",
-          "#5b3a02",
-          "#835705",
-          "#ae750c",
-          "#db951b",
-          "#ffbb56",
-          "#ffebd3"
+          "#110904",
+          "#2b221a",
+          "#483e35",
+          "#665b52",
+          "#867b71",
+          "#a89c92",
+          "#cec2b7",
+          "#f9ece1"
+        ]
+      },
+      "lacquer": {
+        "role": "neutral",
+        "displayName": "黑漆",
+        "canonical": "#0e0b08",
+        "oklch": "oklch(15.2% 0.008 68.3)",
+        "tonalRamp": [
+          "#0e0b08",
+          "#272320",
+          "#433f3b",
+          "#615d59",
+          "#817c78",
+          "#a29e99",
+          "#c8c3be",
+          "#f2eee9"
+        ]
+      },
+      "ribbon": {
+        "role": "neutral",
+        "displayName": "緞帶未選",
+        "canonical": "#2a1f15",
+        "oklch": "oklch(24.9% 0.025 63.6)",
+        "tonalRamp": [
+          "#120902",
+          "#2d2217",
+          "#493d32",
+          "#685b4f",
+          "#887a6e",
+          "#aa9c8f",
+          "#d0c1b4",
+          "#fbebde"
+        ]
+      },
+      "parch": {
+        "role": "neutral",
+        "displayName": "羊皮紙",
+        "canonical": "#eadcbc",
+        "oklch": "oklch(89.8% 0.045 87.2)",
+        "tonalRamp": [
+          "#110a00",
+          "#2d2207",
+          "#4a3e23",
+          "#695c40",
+          "#897c5f",
+          "#aa9d7f",
+          "#d1c3a4",
+          "#fbedcd"
+        ]
+      },
+      "parch-2": {
+        "role": "neutral",
+        "displayName": "羊皮紙下緣",
+        "canonical": "#dcc79e",
+        "oklch": "oklch(83.7% 0.059 83.9)",
+        "tonalRamp": [
+          "#110a00",
+          "#302100",
+          "#4f3d17",
+          "#6e5b35",
+          "#8e7b54",
+          "#b09c74",
+          "#d6c299",
+          "#ffecc9"
+        ]
+      },
+      "parch-text": {
+        "role": "neutral",
+        "displayName": "紙面亮字",
+        "canonical": "#f6e7c8",
+        "oklch": "oklch(93.2% 0.044 85.2)",
+        "tonalRamp": [
+          "#110a00",
+          "#2e2208",
+          "#4a3e24",
+          "#695c41",
+          "#897c60",
+          "#ab9d80",
+          "#d1c3a4",
+          "#fcedce"
+        ]
+      },
+      "paper-light": {
+        "role": "neutral",
+        "displayName": "紙上淺洗色",
+        "canonical": "#fffaeb",
+        "oklch": "oklch(98.5% 0.020 91.6)",
+        "tonalRamp": [
+          "#0e0b03",
+          "#282419",
+          "#444034",
+          "#625d51",
+          "#827d70",
+          "#a39e90",
+          "#c9c4b6",
+          "#f3eedf"
+        ]
+      },
+      "problem-paper": {
+        "role": "neutral",
+        "displayName": "錯誤紙",
+        "canonical": "#f1dccb",
+        "oklch": "oklch(90.7% 0.033 61.4)",
+        "tonalRamp": [
+          "#150800",
+          "#302013",
+          "#4d3c2e",
+          "#6c5a4b",
+          "#8c796a",
+          "#ae9a8a",
+          "#d4c0af",
+          "#ffeada"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "墨",
+        "canonical": "#2b1d12",
+        "oklch": "oklch(24.5% 0.029 59.0)",
+        "tonalRamp": [
+          "#140801",
+          "#2f2115",
+          "#4c3c30",
+          "#6b5a4d",
+          "#8b796c",
+          "#ad9a8d",
+          "#d3c0b2",
+          "#feeadc"
+        ]
+      },
+      "ink-body": {
+        "role": "neutral",
+        "displayName": "說明段落墨",
+        "canonical": "#3d2c1c",
+        "oklch": "oklch(30.8% 0.036 64.1)",
+        "tonalRamp": [
+          "#150800",
+          "#302010",
+          "#4e3c2b",
+          "#6d5a48",
+          "#8d7967",
+          "#af9a87",
+          "#d6c0ac",
+          "#ffead8"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "淡墨",
+        "canonical": "#5a4632",
+        "oklch": "oklch(41.0% 0.042 66.2)",
+        "tonalRamp": [
+          "#140800",
+          "#32200c",
+          "#4f3b28",
+          "#6e5945",
+          "#8f7963",
+          "#b19a84",
+          "#d7bfa8",
+          "#ffebd7"
+        ]
+      },
+      "wood-light": {
+        "role": "neutral",
+        "displayName": "木頭亮面",
+        "canonical": "#6b4626",
+        "oklch": "oklch(42.9% 0.069 60.2)",
+        "tonalRamp": [
+          "#160700",
+          "#381c01",
+          "#5a3616",
+          "#7a5434",
+          "#9c7453",
+          "#bf9573",
+          "#e6ba97",
+          "#feeadb"
+        ]
+      },
+      "wood": {
+        "role": "neutral",
+        "displayName": "木頭",
+        "canonical": "#5a3a20",
+        "oklch": "oklch(38.0% 0.060 58.7)",
+        "tonalRamp": [
+          "#160700",
+          "#391b01",
+          "#57371d",
+          "#77553b",
+          "#997559",
+          "#bb967a",
+          "#e2bb9e",
+          "#feeadc"
+        ]
+      },
+      "wood-dark": {
+        "role": "neutral",
+        "displayName": "木頭暗緣",
+        "canonical": "#2f1d10",
+        "oklch": "oklch(25.0% 0.036 56.1)",
+        "tonalRamp": [
+          "#160700",
+          "#311f12",
+          "#4f3b2d",
+          "#6e594a",
+          "#8f7869",
+          "#b19989",
+          "#d7bfae",
+          "#ffeadc"
+        ]
+      },
+      "groove": {
+        "role": "neutral",
+        "displayName": "桌緣刻槽",
+        "canonical": "#1d120a",
+        "oklch": "oklch(19.4% 0.024 56.8)",
+        "tonalRamp": [
+          "#130803",
+          "#2d2119",
+          "#4a3d34",
+          "#685a51",
+          "#897a70",
+          "#aa9b90",
+          "#d1c1b6",
+          "#fcebe0"
+        ]
+      },
+      "art-ground": {
+        "role": "neutral",
+        "displayName": "角色圖底",
+        "canonical": "#2b3542",
+        "oklch": "oklch(32.5% 0.027 255.1)",
+        "tonalRamp": [
+          "#040b16",
+          "#1b2531",
+          "#36414e",
+          "#545f6d",
+          "#737e8d",
+          "#94a0af",
+          "#b9c5d6",
+          "#e4f0fe"
+        ]
+      },
+      "qr-white": {
+        "role": "neutral",
+        "displayName": "QR 白",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
+        ]
+      },
+      "shadow": {
+        "role": "neutral",
+        "displayName": "影子黑",
+        "canonical": "#000000",
+        "oklch": "oklch(0.0% 0.000 0.0)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
         ]
       }
     },
     "typographyMeta": {
-      "numeral": {
-        "displayName": "點陣數字",
-        "purpose": "黑漆面板上每個畫面唯一的超大數字；桌機 76px。桌心面板與已選人數 30px。"
-      },
       "display": {
-        "displayName": "角色名",
-        "purpose": "角色牌上的角色名。"
+        "displayName": "display",
+        "purpose": "首頁大標"
+      },
+      "display-phone": {
+        "displayName": "display-phone",
+        "purpose": "首頁大標（800px 以下）"
+      },
+      "display-short": {
+        "displayName": "display-short",
+        "purpose": "首頁大標（矮螢幕）"
+      },
+      "numeral": {
+        "displayName": "numeral",
+        "purpose": "大家對照的確認數字"
+      },
+      "room-code": {
+        "displayName": "room-code",
+        "purpose": "房碼"
+      },
+      "role-name": {
+        "displayName": "role-name",
+        "purpose": "信打開後的角色名"
       },
       "headline": {
-        "displayName": "動作標題",
-        "purpose": "每頁的動作標題；按住看牌 26px、設定分段 22px、紀錄 20px。"
+        "displayName": "headline",
+        "purpose": "信封與發牌頁的大句"
+      },
+      "proclamation": {
+        "displayName": "proclamation",
+        "purpose": "結束公告、規則頁大標、座位表"
+      },
+      "proclamation-phone": {
+        "displayName": "proclamation-phone",
+        "purpose": "結束公告等在手機上"
+      },
+      "role-name-short": {
+        "displayName": "role-name-short",
+        "purpose": "角色名（矮螢幕）"
+      },
+      "title-compact": {
+        "displayName": "title-compact",
+        "purpose": "設定區標題（手機）、座位表（矮螢幕）"
+      },
+      "brand": {
+        "displayName": "brand",
+        "purpose": "橫幅品牌字"
       },
       "title": {
-        "displayName": "牌面字",
-        "purpose": "牌按鈕、品牌字（字距 .12em）、座位名 16px、角色牌架 18px。"
+        "displayName": "title",
+        "purpose": "面板標題"
+      },
+      "title-small": {
+        "displayName": "title-small",
+        "purpose": "小標題、規則頁角色名"
+      },
+      "task": {
+        "displayName": "task",
+        "purpose": "現在要做什麼、任務封蠟人數"
+      },
+      "button": {
+        "displayName": "button",
+        "purpose": "紅蠟按鈕、小旗、桌形選片"
+      },
+      "ribbon": {
+        "displayName": "ribbon",
+        "purpose": "緞帶分頁、規則連結、板面標題"
       },
       "body": {
-        "displayName": "說明",
-        "purpose": "全站基準字。"
+        "displayName": "body",
+        "purpose": "全站基準"
+      },
+      "body-strong": {
+        "displayName": "body-strong",
+        "purpose": "玩家名、選項名"
       },
       "body-small": {
-        "displayName": "小說明",
-        "purpose": "桌子下方說明、面板局勢句、選項說明。"
+        "displayName": "body-small",
+        "purpose": "面板說明、規則段落"
+      },
+      "caption": {
+        "displayName": "caption",
+        "purpose": "次要說明、紀錄"
       },
       "label": {
-        "displayName": "籌碼字",
-        "purpose": "座位底下的贊成／反對／隊長／你。"
+        "displayName": "label",
+        "purpose": "標籤、狀態、頁尾、步驟小字"
       },
-      "note": {
-        "displayName": "鉛筆字",
-        "purpose": "私人筆記，旋轉 -4°，只用琥珀色。"
+      "micro": {
+        "displayName": "micro",
+        "purpose": "盾牌下小標記、出任務緞帶、矮螢幕壓縮字；最小字"
       }
     },
+    "fonts": [
+      {
+        "family": "Cactus Classical Serif",
+        "file": "app/assets/fonts/cactus-classical-serif.woff2",
+        "weights": "400",
+        "license": "OFL"
+      },
+      {
+        "family": "Noto Serif TC",
+        "file": "app/assets/fonts/noto-serif-tc-500.woff2",
+        "weights": "400 600 (500 cut)",
+        "license": "OFL",
+        "subset": true
+      },
+      {
+        "family": "Noto Serif TC",
+        "file": "app/assets/fonts/noto-serif-tc-700.woff2",
+        "weights": "700 900",
+        "license": "OFL",
+        "subset": true
+      }
+    ],
     "shadows": [
       {
-        "name": "tile-rest",
-        "value": "0 6px 10px rgb(0 0 0 / .35)",
-        "purpose": "所有立著的牌。"
+        "name": "parchment",
+        "value": "0 10px 22px rgb(0 0 0 / .45)",
+        "purpose": "羊皮紙面板。"
       },
       {
-        "name": "tile-picked",
-        "value": "0 10px 16px rgb(0 0 0 / .45)",
-        "purpose": "被選上的座位牌（厚度 8px）。"
+        "name": "sealed-letter",
+        "value": "0 18px 30px rgb(0 0 0 / .55)",
+        "purpose": "按住看角色的信。"
       },
       {
-        "name": "role-tile-down",
-        "value": "0 18px 26px rgb(0 0 0 / .45)",
-        "purpose": "蓋著、往後傾 18° 的角色牌（厚度 12px）。"
-      },
-      {
-        "name": "console",
-        "value": "0 6px 14px rgb(0 0 0 / .35)",
-        "purpose": "頂端黑漆面板壓在桌布上。"
+        "name": "banner",
+        "value": "0 3px 0 -2px var(--gold-deep), 0 8px 18px rgb(0 0 0 / .45)",
+        "purpose": "頂端橫幅：第二條金線＋落影；底部緞帶列朝上。"
       },
       {
         "name": "table",
-        "value": "inset 0 0 0 6px rgb(0 0 0 / .18), 0 10px 24px rgb(0 0 0 / .35)",
-        "purpose": "桌布內圈暗邊與桌子落影。"
+        "value": "inset 0 0 0 3px var(--gold-deep), inset 0 0 0 5px #1d120a, inset 0 0 0 6px rgb(201 164 92 / .5), 0 14px 28px rgb(0 0 0 / .55)",
+        "purpose": "桌子的金邊、刻槽、亮邊與落影。"
       },
       {
-        "name": "chip",
-        "value": "0 2px 3px rgb(0 0 0 / .3)",
-        "purpose": "座位底下的籌碼。"
+        "name": "wax",
+        "value": "drop-shadow(0 4px 4px rgb(0 0 0 / .4))",
+        "purpose": "紅蠟按鈕（filter）。"
       },
       {
-        "name": "tile-flat",
-        "value": "inset 0 0 0 1px rgb(159 191 178 / .18)",
-        "purpose": "躺平（關掉）的牌，沒有落影。"
+        "name": "shield",
+        "value": "drop-shadow(0 5px 5px rgb(0 0 0 / .55))",
+        "purpose": "盾牌（filter）。"
+      },
+      {
+        "name": "shield-chosen",
+        "value": "drop-shadow(0 0 2px var(--gold)) drop-shadow(0 0 9px rgb(233 199 127 / .8))",
+        "purpose": "被選中、目標的盾牌；唯一的發光。"
+      },
+      {
+        "name": "seal",
+        "value": "drop-shadow(0 3px 3px rgb(0 0 0 / .5))",
+        "purpose": "任務封蠟、紀錄蠟封（filter）。"
       }
     ],
     "motion": [
       {
-        "name": "ease-tile",
+        "name": "hover",
+        "value": ".18s ease",
+        "purpose": "按鈕亮度、選項淡洗、盾牌上移。"
+      },
+      {
+        "name": "ease-unroll",
         "value": "cubic-bezier(.16, 1, .3, 1)",
-        "purpose": "牌的所有動作：按下、選中滑動、角色牌立起。"
+        "purpose": "信紙展開。"
       },
       {
-        "name": "tile-press",
-        "value": ".22s",
-        "purpose": "牌按下：transform、影子、厚度一起動。"
+        "name": "unroll",
+        "value": ".3s .12s",
+        "purpose": "按住後信紙從上往下展開（scaleY .65→1）。"
       },
       {
-        "name": "seat-slide",
-        "value": ".26s",
-        "purpose": "選中的座位往桌心滑。"
-      },
-      {
-        "name": "role-stand",
-        "value": ".26s",
-        "purpose": "角色牌 rotateX 70°→0 立起。"
+        "name": "seal-split",
+        "value": ".15s ease-in",
+        "purpose": "蠟封裂成兩半往左右飛開。"
       },
       {
         "name": "refuse",
         "value": ".32s cubic-bezier(.36, .07, .19, .97)",
-        "purpose": "超過人數時座位牌左右抖動拒絕。"
+        "purpose": "超過人數時盾牌左右抖。"
+      },
+      {
+        "name": "page",
+        "value": ".16s ease",
+        "purpose": "換頁淡入淡出加 4～5px 位移。"
       },
       {
         "name": "reduced-motion",
-        "value": "none",
-        "purpose": "prefers-reduced-motion 時關掉所有動畫與轉場。"
+        "value": ".01ms",
+        "purpose": "prefers-reduced-motion 時所有動畫與轉場關掉。"
       }
     ],
     "breakpoints": [
       {
-        "name": "phone-max",
-        "value": "480px",
-        "purpose": "手機單欄最大寬度。"
+        "name": "phone",
+        "value": "max-width: 719px",
+        "purpose": "遊戲三頁用底部緞帶切換。"
       },
       {
-        "name": "desktop",
-        "value": "1024px",
-        "purpose": "三頁並排（桌子／我的角色／紀錄）、隱藏底部牌架。"
+        "name": "compact",
+        "value": "max-width: 800px",
+        "purpose": "橫幅、首頁、一機傳閱改手機尺寸；金框 12px。"
+      },
+      {
+        "name": "narrow",
+        "value": "max-width: 440px",
+        "purpose": "盾牌縮到 56×62px。"
+      },
+      {
+        "name": "short",
+        "value": "max-height: 560px",
+        "purpose": "一機傳閱每個畫面壓進一屏。"
+      },
+      {
+        "name": "side-by-side",
+        "value": "min-width: 720px",
+        "purpose": "藏緞帶，遊戲兩欄、大廳兩欄。"
+      },
+      {
+        "name": "great-hall",
+        "value": "min-width: 1024px",
+        "purpose": "遊戲 1fr／400px，桌子整張塞進螢幕。"
+      },
+      {
+        "name": "three-column-lobby",
+        "value": "min-width: 1280px",
+        "purpose": "等候大廳三欄 300px／1fr／340px。"
       }
     ],
-    "tileThickness": [
-      {
-        "name": "flat",
-        "value": "0px"
-      },
-      {
-        "name": "pressed",
-        "value": "2px"
-      },
-      {
-        "name": "history",
-        "value": "3px"
-      },
-      {
-        "name": "quest-slot",
-        "value": "4px"
-      },
-      {
-        "name": "rest",
-        "value": "5px"
-      },
-      {
-        "name": "picked",
-        "value": "8px"
-      },
-      {
-        "name": "role-up",
-        "value": "10px"
-      },
-      {
-        "name": "role-down",
-        "value": "12px"
+    "materials": {
+      "source": "app/utils/materials.js",
+      "folder": "public/materials/",
+      "cssVariable": "--m-<kebab-name>，由 app.vue 掛在 .site-shell 上",
+      "swap": "把點陣圖放進 public/materials/，只改 MATERIALS 裡對應項目的檔名；其他檔案不寫材質檔名。frame 為九宮格（border-image 切 30）。",
+      "items": {
+        "wood": "wood.svg",
+        "parchment": "parchment.svg",
+        "frame": "frame.svg",
+        "shield": "shield.svg",
+        "shieldTeam": "shield-team.svg",
+        "shieldMe": "shield-me.svg",
+        "crest": "crest.svg",
+        "waxButton": "wax-button.svg",
+        "waxButtonPlain": "wax-button-plain.svg",
+        "waxSeal": "wax-seal.svg",
+        "sealPlain": "seal-plain.svg",
+        "sealGood": "seal-blue.svg",
+        "sealEvil": "seal-red.svg"
       }
-    ]
+    },
+    "secrecy": {
+      "roleArtShown": [
+        "按住的信（多人連線，按住期間）",
+        "一機傳閱：輪到的那個人揭牌時，以及傳完後的座位表",
+        "規則頁的公開肖像"
+      ],
+      "roleArtNever": [
+        "沒按住的任何畫面",
+        "設定頁（選角色、選規則）"
+      ]
+    }
   },
   "components": [
     {
-      "name": "牌按鈕",
+      "name": "紅蠟按鈕",
       "kind": "button",
-      "refersTo": "tile-button",
-      "description": "立起的骨白牌，所有主要動作；按下去變薄、下沉。",
-      "html": "<button class=\"ds-tile\">開始遊戲</button>",
-      "css": ".ds-tile{--felt:#1b3850;--felt-deep:#12283a;--felt-ink:#e8eef3;--felt-soft:#a8bccb;--rail:#b38f59;--rail-soft:#7d6744;--bone:#efe6d2;--bone-shade:#dccfb3;--jade:#2d775c;--jade-deep:#1d5641;--jade-ink:#1f6a4e;--cinnabar:#b3302a;--navy-ink:#1f3567;--lacquer:#0d0e0f;--lacquer-edge:#26282a;--led:#ff4b38;--led-off:#3b1713;--pencil:#f2ab3c;--display:'LXGW WenKai TC','Kaiti TC','DFKai-SB',serif;--sans:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;--led-face:'Doto',ui-monospace,monospace;background:linear-gradient(var(--jade),var(--jade)) bottom/100% 5px no-repeat,linear-gradient(var(--bone),var(--bone-shade));border:0;border-radius:7px;padding-bottom:5px;box-shadow:0 6px 10px rgb(0 0 0/.35);transition:transform .22s cubic-bezier(.16,1,.3,1),box-shadow .22s cubic-bezier(.16,1,.3,1);cursor:pointer;min-height:48px;padding:0 20px 5px;font:700 17px/1 var(--display);color:var(--lacquer);}.ds-tile:hover{box-shadow:0 8px 12px rgb(0 0 0/.4);}.ds-tile:active{transform:translateY(3px);box-shadow:0 3px 6px rgb(0 0 0/.35);}.ds-tile:focus-visible{outline:2px solid var(--rail);outline-offset:3px;}"
+      "refersTo": "wax-button",
+      "description": "一塊壓扁的紅蠟，所有主要動作；正式站的蠟形來自 wax-button.svg。",
+      "html": "<button class=\"ds-wax\">開始發牌 <svg class=\"ds-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 12h15M13 6l6 6-6 6\"/></svg></button>",
+      "css": ".ds-wax{--hall:#15110d;--hall-2:#231a12;--lacquer:#0e0b08;--gold:#c9a45c;--gold-soft:#b39363;--gold-deep:#7a5d2a;--gold-pale:#e9c77f;--gold-ink:#614519;--parch:#eadcbc;--parch-2:#dcc79e;--parch-text:#f6e7c8;--ink:#2b1d12;--ink-soft:#5a4632;--royal:#22396b;--royal-soft:#a9bce6;--crimson:#7d1f22;--crimson-bright:#962b27;--crimson-soft:#f0a59a;--title:'Cactus Classical Serif','Noto Serif TC','Songti TC',serif;--text:'Noto Serif TC','Songti TC','PMingLiU',serif;min-height:48px;padding:0 20px;display:inline-flex;align-items:center;gap:10px;border:0;border-radius:14px 10px 16px 12px / 12px 16px 10px 14px;background:radial-gradient(ellipse at 38% 30%,#b8463c,#7d1f22 60%,#561315);color:#f8ead0;font-family:var(--title);font-size:17px;letter-spacing:.14em;text-shadow:0 -1px 0 rgb(0 0 0 / .4);filter:drop-shadow(0 4px 4px rgb(0 0 0 / .4));cursor:pointer;transition:filter .18s ease,transform .18s ease}.ds-wax:hover{filter:drop-shadow(0 4px 4px rgb(0 0 0 / .4)) brightness(1.1)}.ds-wax:active{transform:translateY(1px)}.ds-wax:focus-visible{outline:2px solid var(--gold-pale);outline-offset:3px}.ds-wax .ds-icon{width:1.05em;height:1.05em;color:var(--gold-pale)}"
     },
     {
-      "name": "送出牌（Go）",
+      "name": "素蠟按鈕（還不能按）",
       "kind": "button",
-      "refersTo": "tile-button-go",
-      "description": "推進流程的牌：送出隊伍、確認；字用玉綠刻字。",
-      "html": "<button class=\"ds-tile-go\">送出隊伍</button>",
-      "css": ".ds-tile-go{--felt:#1b3850;--felt-deep:#12283a;--felt-ink:#e8eef3;--felt-soft:#a8bccb;--rail:#b38f59;--rail-soft:#7d6744;--bone:#efe6d2;--bone-shade:#dccfb3;--jade:#2d775c;--jade-deep:#1d5641;--jade-ink:#1f6a4e;--cinnabar:#b3302a;--navy-ink:#1f3567;--lacquer:#0d0e0f;--lacquer-edge:#26282a;--led:#ff4b38;--led-off:#3b1713;--pencil:#f2ab3c;--display:'LXGW WenKai TC','Kaiti TC','DFKai-SB',serif;--sans:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;--led-face:'Doto',ui-monospace,monospace;background:linear-gradient(var(--jade),var(--jade)) bottom/100% 5px no-repeat,linear-gradient(var(--bone),var(--bone-shade));border:0;border-radius:7px;padding-bottom:5px;box-shadow:0 6px 10px rgb(0 0 0/.35);transition:transform .22s cubic-bezier(.16,1,.3,1),box-shadow .22s cubic-bezier(.16,1,.3,1);cursor:pointer;min-height:48px;padding:0 20px 5px;font:700 17px/1 var(--display);color:var(--jade-ink);}.ds-tile-go:active{transform:translateY(3px);}.ds-tile-go:focus-visible{outline:2px solid var(--rail);outline-offset:3px;}.ds-tile-go:disabled{opacity:.55;cursor:not-allowed;}"
+      "refersTo": "wax-button-plain",
+      "description": "同一塊蠟沒上色：wax-button-plain.svg，字改墨色；不降透明度。",
+      "html": "<button class=\"ds-wax-plain\" disabled>送出隊伍</button>",
+      "css": ".ds-wax-plain{--hall:#15110d;--hall-2:#231a12;--lacquer:#0e0b08;--gold:#c9a45c;--gold-soft:#b39363;--gold-deep:#7a5d2a;--gold-pale:#e9c77f;--gold-ink:#614519;--parch:#eadcbc;--parch-2:#dcc79e;--parch-text:#f6e7c8;--ink:#2b1d12;--ink-soft:#5a4632;--royal:#22396b;--royal-soft:#a9bce6;--crimson:#7d1f22;--crimson-bright:#962b27;--crimson-soft:#f0a59a;--title:'Cactus Classical Serif','Noto Serif TC','Songti TC',serif;--text:'Noto Serif TC','Songti TC','PMingLiU',serif;min-height:48px;padding:0 20px;border:0;border-radius:14px 10px 16px 12px / 12px 16px 10px 14px;background:radial-gradient(ellipse at 38% 30%,#d1b98c,#b3976a 60%,#8f7650);color:var(--ink);font-family:var(--title);font-size:17px;letter-spacing:.14em;text-shadow:0 1px 0 rgb(255 243 214 / .5);filter:drop-shadow(0 4px 4px rgb(0 0 0 / .4));cursor:not-allowed}"
     },
     {
-      "name": "立起／躺平切換",
-      "kind": "chip",
-      "refersTo": "tile-flat",
-      "description": "開＝立起的骨白牌，關＝躺平的深綠牌。點座位時選人／記筆記的切換。",
-      "html": "<div class=\"ds-toggle\"><button class=\"ds-on\" aria-pressed=\"true\">選人</button><button class=\"ds-off\" aria-pressed=\"false\">記筆記</button></div>",
-      "css": ".ds-toggle{--felt:#1b3850;--felt-deep:#12283a;--felt-ink:#e8eef3;--felt-soft:#a8bccb;--rail:#b38f59;--rail-soft:#7d6744;--bone:#efe6d2;--bone-shade:#dccfb3;--jade:#2d775c;--jade-deep:#1d5641;--jade-ink:#1f6a4e;--cinnabar:#b3302a;--navy-ink:#1f3567;--lacquer:#0d0e0f;--lacquer-edge:#26282a;--led:#ff4b38;--led-off:#3b1713;--pencil:#f2ab3c;--display:'LXGW WenKai TC','Kaiti TC','DFKai-SB',serif;--sans:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;--led-face:'Doto',ui-monospace,monospace;display:flex;gap:6px;}.ds-toggle button{background:linear-gradient(var(--jade),var(--jade)) bottom/100% 5px no-repeat,linear-gradient(var(--bone),var(--bone-shade));border:0;border-radius:7px;padding-bottom:5px;box-shadow:0 6px 10px rgb(0 0 0/.35);transition:transform .22s cubic-bezier(.16,1,.3,1),box-shadow .22s cubic-bezier(.16,1,.3,1);cursor:pointer;min-height:36px;padding:0 12px 5px;font:700 15px/1 var(--display);color:var(--navy-ink);}.ds-toggle .ds-off{background:linear-gradient(#183a30,#12302a);color:#9fbfb2;font-weight:400;padding-bottom:0;transform:translateY(3px);box-shadow:inset 0 0 0 1px rgb(159 191 178/.18);}.ds-toggle .ds-off:hover{color:#c4dcd2;}.ds-toggle button:focus-visible{outline:2px solid var(--rail);outline-offset:3px;}"
+      "name": "次要按鈕（膠囊）",
+      "kind": "button",
+      "refersTo": "quiet-button",
+      "description": "透明底、1.5px 暗金內框的膠囊；在大廳上字改羊皮紙色、框改舊金。",
+      "html": "<button class=\"ds-quiet\">回到房間</button>",
+      "css": ".ds-quiet{--hall:#15110d;--hall-2:#231a12;--lacquer:#0e0b08;--gold:#c9a45c;--gold-soft:#b39363;--gold-deep:#7a5d2a;--gold-pale:#e9c77f;--gold-ink:#614519;--parch:#eadcbc;--parch-2:#dcc79e;--parch-text:#f6e7c8;--ink:#2b1d12;--ink-soft:#5a4632;--royal:#22396b;--royal-soft:#a9bce6;--crimson:#7d1f22;--crimson-bright:#962b27;--crimson-soft:#f0a59a;--title:'Cactus Classical Serif','Noto Serif TC','Songti TC',serif;--text:'Noto Serif TC','Songti TC','PMingLiU',serif;min-height:48px;padding:0 20px;border:0;border-radius:999px;background:transparent;color:var(--ink);font-family:var(--text);font-size:14px;letter-spacing:.04em;box-shadow:inset 0 0 0 1.5px var(--gold-deep);cursor:pointer;transition:background-color .18s ease}.ds-quiet:hover{background:rgb(201 164 92 / .18)}.ds-quiet:focus-visible{outline:2px solid var(--gold-pale);outline-offset:3px}"
     },
     {
-      "name": "分頁牌架",
+      "name": "羊皮紙面板",
+      "kind": "card",
+      "refersTo": "parchment-panel",
+      "description": "羊皮紙＋雙金線角花框（正式站用 border-image: var(--m-frame) 30 / 14px）。直角。",
+      "html": "<section class=\"ds-parch\"><h2>你的名字</h2><p>名字會寫在你的盾牌上。</p><input class=\"ds-input\" placeholder=\"例如：小明\"></section>",
+      "css": ".ds-parch{--hall:#15110d;--hall-2:#231a12;--lacquer:#0e0b08;--gold:#c9a45c;--gold-soft:#b39363;--gold-deep:#7a5d2a;--gold-pale:#e9c77f;--gold-ink:#614519;--parch:#eadcbc;--parch-2:#dcc79e;--parch-text:#f6e7c8;--ink:#2b1d12;--ink-soft:#5a4632;--royal:#22396b;--royal-soft:#a9bce6;--crimson:#7d1f22;--crimson-bright:#962b27;--crimson-soft:#f0a59a;--title:'Cactus Classical Serif','Noto Serif TC','Songti TC',serif;--text:'Noto Serif TC','Songti TC','PMingLiU',serif;max-width:320px;padding:10px 12px;display:flex;flex-direction:column;gap:10px;color:var(--ink);background:linear-gradient(var(--parch),var(--parch-2));border:1px solid var(--gold-deep);outline:1px solid var(--gold);outline-offset:-5px;box-shadow:0 10px 22px rgb(0 0 0 / .45);text-align:center}.ds-parch h2{margin:0;font-family:var(--title);font-size:24px;font-weight:400;letter-spacing:.1em}.ds-parch p{margin:0;color:var(--ink-soft);font-family:var(--text);font-size:13px;line-height:1.6}.ds-input{min-height:46px;padding:0 12px;border:0;border-radius:0;background:rgb(255 250 235 / .55);box-shadow:inset 0 0 0 1px rgb(122 93 42 / .5),inset 0 -2px 0 var(--gold-deep);color:var(--ink);font-family:var(--text);font-size:16px}.ds-input:focus-visible{outline:2px solid var(--crimson-bright);outline-offset:1px}"
+    },
+    {
+      "name": "盾牌座位",
+      "kind": "custom",
+      "refersTo": "shield-seat",
+      "description": "鳶形盾，名字寫在盾面；一般、自己（外框加粗）、這次的隊伍（金色盾面）三款；房主在左上角掛線條皇冠；選中加金色光暈和出任務緞帶。",
+      "html": "<div class=\"ds-seats\"><div class=\"ds-seat\"><svg class=\"ds-shield-art\" viewBox=\"0 0 80 92\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><defs><linearGradient id=\"pf3e7cb\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f3e7cb\"/><stop offset=\"1\" stop-color=\"#d9c398\"/></linearGradient></defs><path d=\"M3 3h74v34c0 26-17 42-37 52C20 79 3 63 3 37z\" fill=\"#7a5d2a\"/><path d=\"M6 6h68v31c0 23-15 38-34 47C21 75 6 60 6 37z\" fill=\"#c9a45c\"/><path d=\"M9 9h62v28c0 21-13 34-31 43C22 71 9 58 9 37z\" fill=\"url(#pf3e7cb)\"/></svg><span class=\"ds-host\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 18h16M5 15 4 7l5 4 3-6 3 6 5-4-1 8z\"/></svg></span><b>阿明</b></div><div class=\"ds-seat me\"><svg class=\"ds-shield-art\" viewBox=\"0 0 80 92\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><defs><linearGradient id=\"pf3e7cb\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f3e7cb\"/><stop offset=\"1\" stop-color=\"#d9c398\"/></linearGradient></defs><path d=\"M3 3h74v34c0 26-17 42-37 52C20 79 3 63 3 37z\" fill=\"#7a5d2a\"/><path d=\"M8 8h64v29c0 23-15 38-34 47C21 75 8 60 8 37z\" fill=\"#c9a45c\"/><path d=\"M9 9h62v28c0 21-13 34-31 43C22 71 9 58 9 37z\" fill=\"url(#pf3e7cb)\"/></svg><b>你</b></div><div class=\"ds-seat team picked\"><svg class=\"ds-shield-art\" viewBox=\"0 0 80 92\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><defs><linearGradient id=\"pf6dc94\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f6dc94\"/><stop offset=\"1\" stop-color=\"#d9b25e\"/></linearGradient></defs><path d=\"M3 3h74v34c0 26-17 42-37 52C20 79 3 63 3 37z\" fill=\"#7a5d2a\"/><path d=\"M6 6h68v31c0 23-15 38-34 47C21 75 6 60 6 37z\" fill=\"#c9a45c\"/><path d=\"M9 9h62v28c0 21-13 34-31 43C22 71 9 58 9 37z\" fill=\"url(#pf6dc94)\"/></svg><b>小華</b><i>出任務</i></div></div>",
+      "css": ".ds-seats{--hall:#15110d;--hall-2:#231a12;--lacquer:#0e0b08;--gold:#c9a45c;--gold-soft:#b39363;--gold-deep:#7a5d2a;--gold-pale:#e9c77f;--gold-ink:#614519;--parch:#eadcbc;--parch-2:#dcc79e;--parch-text:#f6e7c8;--ink:#2b1d12;--ink-soft:#5a4632;--royal:#22396b;--royal-soft:#a9bce6;--crimson:#7d1f22;--crimson-bright:#962b27;--crimson-soft:#f0a59a;--title:'Cactus Classical Serif','Noto Serif TC','Songti TC',serif;--text:'Noto Serif TC','Songti TC','PMingLiU',serif;display:flex;gap:18px;padding:16px;background:var(--hall)}.ds-seat{position:relative;width:60px;display:flex;flex-direction:column;align-items:center}.ds-shield-art{position:absolute;inset:0 0 auto;width:60px;height:66px;filter:drop-shadow(0 5px 5px rgb(0 0 0 / .55))}.ds-seat b{position:relative;width:60px;height:66px;padding:18px 7px 0;color:var(--ink);font-family:var(--text);font-size:14px;font-weight:700;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds-seat.picked .ds-shield-art{transform:translateY(-3px);filter:drop-shadow(0 0 2px var(--gold)) drop-shadow(0 0 9px rgb(233 199 127 / .8))}.ds-seat i{position:relative;margin-top:-12px;padding:1px 10px 2px;background:var(--crimson);color:var(--parch-text);font-family:var(--text);font-size:11px;font-style:normal;font-weight:700;clip-path:polygon(0 0,100% 0,92% 50%,100% 100%,0 100%,8% 50%)}.ds-host{position:absolute;z-index:1;top:-4px;left:2px;width:18px;height:18px;display:grid;place-items:center;border-radius:50%;background:var(--lacquer);box-shadow:inset 0 0 0 1.5px var(--gold);color:var(--gold-pale)}.ds-host .ds-icon{width:12px;height:12px}"
+    },
+    {
+      "name": "任務封蠟",
+      "kind": "custom",
+      "refersTo": "quest-seal",
+      "description": "五顆封蠟：未進行是素蠟、成功皇家藍、失敗深紅、目前這次外加金環；下面一定有字。",
+      "html": "<ol class=\"ds-quests\"><li class=\"good\"><span>2</span><small>成功</small></li><li class=\"evil\"><span>3</span><small>失敗</small></li><li class=\"now\"><span>2</span><small>第 3 次</small></li><li><span>3</span><small>第 4 次</small></li><li><span>3</span><small>第 5 次</small></li></ol>",
+      "css": ".ds-quests{--hall:#15110d;--hall-2:#231a12;--lacquer:#0e0b08;--gold:#c9a45c;--gold-soft:#b39363;--gold-deep:#7a5d2a;--gold-pale:#e9c77f;--gold-ink:#614519;--parch:#eadcbc;--parch-2:#dcc79e;--parch-text:#f6e7c8;--ink:#2b1d12;--ink-soft:#5a4632;--royal:#22396b;--royal-soft:#a9bce6;--crimson:#7d1f22;--crimson-bright:#962b27;--crimson-soft:#f0a59a;--title:'Cactus Classical Serif','Noto Serif TC','Songti TC',serif;--text:'Noto Serif TC','Songti TC','PMingLiU',serif;margin:0;padding:12px;display:grid;grid-template-columns:repeat(5,52px);gap:4px;list-style:none;background:var(--hall)}.ds-quests li{display:flex;flex-direction:column;align-items:center;gap:3px}.ds-quests span{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 40% 35%,#4a3826,#2f2318 70%,#1c140d);box-shadow:inset 0 0 0 3px #1c140d,inset 0 0 0 5px rgb(122 93 42 / .6);color:rgb(234 220 188 / .7);font-family:var(--title);font-size:19px;filter:drop-shadow(0 3px 3px rgb(0 0 0 / .5))}.ds-quests .good span{background:radial-gradient(circle at 40% 35%,#4a68a8,#22396b 70%,#14223f);color:var(--parch-text)}.ds-quests .evil span{background:radial-gradient(circle at 40% 35%,#b4413a,#7d1f22 70%,#5a1416);color:var(--parch-text)}.ds-quests .now span{color:var(--gold-pale);box-shadow:inset 0 0 0 3px #1c140d,inset 0 0 0 5px var(--gold)}.ds-quests small{color:var(--gold-soft);font-family:var(--text);font-size:12px}.ds-quests .good small{color:var(--royal-soft);font-weight:700}.ds-quests .evil small{color:var(--crimson-soft);font-weight:700}"
+    },
+    {
+      "name": "緞帶分頁",
       "kind": "nav",
-      "refersTo": "rack",
-      "description": "手機底部的木頭牌架，目前分頁立起，其他躺平；桌機隱藏。",
-      "html": "<nav class=\"ds-rack\" role=\"tablist\"><button role=\"tab\" aria-selected=\"true\">桌子</button><button role=\"tab\" aria-selected=\"false\">我的角色</button><button role=\"tab\" aria-selected=\"false\">紀錄</button></nav>",
-      "css": ".ds-rack{--felt:#1b3850;--felt-deep:#12283a;--felt-ink:#e8eef3;--felt-soft:#a8bccb;--rail:#b38f59;--rail-soft:#7d6744;--bone:#efe6d2;--bone-shade:#dccfb3;--jade:#2d775c;--jade-deep:#1d5641;--jade-ink:#1f6a4e;--cinnabar:#b3302a;--navy-ink:#1f3567;--lacquer:#0d0e0f;--lacquer-edge:#26282a;--led:#ff4b38;--led-off:#3b1713;--pencil:#f2ab3c;--display:'LXGW WenKai TC','Kaiti TC','DFKai-SB',serif;--sans:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;--led-face:'Doto',ui-monospace,monospace;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 14px;background:linear-gradient(#3a2c1d,#2a2015);border-top:2px solid var(--rail);}.ds-rack button{background:linear-gradient(var(--jade),var(--jade)) bottom/100% 5px no-repeat,linear-gradient(var(--bone),var(--bone-shade));border:0;border-radius:7px;padding-bottom:5px;box-shadow:0 6px 10px rgb(0 0 0/.35);transition:transform .22s cubic-bezier(.16,1,.3,1),box-shadow .22s cubic-bezier(.16,1,.3,1);cursor:pointer;min-height:44px;font:700 16px/1 var(--display);color:var(--navy-ink);}.ds-rack button[aria-selected=false]{background:linear-gradient(#183a30,#12302a);color:#9fbfb2;font-weight:400;padding-bottom:0;transform:translateY(3px);box-shadow:inset 0 0 0 1px rgb(159 191 178/.18);}.ds-rack button:focus-visible{outline:2px solid var(--rail);outline-offset:3px;}"
+      "refersTo": "ribbon-tab",
+      "description": "手機底部三條燕尾緞帶；選中的是深紅、垂得更長。720px 以上藏起來。",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button role=\"tab\" aria-selected=\"true\">桌子</button><button role=\"tab\" aria-selected=\"false\">我的角色</button><button role=\"tab\" aria-selected=\"false\">紀錄</button></div>",
+      "css": ".ds-tabs{--hall:#15110d;--hall-2:#231a12;--lacquer:#0e0b08;--gold:#c9a45c;--gold-soft:#b39363;--gold-deep:#7a5d2a;--gold-pale:#e9c77f;--gold-ink:#614519;--parch:#eadcbc;--parch-2:#dcc79e;--parch-text:#f6e7c8;--ink:#2b1d12;--ink-soft:#5a4632;--royal:#22396b;--royal-soft:#a9bce6;--crimson:#7d1f22;--crimson-bright:#962b27;--crimson-soft:#f0a59a;--title:'Cactus Classical Serif','Noto Serif TC','Songti TC',serif;--text:'Noto Serif TC','Songti TC','PMingLiU',serif;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:start;padding:0 18px 4px;background:linear-gradient(rgb(14 11 8 / .92),var(--lacquer));border-top:1px solid var(--gold-deep);box-shadow:0 -3px 0 -2px var(--gold-deep),0 -8px 16px rgb(0 0 0 / .45)}.ds-tabs button{min-height:50px;padding:0 4px 8px;border:0;background:#2a1f15;color:var(--gold-soft);font-family:var(--title);font-size:16px;letter-spacing:.1em;cursor:pointer;clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%)}.ds-tabs button[aria-selected=true]{min-height:56px;background:var(--crimson);color:var(--parch-text)}.ds-tabs button:focus-visible{outline:2px solid var(--gold-pale);outline-offset:-4px}"
     },
     {
-      "name": "座位牌與籌碼",
-      "kind": "custom",
-      "refersTo": "seat-tile",
-      "description": "桌上照真實順序排的名字牌，下面掛贊成／反對／隊長籌碼；選中時變厚、字轉玉綠。",
-      "html": "<div class=\"ds-seat\"><button class=\"ds-seat-tile\">阿哲<small>出任務</small></button><div class=\"ds-chips\"><span class=\"ds-chip ds-ok\">贊成</span><span class=\"ds-chip ds-no\">隊長</span></div></div>",
-      "css": ".ds-seat{--felt:#1b3850;--felt-deep:#12283a;--felt-ink:#e8eef3;--felt-soft:#a8bccb;--rail:#b38f59;--rail-soft:#7d6744;--bone:#efe6d2;--bone-shade:#dccfb3;--jade:#2d775c;--jade-deep:#1d5641;--jade-ink:#1f6a4e;--cinnabar:#b3302a;--navy-ink:#1f3567;--lacquer:#0d0e0f;--lacquer-edge:#26282a;--led:#ff4b38;--led-off:#3b1713;--pencil:#f2ab3c;--display:'LXGW WenKai TC','Kaiti TC','DFKai-SB',serif;--sans:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;--led-face:'Doto',ui-monospace,monospace;display:inline-grid;justify-items:center;gap:3px;}.ds-seat-tile{background:linear-gradient(var(--jade),var(--jade)) bottom/100% 5px no-repeat,linear-gradient(var(--bone),var(--bone-shade));border:0;border-radius:7px;padding-bottom:5px;box-shadow:0 6px 10px rgb(0 0 0/.35);transition:transform .22s cubic-bezier(.16,1,.3,1),box-shadow .22s cubic-bezier(.16,1,.3,1);cursor:pointer;width:70px;min-height:40px;display:grid;place-items:center;padding:3px 2px 11px;background:linear-gradient(var(--jade),var(--jade)) bottom/100% 8px no-repeat,linear-gradient(var(--bone),var(--bone-shade));box-shadow:0 10px 16px rgb(0 0 0/.45);font:700 16px/1.1 var(--display);color:var(--jade-ink);}.ds-seat-tile small{display:block;font:700 11px/1 var(--display);letter-spacing:.1em;margin-top:2px;}.ds-seat-tile:focus-visible{outline:2px solid var(--rail);outline-offset:3px;}.ds-chips{display:flex;gap:3px;}.ds-chip{font:700 12px/1 var(--display);padding:3px 5px 4px;border-radius:3px;background:var(--bone);box-shadow:0 2px 3px rgb(0 0 0/.3);}.ds-ok{color:var(--jade-ink);}.ds-no{color:var(--cinnabar);}"
+      "name": "小旗切換",
+      "kind": "chip",
+      "refersTo": "pennant-toggle",
+      "description": "選人時黏在頂端的兩面小旗「選人／記筆記」；按下是深紅。",
+      "html": "<div class=\"ds-pennants\"><span>點座位：</span><button aria-pressed=\"true\">選人</button><button aria-pressed=\"false\">記筆記</button></div>",
+      "css": ".ds-pennants{--hall:#15110d;--hall-2:#231a12;--lacquer:#0e0b08;--gold:#c9a45c;--gold-soft:#b39363;--gold-deep:#7a5d2a;--gold-pale:#e9c77f;--gold-ink:#614519;--parch:#eadcbc;--parch-2:#dcc79e;--parch-text:#f6e7c8;--ink:#2b1d12;--ink-soft:#5a4632;--royal:#22396b;--royal-soft:#a9bce6;--crimson:#7d1f22;--crimson-bright:#962b27;--crimson-soft:#f0a59a;--title:'Cactus Classical Serif','Noto Serif TC','Songti TC',serif;--text:'Noto Serif TC','Songti TC','PMingLiU',serif;display:flex;align-items:flex-start;gap:6px;padding:4px 8px 6px;background:var(--hall)}.ds-pennants span{min-height:40px;display:flex;align-items:center;color:var(--gold-soft);font-family:var(--text);font-weight:700}.ds-pennants button{flex:1;min-height:44px;padding:0 10px 8px;border:0;background:#2a1f15;color:var(--gold-soft);font-family:var(--title);font-size:17px;letter-spacing:.1em;cursor:pointer;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)}.ds-pennants button[aria-pressed=true]{background:var(--crimson);color:var(--parch-text)}.ds-pennants button:focus-visible{outline:2px solid var(--gold-pale);outline-offset:-4px}"
     },
     {
-      "name": "黑漆局勢面板",
-      "kind": "custom",
-      "refersTo": "console",
-      "description": "全桌共同的局勢：任務格、超大點陣人數、否決燈。",
-      "html": "<div class=\"ds-console\"><div class=\"ds-slots\"><span class=\"ds-slot ds-done\">成</span><span class=\"ds-slot ds-now\">3</span><span class=\"ds-slot\">4</span></div><div class=\"ds-big\"><b>3</b><small>人出任務</small></div><div class=\"ds-rej\">否決 <i class=\"on\"></i><i></i><i></i><i></i><i></i></div></div>",
-      "css": ".ds-console{--felt:#1b3850;--felt-deep:#12283a;--felt-ink:#e8eef3;--felt-soft:#a8bccb;--rail:#b38f59;--rail-soft:#7d6744;--bone:#efe6d2;--bone-shade:#dccfb3;--jade:#2d775c;--jade-deep:#1d5641;--jade-ink:#1f6a4e;--cinnabar:#b3302a;--navy-ink:#1f3567;--lacquer:#0d0e0f;--lacquer-edge:#26282a;--led:#ff4b38;--led-off:#3b1713;--pencil:#f2ab3c;--display:'LXGW WenKai TC','Kaiti TC','DFKai-SB',serif;--sans:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;--led-face:'Doto',ui-monospace,monospace;display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:end;padding:10px 16px 12px;background:linear-gradient(var(--lacquer-edge),var(--lacquer) 18%);border-bottom:2px solid var(--rail-soft);box-shadow:0 6px 14px rgb(0 0 0/.35);color:#b7b3ab;font:400 12px/1.5 var(--sans);}.ds-slots{display:flex;gap:6px;grid-row:span 2;}.ds-slot{width:30px;height:40px;border-radius:5px;display:grid;place-items:center;border:1px dashed #4a4c4f;color:#8e8b85;font:900 15px/1 var(--led-face);}.ds-slot.ds-done{border:0;background:linear-gradient(var(--jade),var(--jade)) bottom/100% 4px no-repeat,linear-gradient(var(--bone),var(--bone-shade));color:var(--jade-ink);font:700 17px/1 var(--display);}.ds-slot.ds-now{border:1px solid var(--led);color:var(--led);}.ds-big{display:flex;align-items:baseline;gap:8px;}.ds-big b{font:900 48px/.8 var(--led-face);color:var(--led);}.ds-big small{font-size:13px;}.ds-rej{display:flex;align-items:center;gap:5px;}.ds-rej i{width:9px;height:9px;border-radius:50%;background:var(--led-off);}.ds-rej i.on{background:var(--led);}"
-    },
-    {
-      "name": "送出列",
+      "name": "蠟封的信",
       "kind": "card",
-      "refersTo": "pick-bar",
-      "description": "桌子底下的動作列：已選人數（點陣）＋送出牌。",
-      "html": "<div class=\"ds-pick\"><p>已選 <b>2</b>／需要 3</p><button>送出隊伍</button></div>",
-      "css": ".ds-pick{--felt:#1b3850;--felt-deep:#12283a;--felt-ink:#e8eef3;--felt-soft:#a8bccb;--rail:#b38f59;--rail-soft:#7d6744;--bone:#efe6d2;--bone-shade:#dccfb3;--jade:#2d775c;--jade-deep:#1d5641;--jade-ink:#1f6a4e;--cinnabar:#b3302a;--navy-ink:#1f3567;--lacquer:#0d0e0f;--lacquer-edge:#26282a;--led:#ff4b38;--led-off:#3b1713;--pencil:#f2ab3c;--display:'LXGW WenKai TC','Kaiti TC','DFKai-SB',serif;--sans:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;--led-face:'Doto',ui-monospace,monospace;display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:8px 10px 8px 14px;border-radius:10px;background:rgb(13 14 15/.55);border:1px solid rgb(179 143 89/.45);}.ds-pick p{margin:0;font:400 13px/1.5 var(--sans);color:var(--felt-soft);}.ds-pick b{font:900 30px/1 var(--led-face);color:var(--led);}.ds-pick button{background:linear-gradient(var(--jade),var(--jade)) bottom/100% 5px no-repeat,linear-gradient(var(--bone),var(--bone-shade));border:0;border-radius:7px;padding-bottom:5px;box-shadow:0 6px 10px rgb(0 0 0/.35);transition:transform .22s cubic-bezier(.16,1,.3,1),box-shadow .22s cubic-bezier(.16,1,.3,1);cursor:pointer;min-height:48px;padding:0 20px 5px;font:700 17px/1 var(--display);color:var(--jade-ink);}.ds-pick button:active{transform:translateY(3px);}.ds-pick button:focus-visible{outline:2px solid var(--rail);outline-offset:3px;}"
-    },
-    {
-      "name": "鉛筆筆記",
-      "kind": "custom",
-      "refersTo": "pencil-note",
-      "description": "只存在這支手機的私人猜測，琥珀色、略斜，掛在座位底下。",
-      "html": "<span class=\"ds-pencil\">壞人？</span>",
-      "css": ".ds-pencil{--felt:#1b3850;--felt-deep:#12283a;--felt-ink:#e8eef3;--felt-soft:#a8bccb;--rail:#b38f59;--rail-soft:#7d6744;--bone:#efe6d2;--bone-shade:#dccfb3;--jade:#2d775c;--jade-deep:#1d5641;--jade-ink:#1f6a4e;--cinnabar:#b3302a;--navy-ink:#1f3567;--lacquer:#0d0e0f;--lacquer-edge:#26282a;--led:#ff4b38;--led-off:#3b1713;--pencil:#f2ab3c;--display:'LXGW WenKai TC','Kaiti TC','DFKai-SB',serif;--sans:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;--led-face:'Doto',ui-monospace,monospace;display:inline-block;font:400 14px/1 var(--display);color:var(--pencil);transform:rotate(-4deg);background:rgb(13 14 15/.7);padding:2px 5px;border-radius:3px;}"
-    },
-    {
-      "name": "角色牌（正面）",
-      "kind": "card",
-      "refersTo": "role-tile",
-      "description": "按住時立起的角色牌：陣營刻字框、固定比例角色圖、角色名、黑漆資訊框。",
-      "html": "<div class=\"ds-role\"><div class=\"ds-role-top\"><span class=\"ds-side\">亞瑟陣營</span><span>志豪</span></div><div class=\"ds-portrait\"></div><h3>梅林</h3><div class=\"ds-knows\"><b>你掌握的資訊</b><p>你知道的人：阿哲、佩君</p></div></div>",
-      "css": ".ds-role{--felt:#1b3850;--felt-deep:#12283a;--felt-ink:#e8eef3;--felt-soft:#a8bccb;--rail:#b38f59;--rail-soft:#7d6744;--bone:#efe6d2;--bone-shade:#dccfb3;--jade:#2d775c;--jade-deep:#1d5641;--jade-ink:#1f6a4e;--cinnabar:#b3302a;--navy-ink:#1f3567;--lacquer:#0d0e0f;--lacquer-edge:#26282a;--led:#ff4b38;--led-off:#3b1713;--pencil:#f2ab3c;--display:'LXGW WenKai TC','Kaiti TC','DFKai-SB',serif;--sans:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;--led-face:'Doto',ui-monospace,monospace;width:240px;border-radius:12px;padding-bottom:24px;background:linear-gradient(var(--jade),var(--jade)) bottom/100% 10px no-repeat,linear-gradient(var(--bone),var(--bone-shade));box-shadow:0 6px 10px rgb(0 0 0/.35);}.ds-role-top{display:flex;justify-content:space-between;align-items:center;padding:12px 14px 8px;font:400 13px/1 var(--sans);color:#5f574a;}.ds-side{font:700 15px/1 var(--display);padding:5px 8px;border-radius:4px;border:1.5px solid currentColor;color:var(--navy-ink);}.ds-portrait{margin:0 14px;aspect-ratio:292/300;border-radius:6px;background:#2b3542;box-shadow:inset 0 0 0 1px rgb(0 0 0/.4);}.ds-role h3{margin:0;padding:12px 14px 0;font:700 30px/1.1 var(--display);color:var(--lacquer);}.ds-knows{margin:10px 14px 0;padding:10px 12px;border-radius:6px;background:var(--lacquer);color:var(--bone);}.ds-knows b{display:block;font:700 13px/1.2 var(--display);color:var(--led);letter-spacing:.08em;margin-bottom:4px;}.ds-knows p{margin:0;font:400 15px/1.5 var(--sans);}"
+      "refersTo": "parchment-panel",
+      "description": "「我的角色」：每支手機一樣的蠟封信；按住時蠟封裂開、信紙展開，放開就封回去。",
+      "html": "<div class=\"ds-letter\" tabindex=\"0\" role=\"button\" aria-pressed=\"false\"><span class=\"ds-fold\"></span><span class=\"ds-seal\"></span><h3>按住查看<br><em>你的身分</em></h3><p>確認旁人看不見螢幕。放開就會蓋回去。</p></div>",
+      "css": ".ds-letter{--hall:#15110d;--hall-2:#231a12;--lacquer:#0e0b08;--gold:#c9a45c;--gold-soft:#b39363;--gold-deep:#7a5d2a;--gold-pale:#e9c77f;--gold-ink:#614519;--parch:#eadcbc;--parch-2:#dcc79e;--parch-text:#f6e7c8;--ink:#2b1d12;--ink-soft:#5a4632;--royal:#22396b;--royal-soft:#a9bce6;--crimson:#7d1f22;--crimson-bright:#962b27;--crimson-soft:#f0a59a;--title:'Cactus Classical Serif','Noto Serif TC','Songti TC',serif;--text:'Noto Serif TC','Songti TC','PMingLiU',serif;position:relative;max-width:320px;min-height:300px;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;color:var(--ink);background:linear-gradient(var(--parch),var(--parch-2));border:1px solid var(--gold-deep);outline:1px solid var(--gold);outline-offset:-5px;box-shadow:0 18px 30px rgb(0 0 0 / .55);text-align:center;cursor:pointer}.ds-letter:focus-visible{outline:2px solid var(--gold-pale);outline-offset:3px}.ds-fold{position:absolute;inset:0 0 auto;height:46%;background:linear-gradient(170deg,rgb(43 29 18 / .12),transparent 62%);clip-path:polygon(0 0,100% 0,50% 100%)}.ds-seal{position:relative;width:88px;height:88px;margin-bottom:12px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#b4413a,#7d1f22 70%,#5a1416);box-shadow:inset 0 0 0 6px rgb(90 20 22 / .6);filter:drop-shadow(0 6px 8px rgb(0 0 0 / .4))}.ds-letter h3{position:relative;margin:0;font-family:var(--title);font-size:28px;font-weight:400;line-height:1.25;letter-spacing:.08em}.ds-letter em{color:var(--crimson);font-style:normal}.ds-letter p{position:relative;margin:8px 0 0;color:var(--ink-soft);font-family:var(--text);font-size:13px;line-height:1.6}"
     }
   ],
   "narrative": {
-    "northStar": "電動麻將桌",
-    "overview": "每支手機就是一張電動麻將桌上的一個座位。整個畫面是一塊深藍桌布，桌布正中、畫面頂端各有一塊黑漆面板，用紅色點陣數字告訴全桌現在打到哪裡；所有能按的東西都是骨白色的麻將牌，立著是開、躺平是關；自己的角色是一張只朝自己立起來的牌。這個世界拒絕羊皮紙、金色、紋章那一套「亞瑟王奇幻」面板，也拒絕一般暗色網站的一疊圓角卡片。\n\n密度偏低、物件偏大：一個畫面只有一張桌子和一個大數字，說明文字永遠貼在它描述的即時狀態旁邊。材質是實物的：桌布有細微雜訊和中央亮、四周暗的光；牌有一層玉綠色的厚度露在底邊；黃銅細邊框住桌緣和木頭牌架。動作只有兩種語法：牌被按下去會變薄、下沉；被選中的座位牌往桌心滑、變厚、影子加深。角色牌只有正反兩面，翻起來是唯一的轉場。\n\n這份系統在第一階段樣稿（`design/phase1/`）落地，第二階段要搬進 Nuxt 正式站；目前 `app/assets/css/main.css` 仍是舊外觀，不屬於這份系統。",
+    "northStar": "燭光下的圓桌密儀",
+    "overview": "亞瑟王奇幻遊戲的正統做法，照原樣做足：一間燭光照著的暗色大廳，中間一張雕花木頭圓桌（或方桌），每個座位是一面騎士盾牌；規則和操作寫在金框羊皮紙上；任務結果是一排封蠟；你的角色是一封蠟封的信，按住才破封展開，放開就封回去。這是老闆選定的「熟悉的路」，不帶反諷，也不偷塞別的怪點子。\n\n畫面是暗底亮物：大廳近黑、帶頂端一圈燭光和四周暗角；能讀的東西放在羊皮紙上，能按的東西是紅色蠟塊，桌上的人是盾牌。金色只花在框線、標題和「被選中」上。陣營只有兩色：亞瑟的皇家藍、莫德雷德的深紅，而且一定配文字。材質（木紋、羊皮紙、金框、盾牌、封蠟）全部是 `public/materials/` 裡的檔案，用 `--m-*` 變數接進樣式，換成畫好的點陣圖不必動樣式表。\n\n密度中等：手機一次只看一頁（桌子、我的角色、紀錄，用底部緞帶切換），720px 以上並排，1024px 以上變成大廳。秘密優先於一切裝飾：沒按住的畫面在每支手機上一模一樣。",
     "keyCharacteristics": [
-      "深藍桌布佔滿整個畫面，不另做卡片底。",
-      "控制項就是麻將牌：立起＝開、躺平＝關。",
-      "黑漆面板＋紅色點陣數字只用來顯示全桌共同的局勢。",
-      "刻字三色：硃砂、玉綠、藏青，只出現在骨白牌面上。",
-      "琥珀色鉛筆只屬於存在這支手機上的私人筆記。",
-      "每個畫面只有一個超大的點陣數字。"
+      "近黑暖色大廳＋頂端燭光暈與四周暗角，內容直接站在大廳裡或放在羊皮紙上。",
+      "羊皮紙面板一律用 `border-image` 的雙金線角花框，不用圓角卡片。",
+      "主要按鈕是一塊紅蠟；還不能按時換成沒上色的素蠟。",
+      "座位是盾牌，任務是封蠟，分頁是緞帶，切換是小旗。",
+      "皇家藍＝亞瑟陣營、深紅＝莫德雷德陣營，永遠和文字一起出現。",
+      "線條小圖示自己畫，跟著文字顏色；房主是一頂小皇冠。"
     ],
     "rules": [
       {
-        "name": "The Reserved Pencil Rule",
-        "body": "琥珀色只給「只存在這支手機上的私人筆記」。任何共同畫面的強調、狀態或裝飾都不准用它。",
+        "name": "The Gold Leaf Rule",
+        "body": "金色只花在框線、標題、焦點和「被選中」上，不寫內文。羊皮紙上的小字要金色時只能用 gold-ink，不能用 gold、gold-soft 或 gold-deep。",
         "section": "colors"
       },
       {
-        "name": "The Lit Console Rule",
-        "body": "紅色點陣燈只亮在黑漆面板上，只顯示全桌共同的數字。桌布上、牌面上不出現 led 紅；要表達「反對／失敗」用刻字的硃砂。",
+        "name": "The Two Banners Rule",
+        "body": "皇家藍＝亞瑟陣營，深紅＝莫德雷德陣營，每次出現都配文字（亞瑟陣營、正義、成功／莫德雷德陣營、邪惡、失敗）。深紅同時是蠟和「選中」的顏色，所以陣營永遠靠字分辨，不靠色。",
         "section": "colors"
       },
       {
-        "name": "The Carved Ink Rule",
-        "body": "硃砂、玉綠、藏青是刻在牌上的墨，只出現在骨白面上，而且一定搭文字（贊成、反對、亞瑟陣營……），不靠顏色單獨表意。",
+        "name": "The Black Shadow Rule",
+        "body": "影子和暗角一律是純黑加透明度；光只有一種，是頂端的金色燭光。",
         "section": "colors"
       },
       {
-        "name": "The Three Materials Rule",
-        "body": "楷書＝刻在牌上的字，黑體＝說明，點陣＝LED 數字。牌面上不出現黑體標題，說明句不用楷書，點陣字不拿來排文字句子（房碼這類代號除外）。",
+        "name": "The Carved Title Rule",
+        "body": "仙人掌明朝只用來「刻字」：標題、按鈕、緞帶、數字、表頭。段落和說明一律用思源宋體。",
         "section": "typography"
       },
       {
-        "name": "The One Numeral Rule",
-        "body": "每個畫面只有一個超大點陣數字，其他數字都比它小一級以上。",
+        "name": "The Subset Fallback Rule",
+        "body": "思源宋體是子集，只含介面用到的字；玩家自己取的名字會有子集外的字，這些字落到 Songti TC／PMingLiU。所以玩家名的樣式不能依賴只有自架字型才有的效果（例如極細字重），退路字型也要讀得清楚。",
         "section": "typography"
       },
       {
-        "name": "The Standing Means On Rule",
-        "body": "開／選中＝牌立著（骨白、有厚度、有影子）；關／沒選＝牌躺平（深綠、厚度 0、下沉 3px、只有內框）。所有切換、分頁、選項都照這個語法，不另做勾選框或底色高亮。",
-        "section": "elevation"
+        "name": "The Same Table Rule",
+        "body": "每支手機上桌子的形狀、比例、座位位置都一樣；換螢幕大小只縮放，不改排列。",
+        "section": "layout"
       },
       {
-        "name": "The Thickness Is Depth Rule",
-        "body": "層次只用牌的厚度和柔和投影表達；不用硬邊位移影，不用發光。",
+        "name": "The Candlelight Rule",
+        "body": "會發光的只有「被選中」：選中／目標盾牌的金色光暈、隊長的淡光暈。其他東西只有落影，不發光。",
         "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** 讓桌布（felt 加雜訊與放射漸層）佔滿整個畫面，內容直接放在桌布上。",
-      "**Do** 所有可切換的控制項都做成牌：開＝立起的骨白牌，關＝躺平的深綠牌（厚度 0、下沉 3px）。",
-      "**Do** 共同局勢的數字放進黑漆面板、用紅色點陣字；每個畫面只有一個超大數字（手機 48px、桌機 76px）。",
-      "**Do** 刻字顏色一律搭文字：贊成／反對、亞瑟陣營／邪惡陣營。",
-      "**Do** 把說明句放在它描述的即時狀態旁邊（面板上的投票結果、桌子下的操作說明）。",
-      "**Do** 牌的動作用 .22～.26s `cubic-bezier(.16, 1, .3, 1)`，並尊重 `prefers-reduced-motion`（全部關掉）。",
-      "**Do** 所有角色圖用同一個比例和底色顯示。"
+      "**Do** 讓大廳（hall 加燭光暈和暗角）佔滿畫面；要讀的東西放羊皮紙面板，桌子、局勢板、紀錄直接站在大廳上。",
+      "**Do** 羊皮紙面板一律用 `--m-frame` 的 `border-image` 金框，直角。",
+      "**Do** 主要動作用紅蠟按鈕；還不能按時換成素蠟（`--m-wax-button-plain`），不要降透明度。",
+      "**Do** 換材質時只改 `app/utils/materials.js` 裡的檔名：把畫好的圖（png／webp）放進 `public/materials/`，在 MATERIALS 裡把對應那一項的檔名換掉。樣式表只認 `--m-<名稱>` 變數（例如 `waxButton` → `--m-wax-button`），其他檔案都不直接寫材質檔名。`frame` 是九宮格，換圖時要保持四角各 30 單位的切法；按鈕和盾牌會被拉伸填滿，圖要留透明邊。",
+      "**Do** 羊皮紙上的金色小字用 gold-ink（兩種紙色都在 5.3:1 以上）。",
+      "**Do** 陣營色一定配文字：亞瑟陣營／莫德雷德陣營、正義／邪惡、成功／失敗。",
+      "**Do** 角色圖只在三個地方出現：按住的信裡、一機傳閱輪到那個人揭牌時（以及傳完後那支手機上的座位表），和規則頁的公開肖像。所有角色圖用同一個拱窗或圓形、同一個 art-ground 底。",
+      "**Do** 新圖示照 `LineIcon.vue` 的畫法加：24 格、1.8 線寬、`currentColor`。",
+      "**Do** 動作用 .15～.32s，並尊重 `prefers-reduced-motion`（全部關掉）。"
     ],
     "donts": [
-      "**Don't** 用羊皮紙、金色、紋章那類「亞瑟王奇幻」面板。",
-      "**Don't** 用一疊暗色圓角卡片組版面。",
-      "**Don't** 在私人筆記以外的地方用琥珀色。",
-      "**Don't** 在黑漆面板以外的地方用 led 紅。",
-      "**Don't** 用硬邊位移影或發光表達層次；深度只來自牌的厚度和柔和投影。",
-      "**Don't** 讓蓋著的角色牌、畫面顏色或版面透露陣營；陣營色只在角色牌立起時出現。"
+      "**Don't** 在沒按住的畫面放角色圖、陣營色或任何會因角色不同而改變的東西；設定頁（選角色、選規則）永遠不放角色圖。",
+      "**Don't** 用金色（gold、gold-soft、gold-deep）在羊皮紙上寫小字。",
+      "**Don't** 用圓角卡片或玻璃面板組版面。",
+      "**Don't** 用帶色的影子或讓沒被選中的東西發光。",
+      "**Don't** 在樣式表或元件裡直接寫材質檔名，也不要用 CSS 重畫盾牌、蠟封這些材質。",
+      "**Don't** 用低於 11px 的字。",
+      "**Don't** 在標題上方加一行只是重說標題的小字（字距拉開的「第一步」「你的命運」那類）；步驟或房碼這種有實際資訊的才用 label。"
     ]
   }
 }
