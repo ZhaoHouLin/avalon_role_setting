@@ -474,7 +474,19 @@ h1, h2, h3 { font-weight: 400; }
 
 /* ---------- The carved table ---------- */
 .page-table, .lobby-table { padding: 2px 0; }
-.table-view { position: relative; width: 100%; max-width: 460px; aspect-ratio: 1 / 1.3; margin: 0 auto; --spot-w: 74px; --shield-w: 72px; --shield-h: 50px; --name-size: 12px; --chip-size: 11px; }
+.table-view { position: relative; width: 100%; max-width: 460px; aspect-ratio: 1 / 1.3; margin: 0 auto; container-type: inline-size; }
+/* Seat sizes follow the table's own width, not the window's: a seat never outgrows the room its
+   neighbours leave it. The smallest step is the one measured on the smallest table (310 px wide):
+   a seat at most 68 × 76 px, the clearance the game keeps between seats. */
+.seat-ring { --spot-w: 68px; --shield-w: 68px; --shield-h: 42px; --name-size: 11px; --chip-size: 10px; }
+@container (min-width: 400px) { .seat-ring { --spot-w: 74px; --shield-w: 72px; --shield-h: 50px; --name-size: 12px; --chip-size: 11px; } }
+@container (min-width: 460px) { .seat-ring { --spot-w: 84px; --shield-w: 80px; --shield-h: 58px; --name-size: 13px; --chip-size: 11px; } }
+@container (min-width: 520px) { .seat-ring { --spot-w: 96px; --shield-w: 88px; --shield-h: 64px; --name-size: 14px; --chip-size: 12px; } }
+/* Under the table first comes what confirms the pick (send the team, the assassination, the Lady's
+   look), then the legend: the seats and their button stay together on one screen. */
+.page-table > * { order: 2; }
+.page-table > .tap-mode, .page-table > .choose-hint, .page-table > .table-view { order: 0; }
+.page-table > .pick-bar { order: 1; }
 /* Seat sizes. A name of five characters fits on every shield. On the smallest table (310 × 403 px on a
    360 px phone) a seat with three rows of tags is at most 76 px tall and 68 px wide, the clearance the
    game keeps between seats (table-view.js CLEAR, and the room's own check), so neighbours never cover
@@ -710,7 +722,6 @@ button.seat-card { cursor: pointer; }
   .landing { padding-inline: 12px; }
   .dealer-wrap { padding-inline: 8px; }
   .seat-row { grid-template-columns: 19px 23px 1fr 1fr; gap: 3px; }
-  .table-view { --spot-w: 68px; --shield-w: 68px; --shield-h: 42px; --name-size: 11px; --chip-size: 10px; }
 }
 
 @media (max-height: 740px) {
@@ -787,13 +798,13 @@ button.seat-card { cursor: pointer; }
   .game > .game-board { grid-area: board; }
   .game > .game-guide { grid-area: guide; }
   .game > .game-act { grid-area: act; }
-  .game > .page-table { grid-area: table; position: sticky; top: 0; }
+  /* Scrolls with the page: a pinned table taller than the window hid its own lower half. */
+  .game > .page-table { grid-area: table; }
   .game > .page-role { grid-area: role; }
   .game > .page-history { grid-area: history; }
   .game > .game-tools { grid-area: tools; }
   .lobby-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; gap: 18px 28px; }
   .lobby-grid > .lobby-banner { grid-column: 1 / -1; }
-  .table-view { --spot-w: 84px; --shield-w: 80px; --shield-h: 58px; --name-size: 13px; --chip-size: 11px; }
   .hold-card { min-height: 360px; }
 }
 /* The great hall: a wider room, the table larger on the left, the scrolls on the right. */
@@ -802,11 +813,13 @@ button.seat-card { cursor: pointer; }
   .play-scroll.wide { width: min(1200px, 100%); }
   .game { grid-template-columns: minmax(0, 1fr) 400px; gap: 18px 48px; }
   .game > .page-table { justify-self: center; width: 100%; max-width: 640px; }
-  /* The whole table fits on the screen; its shape stays the one every phone draws. */
-  /* As much table as the screen holds, but never so small that the seats crowd each other: on a short
-     window the page scrolls instead. */
-  .table-view { max-width: clamp(440px, calc((100dvh - 340px) / 1.3), 600px); --spot-w: 96px; --shield-w: 88px; --shield-h: 64px; --name-size: 14px; --chip-size: 12px; }
-  .tap-mode { top: -20px; padding-top: 24px; }
+  /* The table and the button under it fit the window together (one scroll at most brings the
+     banners, the table and its button into view); its shape stays the one every phone draws, and
+     the seats shrink with it, never below the smallest table's. */
+  .table-view { max-width: clamp(310px, calc((100dvh - 300px) / 1.3), 600px); }
+  /* On a desktop the table is in view: the two banners sit in their place instead of following the
+     scroll over the top seats. */
+  .tap-mode { position: static; padding-top: 4px; }
   /* A desktop reads from further away: the small print one step larger. */
   .footer { font-size: 13px; }
   .brand-name span, .top-note { font-size: 14px; }
