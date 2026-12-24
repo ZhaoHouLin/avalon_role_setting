@@ -140,9 +140,9 @@ A room is deleted 6 hours after the last action (create, join, ready, start, lea
 
 Writes are kept down on purpose (each `put` and each `setAlarm` is a billed row):
 
-- A request that changes nothing (the same `ready`, the same `rules`, leaving a game twice) writes nothing.
-- Offline is always 2 minutes after the last time a seat went away: every leaving is written. Connecting writes nothing for the seat itself (online comes from the connection). Each leaving uses up one of the seat's reconnections, 20 at once and then one a minute; past that, a hello is answered by closing with `4429` and the phone tries again by itself a little later.
-- Each seat has its own allowance of lobby changes (`ready`, `rules`, `seats`, `kick`, `transfer`): 60 at once, then one every 30 seconds. Past it they get `429` with `{"error":"Too many changes from this seat"}` and nothing is written; nobody else's changes are held up. Joining draws on the room's allowance of joins (30, then one a minute; `{"error":"Too many joins in this room"}`).
+- A request that changes nothing (the same `ready`, the same `rules`, leaving a game twice) writes nothing. For a seat without a live connection, the time it was last seen over HTTP is not rewritten within 60 seconds (this is not the time it went away, which is always written).
+- Offline is always 2 minutes after the last time a seat went away: every leaving is written. Connecting writes nothing for the seat itself (online comes from the connection). Each leaving, and each press of leave during a game, uses up one of the seat's reconnections, 20 at once and then one a minute; past that, a hello is answered by closing with `4429` and the phone tries again by itself a little later.
+- Each seat has its own allowance of lobby changes (`ready`, `rules`, `seats`, `kick`, `transfer`): 60 at once, then one every 30 seconds. Past it they get `429` with `{"error":"Too many changes from this seat"}` and nothing is written; nobody else's changes are held up. Joining draws on the room's allowance of joins (30, then one a minute; `{"error":"Too many joins in this room"}`). Somebody who leaves the lobby and joins again from the same source keeps what their seat had used up; the room keeps only a short hash of the source for this.
 - A room writes at most 10,000 times in its life (at most 24 hours). Past that every change, game actions included, gets `429` with `{"error":"This room has made all the changes it can"}`, and hellos are closed with `4429`.
 - Leaving, approving somebody's return and completing a phone change are never refused for an allowance. Leaving closes the seat's connections only once it is stored.
 
@@ -154,6 +154,6 @@ Frontend integration is not implemented yet.
 
 Room codes in URLs are case-insensitive; responses always use uppercase.
 
-Creating and joining rooms are rate limited per source with Cloudflare Rate Limiting bindings: 10 creations, 60 joins (`claim`, `seats`, `ready`, `rules` and `transfer` requests included) and, separately, 60 WebSocket connections per 60 seconds. The source is `CF-Connecting-IP`: an IPv4 address as it is, an IPv6 address by its /64. Exceeding a limit returns `429` with `{"error":"Too many requests"}`. The counters are kept per Cloudflare location and are approximate, so treat them as abuse protection rather than an exact quota.
+Creating and joining rooms are rate limited per source with Cloudflare Rate Limiting bindings: 10 creations, 60 joins (`claim`, `seats`, `ready`, `rules`, `transfer` and `leave` requests included) and, separately, 60 WebSocket connections per 60 seconds. The source is `CF-Connecting-IP`: an IPv4 address as it is, an IPv6 address by its /64. Exceeding a limit returns `429` with `{"error":"Too many requests"}`. The counters are kept per Cloudflare location and are approximate, so treat them as abuse protection rather than an exact quota.
 
 `ALLOWED_ORIGINS` in `wrangler.jsonc` is the deployed setting and lists only the production frontend. Set local origins in the `dev` script in `package.json`, not in `wrangler.jsonc`; keep origins exact and avoid wildcard origins.

@@ -121,7 +121,7 @@ describe.each(["abort", "rematch"])("%s", (action) => {
     expect(Object.keys(dump.room).sort())
       .toEqual(["alarmAt", "budgets", "createdAt", "joins", "nextStep", "phase", "players", "roomCode", "table", "writes"]);
     for (const player of dump.room.players) {
-      expect(Object.keys(player).sort()).toEqual(["id", "isHost", "name", "ready", "token"]);
+      expect(Object.keys(player).filter((key) => key !== "source").sort()).toEqual(["id", "isHost", "name", "ready", "token"]);
     }
     expect((await join(room.call, room.code, "Newcomer")).status).toBe(201);
   });

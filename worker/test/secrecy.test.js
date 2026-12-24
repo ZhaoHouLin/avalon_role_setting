@@ -416,7 +416,9 @@ describe("quest cards", () => {
       expect(dump.room.game.cards).toEqual({});
       expect(dump.room.game.results).toEqual([{ quest: 1, team: [1, 3], successes: 1, fails: 1, success: false }]);
       for (const player of dump.room.players) {
-        expect(Object.keys(player).sort()).toEqual(["id", "isHost", "name", "ready", "role", "token"]);
+        // A player who joined also has `source`: a short hash of where they joined from, nothing about the game.
+        expect(Object.keys(player).filter((key) => key !== "source").sort()).toEqual(["id", "isHost", "name", "ready", "role", "token"]);
+        if (player.source !== undefined) expect(player.source).toMatch(/^[0-9a-f]{16}$/);
       }
     }
     const [first, second] = dumps.map((dump) => {
@@ -428,7 +430,8 @@ describe("quest cards", () => {
     expect(first).toBe(second);
     const [one, two] = dumps.map(({ room }) => ({
       keys: Object.keys(room).sort(),
-      players: room.players.map(({ id, token, ...rest }) => rest),
+      // id, token and where each joined from differ between the two rooms by chance.
+      players: room.players.map(({ id, token, source, ...rest }) => rest),
     }));
     expect(one).toEqual(two);
   });

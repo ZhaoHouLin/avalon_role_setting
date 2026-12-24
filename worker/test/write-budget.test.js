@@ -263,3 +263,74 @@ describe("rate limit keys", () => {
     expect(await response.json()).toEqual({ error: "Too many requests" });
   });
 });
+
+// Card 522: whatever one player causes is charged to their own seat or source.
+describe("one player's writes are charged to that player", () => {
+  it("coming back and leaving a game 300 times is held to the seat's reconnections", async () => {
+    const room = await table();
+    const leaver = room.sessions[2];
+    let letIn = 0;
+    const { rows, total } = await countWrites(async () => {
+      for (let i = 0; i < 300; i += 1) {
+        const connection = await connect(room);
+        connection.send({ type: "hello", token: leaver.token });
+        const first = await Promise.race([connection.next().then(() => "state"), connection.closed]);
+        if (first !== "state") continue;
+        letIn += 1;
+        // Each round from a new address: this measures the seat, not the rate limit.
+        expect((await send(client(), room.code, leaver, "leave", {})).status).toBe(200);
+      }
+    });
+    console.log(`300 rounds of hello and leave: ${letIn} let in, ${total} rows ${JSON.stringify(rows)}`);
+    expect(letIn).toBeLessThanOrEqual(RECONNECTS.burst + 1);
+    expect(total).toBeLessThanOrEqual(2 * RECONNECTS.burst + 10);
+    expect((await stored(room)).writes).toBeLessThan(ROOM_WRITE_CAP / 50);
+    // Everybody else plays on.
+    const { step, leader } = (await stored(room)).game;
+    expect((await send(client(), room.code, room.sessions[leader - 1], "team", { step, seats: [1, 2] })).status).toBe(200);
+    expect((await send(client(), room.code, room.sessions[0], "vote", { step: step + 1, approve: true })).status).toBe(200);
+    const again = await connect(room);
+    again.send({ type: "hello", token: room.sessions[3].token });
+    expect((await again.next()).type).toBe("state");
+  }, 120_000);
+
+  it("leave is rate limited per source", async () => {
+    const room = await table();
+    const call = client();
+    let response;
+    for (let i = 0; i < 121; i += 1) {
+      response = await send(call, room.code, room.sessions[2], "leave", {});
+      if (response.status === 429) break;
+    }
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({ error: "Too many requests" });
+  });
+
+  it("a seat without a live connection, in a room somebody has connected to, writes the same ready once", async () => {
+    const room = await table();
+    // Seat 3 has no connection now; the room knows about presence.
+    room.connections[2].ws.close(1000);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await edit(room, (value) => { value.phase = "lobby"; delete value.game; for (const p of value.players) p.ready = false; });
+    const { total } = await countWrites(async () => {
+      for (let i = 0; i < 100; i += 1) expect((await ready(client(), room.code, room.sessions[2], true)).status).toBe(200);
+    });
+    console.log(`100 identical ready requests from a seat with no connection: ${total} rows`);
+    expect(total).toBeLessThanOrEqual(2);
+  });
+
+  it("leaving the lobby and joining again from the same source keeps what the seat had used up", async () => {
+    const ip = "10.77.0.1";
+    const room = await lobby(4);
+    const first = await (await join(client(ip), room.code, "Comer")).json();
+    await useUpSeat(room, first);
+    expect((await send(client(), room.code, first, "leave", {})).status).toBe(200);
+    const again = await (await join(client(ip), room.code, "Comer again")).json();
+    const response = await transfer(client(), room.code, again);
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({ error: "Too many changes from this seat" });
+    // Somebody joining from elsewhere starts afresh.
+    const other = await (await join(client("10.77.0.2"), room.code, "Other")).json();
+    expect((await transfer(client(), room.code, other)).status).toBe(200);
+  }, 60_000);
+});

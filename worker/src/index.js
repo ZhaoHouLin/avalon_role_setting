@@ -19,8 +19,8 @@ const ALARM_TOLERANCE_MS = 60 * 1000;
 // An action pushes back the time the room is forgotten, but only in steps of this size: a request
 // repeated over and over must not be a write every time.
 const EXPIRY_STEP_MS = 10 * 60 * 1000;
-// When nobody is online and one comes back, the others' leaving times are moved up to now (so
-// that the first one back does not find all of them timed out), unless they are this recent.
+// A seat seen over HTTP is not written again within this time; and when nobody is online and one
+// comes back, the others' leaving times are moved up to now unless they are this recent.
 const PRESENCE_TOLERANCE_MS = 60 * 1000;
 const MAX_BODY_BYTES = 4096;
 const TAKEOVER_MS = 2 * 60 * 1000;
@@ -451,6 +451,10 @@ export class Room {
     dropEntry(room.live, "claims", player.id);
     const now = Date.now();
     if (!room.live || seatSockets(this.state, player.id).some((ws) => isFresh(this.state, ws, now))) return;
+    // A request repeated over HTTP is not a write each time. This is the time the seat was last
+    // seen, not the time it went away, which every leaving writes exactly.
+    const at = room.live.away[player.id];
+    if (at && now - at < PRESENCE_TOLERANCE_MS) return;
     room.live.away[player.id] = now;
   }
 
@@ -605,7 +609,7 @@ export class Room {
   }
 
   async join(request) {
-    const { name, id, token } = await request.json();
+    const { name, id, token, source } = await request.json();
     const room = await this.load();
     if (!room) return error(404, "Room not found");
     if (room.phase !== "lobby") return error(409, "Game already started");
@@ -614,6 +618,9 @@ export class Room {
       return error(409, "Name already in use");
     }
     const newcomer = { id, name, ready: false, isHost: false, token };
+    // Somebody who left this lobby and joins again from the same place keeps what they had used up.
+    const carried = source ? room.departed?.[source] : null;
+    if (source) newcomer.source = source;
     const spot = placed(room) ? freeSpot(room) : null;
     if (spot) {
       // Where nobody is in the way, taking its turn by the angle.
@@ -626,6 +633,12 @@ export class Room {
       room.players.push(newcomer);
     }
     if (room.live) room.live.away[id] = Date.now();
+    if (carried) {
+      if (carried.budget) room.budgets = { ...room.budgets, [id]: carried.budget };
+      if (carried.reconnects && room.live) room.live.reconnects = { ...room.live.reconnects, [id]: carried.reconnects };
+      delete room.departed[source];
+      if (!Object.keys(room.departed).length) delete room.departed;
+    }
     await this.save(room, { join: true });
     return Response.json({ ...publicRoom(room), playerId: id, token }, { status: 201 });
   }
@@ -770,6 +783,10 @@ export class Room {
     delete room.live?.left?.[player.id];
     dropEntry(room.live, "transfers", player.id);
     dropEntry(room.live, "claims", player.id);
+    // What the seat had used up stays with where it joined from, for as long as the room lasts.
+    const budget = room.budgets?.[player.id];
+    const reconnects = room.live?.reconnects?.[player.id];
+    if (player.source && (budget || reconnects)) room.departed = { ...room.departed, [player.source]: { budget, reconnects } };
     dropEntry(room.live, "reconnects", player.id);
     if (room.budgets) delete room.budgets[player.id];
     for (const claim of Object.values(room.live?.claims ?? {})) {
@@ -926,6 +943,9 @@ export class Room {
         dropEntry(room.live, "claims", player.id);
         room.live.away[player.id] = 0;
         room.live.left = { ...room.live.left, [player.id]: now };
+        // Leaving counts as going away: it uses up one of the seat's reconnections, so that coming
+        // back and leaving over and over is held to them. Leaving itself is never refused.
+        room.live.reconnects = { ...room.live.reconnects, [player.id]: useAllowance(room.live.reconnects?.[player.id], RECONNECTS, now) ?? { left: 0, at: now } };
         addNotice(room, "left", player.name, now);
       }
     } else if (room.players.length === 1) {
@@ -1030,6 +1050,12 @@ export class Room {
   }
 }
 
+// Where a request comes from, kept in the room only as a short hash of its source key.
+async function sourceHash(request) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sourceKey(request.headers.get("CF-Connecting-IP"))));
+  return Array.from(new Uint8Array(digest).slice(0, 8), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 async function overLimit(limiter, request) {
   const key = sourceKey(request.headers.get("CF-Connecting-IP"));
   const { success } = await limiter.limit({ key });
@@ -1089,7 +1115,7 @@ async function route(request, env) {
     if (!body || typeof body !== "object" || Array.isArray(body)) return error(400, "Invalid request body");
     const name = cleanName(body.name);
     if (!name) return error(400, "Name must be 1 to 24 characters");
-    return stub.fetch(jsonRequest("/join", { name, id: crypto.randomUUID(), token: opaqueToken() }));
+    return stub.fetch(jsonRequest("/join", { name, id: crypto.randomUUID(), token: opaqueToken(), source: await sourceHash(request) }));
   }
   if (action === "ready" && request.method === "POST") {
     // Ready can be sent again and again, so it is limited like joining.
@@ -1113,8 +1139,8 @@ async function route(request, env) {
   if ((Object.hasOwn(ACTION_FIELDS, action ?? "") || ["leave", "kick", "seats", "rules", "transfer", "claim", "claim/approve"].includes(action))
     && request.method === "POST") {
     // A claim needs no session, so it is limited like joining; so is moving everybody around, and
-    // so are the lobby changes that can be sent again and again (rules, phone-change codes).
-    if (["claim", "seats", "rules", "transfer"].includes(action) && await overLimit(env.JOIN_LIMITER, request)) {
+    // so are the lobby changes that can be sent again and again (rules, phone-change codes, leaving).
+    if (["claim", "seats", "rules", "transfer", "leave"].includes(action) && await overLimit(env.JOIN_LIMITER, request)) {
       return error(429, "Too many requests");
     }
     // The text goes on unparsed: the room answers 404 and 401 before it judges the content.
