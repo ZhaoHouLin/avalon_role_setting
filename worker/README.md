@@ -154,6 +154,8 @@ Frontend integration is not implemented yet.
 
 Room codes in URLs are case-insensitive; responses always use uppercase.
 
-Creating and joining rooms are rate limited per source with Cloudflare Rate Limiting bindings: 10 creations, 60 joins (`claim`, `seats`, `ready`, `rules`, `transfer` and `leave` requests included) and, separately, 60 WebSocket connections per 60 seconds. The source is `CF-Connecting-IP`: an IPv4 address as it is, an IPv6 address by its /64. Exceeding a limit returns `429` with `{"error":"Too many requests"}`. The counters are kept per Cloudflare location and are approximate, so treat them as abuse protection rather than an exact quota.
+Creating and joining rooms are rate limited per source by the worker itself: 10 creations, 60 joins (`claim`, `seats`, `ready`, `rules`, `transfer` and `leave` requests included) and, separately, 60 WebSocket connections in any 60 seconds. Exceeding a limit returns `429` with `{"error":"Too many requests"}`. The source is `CF-Connecting-IP`: an IPv4 address as it is, an IPv6 address by its /64.
+
+The counts are kept by a `Limiter` Durable Object per source (`LIMITER` binding), in memory only: they are never written to storage, so they cost no storage rows, and they start again from nothing when the object is evicted after a quiet spell. Each limited request costs one more Durable Object request. If the limiter cannot be asked, the request goes through. Cloudflare's own rate limiting binding is not used: on the Workers Free plan it accepts the configuration but refuses nothing (tested in production, card 524).
 
 `ALLOWED_ORIGINS` in `wrangler.jsonc` is the deployed setting and lists only the production frontend. Set local origins in the `dev` script in `package.json`, not in `wrangler.jsonc`; keep origins exact and avoid wildcard origins.

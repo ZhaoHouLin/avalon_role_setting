@@ -84,10 +84,11 @@ describe("rate limiting", () => {
 
   it("keys on CF-Connecting-IP and shares one fixed key without it", async () => {
     const keys = [];
-    const limiter = { limit: async ({ key }) => { keys.push(key); return { success: false }; } };
-    const env = { ALLOWED_ORIGINS: origin, CREATE_LIMITER: limiter, JOIN_LIMITER: limiter, ROOMS: {
-      idFromName: (name) => name, get: () => ({}),
-    } };
+    const LIMITER = {
+      idFromName: (name) => { keys.push(name); return name; },
+      get: () => ({ fetch: async () => Response.json({ success: false }) }),
+    };
+    const env = { ALLOWED_ORIGINS: origin, LIMITER, ROOMS: { idFromName: (name) => name, get: () => ({}) } };
     const ip = newIp();
     for (const path of ["/api/rooms", "/api/rooms/ABCDEFGH/join"]) {
       for (const extra of [{ "CF-Connecting-IP": ip }, {}]) {
@@ -98,5 +99,19 @@ describe("rate limiting", () => {
       }
     }
     expect(keys).toEqual([ip, "unknown", ip, "unknown"]);
+  });
+});
+
+describe("when the limiter cannot be asked", () => {
+  it("lets the request through rather than refusing everybody", async () => {
+    const env = {
+      ALLOWED_ORIGINS: origin,
+      LIMITER: { idFromName: (name) => name, get: () => ({ fetch: async () => { throw new Error("limiter down"); } }) },
+      ROOMS: { idFromName: (name) => name, get: () => ({ fetch: async () => Response.json({ roomCode: "ABCDEFGH" }, { status: 201 }) }) },
+    };
+    const response = await worker.fetch(new Request("https://avalon.test/api/rooms", {
+      method: "POST", headers: { Origin: origin, "CF-Connecting-IP": newIp() }, body: JSON.stringify({ hostName: "ZZ" }),
+    }), env);
+    expect(response.status).toBe(201);
   });
 });

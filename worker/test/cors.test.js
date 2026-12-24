@@ -47,7 +47,7 @@ describe("cross-origin headers on error responses", () => {
   });
   const fakeEnv = (stubFetch) => ({
     ALLOWED_ORIGINS: origin,
-    CREATE_LIMITER: { limit: async () => ({ success: true }) },
+    LIMITER: { idFromName: (name) => name, get: () => ({ fetch: async () => Response.json({ success: true }) }) },
     ROOMS: { idFromName: (name) => name, get: () => ({ fetch: stubFetch }) },
   });
 

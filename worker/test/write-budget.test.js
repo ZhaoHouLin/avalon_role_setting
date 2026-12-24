@@ -188,8 +188,8 @@ describe("writes a single player can cause", () => {
 describe("the worker's entry module", () => {
   // The runtime takes every export of the entry module as a handler or a Durable Object class:
   // anything else stops the worker from starting (this test environment does not mind).
-  it("exports only the handler and the Room class", () => {
-    expect(Object.keys(entry).sort()).toEqual(["Room", "default"]);
+  it("exports only the handler and the two Durable Object classes", () => {
+    expect(Object.keys(entry).sort()).toEqual(["Limiter", "Room", "default"]);
   });
 });
 

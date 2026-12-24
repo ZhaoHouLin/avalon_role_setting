@@ -340,6 +340,8 @@ function jsonRequest(path, body, token = "") {
   });
 }
 
+export { Limiter } from "./limiter.js";
+
 export class Room {
   constructor(state) {
     this.state = state;
@@ -1056,10 +1058,19 @@ async function sourceHash(request) {
   return Array.from(new Uint8Array(digest).slice(0, 8), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function overLimit(limiter, request) {
+// Asks the source's own Limiter whether this request is one too many. One more Durable Object
+// request for each limited request, and no storage write. If the limiter cannot be asked, the
+// request goes through: the rooms' own allowances still hold.
+async function overLimit(env, limit, request) {
   const key = sourceKey(request.headers.get("CF-Connecting-IP"));
-  const { success } = await limiter.limit({ key });
-  return !success;
+  try {
+    const response = await env.LIMITER.get(env.LIMITER.idFromName(key)).fetch(`https://limiter.internal/${limit}`);
+    const { success } = await response.json();
+    return success === false;
+  } catch (cause) {
+    console.error(cause);
+    return false;
+  }
 }
 
 // Handles a request whose origin is already trusted. CORS and cache headers are
@@ -1070,7 +1081,7 @@ async function route(request, env) {
   if (!url.pathname.startsWith("/api/rooms")) return error(404, "Not found");
 
   if (url.pathname === "/api/rooms" && request.method === "POST") {
-    if (await overLimit(env.CREATE_LIMITER, request)) return error(429, "Too many requests");
+    if (await overLimit(env, "create", request)) return error(429, "Too many requests");
     const text = await readText(request);
     if (text === null) return tooLarge();
     let body;
@@ -1103,11 +1114,11 @@ async function route(request, env) {
   if (action === "ws" && request.method === "GET") {
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return error(426, "Expected a WebSocket upgrade");
     // Opening a connection needs no session either, so it gets its own limit.
-    if (await overLimit(env.WS_LIMITER, request)) return error(429, "Too many requests");
+    if (await overLimit(env, "ws", request)) return error(429, "Too many requests");
     return stub.fetch(new Request("https://room.internal/ws", { headers: { Upgrade: "websocket" } }));
   }
   if (action === "join" && request.method === "POST") {
-    if (await overLimit(env.JOIN_LIMITER, request)) return error(429, "Too many requests");
+    if (await overLimit(env, "join", request)) return error(429, "Too many requests");
     const text = await readText(request);
     if (text === null) return tooLarge();
     let body;
@@ -1119,7 +1130,7 @@ async function route(request, env) {
   }
   if (action === "ready" && request.method === "POST") {
     // Ready can be sent again and again, so it is limited like joining.
-    if (await overLimit(env.JOIN_LIMITER, request)) return error(429, "Too many requests");
+    if (await overLimit(env, "join", request)) return error(429, "Too many requests");
     const text = await readText(request);
     if (text === null) return tooLarge();
     let body;
@@ -1140,7 +1151,7 @@ async function route(request, env) {
     && request.method === "POST") {
     // A claim needs no session, so it is limited like joining; so is moving everybody around, and
     // so are the lobby changes that can be sent again and again (rules, phone-change codes, leaving).
-    if (["claim", "seats", "rules", "transfer", "leave"].includes(action) && await overLimit(env.JOIN_LIMITER, request)) {
+    if (["claim", "seats", "rules", "transfer", "leave"].includes(action) && await overLimit(env, "join", request)) {
       return error(429, "Too many requests");
     }
     // The text goes on unparsed: the room answers 404 and 401 before it judges the content.
