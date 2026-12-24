@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  TEAM_SIZES, questTrack, knownSeats, knownText, pickSeat, guide, historyRows, skipState, ending, candidates
+  TEAM_SIZES, questTrack, knownSeats, knownText, pickSeat, guide, historyRows, skipState, ending, candidates, skipDoes
 } from '../app/utils/game-guide.js'
 import { teamSize, failsNeeded } from '../worker/src/game.js'
 
@@ -167,4 +167,17 @@ test('picking a team stops at the size of the team: another seat is not added, a
   // Already too many (an older page): only taking off works.
   assert.deepEqual(pickSeat([1, 2, 3], 4, 2), { picked: [1, 2, 3], full: true })
   assert.deepEqual(pickSeat([1, 2, 3], 2, 2), { picked: [1, 3], full: false })
+})
+
+test('a card played for an absent member: success, and in the open-plan Lancelot game the evil Lancelot fails', () => {
+  const quest = (lancelot) => game({ stage: 'quest', team: [2, 3], lancelot })
+  const away = live(['online', 'away', 'online', 'online', 'online'])
+  assert.equal(skipDoes(quest(null)), '沒出牌的隊員代出成功')
+  assert.equal(skipDoes(quest({ variant: 1, flips: [], switched: false })), '沒出牌的隊員代出成功')
+  const second = quest({ variant: 2, flips: [], switched: false, plan: [false, true, false] })
+  assert.match(skipDoes(second), /代出成功.*邪惡的藍斯洛特代出失敗/)
+  assert.match(guide(view(1, second), away).absent, /^隊員離線滿 2 分鐘會自動代出成功.*邪惡的藍斯洛特代出失敗/)
+  // It names no seat: who is the evil Lancelot stays secret.
+  assert.doesNotMatch(skipDoes(second), /阿/)
+  assert.equal(skipDoes(game({ stage: 'vote' })), '沒投的人不計票，直接開票')
 })

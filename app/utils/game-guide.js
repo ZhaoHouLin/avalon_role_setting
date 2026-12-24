@@ -13,12 +13,24 @@ export const TEAM_SIZES = {
 
 const STAGE_NAMES = { team: '組隊', vote: '投票', quest: '出任務' }
 const ROLE_NAMES = ROLES
+// The card played for a member who does not play: success, except that in the open-plan Lancelot game
+// a Lancelot who is evil now must fail (worker game.js mustFail). Which seat that is stays unsaid.
+const absentCard = (game) => (game?.lancelot?.variant === 2 ? '代出成功（玩法「換邊時間先公開」中，現在是邪惡的藍斯洛特代出失敗）' : '代出成功')
 const ABSENT_NOTE = {
-  team: '隊長離線滿 2 分鐘會換下一位，不算否決',
-  vote: '沒投票的人離線後不計票',
-  quest: '隊員離線滿 2 分鐘會自動代出成功',
-  lady: '湖中女神持有者離線滿 2 分鐘，這次就不查'
+  team: () => '隊長離線滿 2 分鐘會換下一位，不算否決',
+  vote: () => '沒投票的人離線後不計票',
+  quest: (game) => `隊員離線滿 2 分鐘會自動${absentCard(game)}`,
+  lady: () => '湖中女神持有者離線滿 2 分鐘，這次就不查'
 }
+const SKIP_DOES = {
+  team: () => '換下一位當隊長，不算否決',
+  vote: () => '沒投的人不計票，直接開票',
+  quest: (game) => `沒出牌的隊員${absentCard(game)}`,
+  assassin: () => '刺客沒動作就照離線處理',
+  lady: () => '這次湖中女神不查，留在原來的人手上'
+}
+// What pressing skip does now.
+export const skipDoes = (game) => SKIP_DOES[game?.stage]?.(game) ?? ''
 export const SIDE_NAMES = { good: '正義', evil: '邪惡' }
 const PRESENCE_NOTE = { away: '（連線中斷）', offline: '（離線）' }
 
@@ -113,7 +125,7 @@ export function guide(view, live) {
   const seats = waitingSeats(game, players.length)
   const label = (seat) => `${nameOf(players, seat)}${seat === me ? '（你）' : PRESENCE_NOTE[live?.presence?.[seat - 1]] ?? ''}`
   const heading = { over: '遊戲結束', assassin: '刺殺梅林', lady: `湖中女神 · 第 ${game.quest - 1} 次任務之後` }[game.stage] ?? `第 ${game.quest} 次任務 · ${STAGE_NAMES[game.stage]}`
-  const absent = seats.some((seat) => seat !== me && PRESENCE_NOTE[live?.presence?.[seat - 1]]) ? ABSENT_NOTE[game.stage] ?? null : null
+  const absent = seats.some((seat) => seat !== me && PRESENCE_NOTE[live?.presence?.[seat - 1]]) ? ABSENT_NOTE[game.stage]?.(game) ?? null : null
   let waiting = null
   let task = ''
   switch (game.stage) {

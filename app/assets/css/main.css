@@ -658,6 +658,7 @@ button.seat-card { cursor: pointer; }
   .game > .game-tabs { order: 99; margin-top: auto; }
   /* The rules link and "換手機" go to the top during a game, so nothing follows the ribbons. */
   .play-scroll:has(> .game) > .play-row.end { order: -1; justify-content: flex-end; gap: 4px 14px; }
+  .play-scroll:has(> .game) > .leave-confirm { order: -1; }
   .play-scroll { scroll-padding: 64px 0 84px; }
 }
 @media (max-width: 800px) {

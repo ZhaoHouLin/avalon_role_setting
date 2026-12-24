@@ -92,3 +92,9 @@ for (const [error, action, title, next] of gameCases) {
 test('a good player who tries to fail a quest is answered without naming any side but their own', () => {
   assert.deepEqual(explain(err(403, 'Good players cannot fail a quest'), 'quest'), { title: '正義方只能出成功', next: '請改按「成功」' })
 })
+
+test('leaving a game says so, and how to come back', () => {
+  const left = explainClose('left')
+  assert.equal(left.title, '你離開了這一局')
+  assert.match(left.next, /回到這一局/)
+})

@@ -8,6 +8,7 @@ import {
   MAX_CONNECTIONS, MAX_SEAT_CONNECTIONS, MAX_WAITING_CONNECTIONS, moveOn, nextCheck, nextOnline, openSockets, parseHello, prune, seatSockets,
   settle, SILENT_MS, skipStep, skipTimes, survey,
 } from "./live.js";
+import { budgetLeft, sourceKey } from "./limits.js";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAX_PLAYERS = 10;
@@ -15,6 +16,12 @@ const MIN_PLAYERS = 5;
 const ROOM_IDLE_MS = 6 * 60 * 60 * 1000;
 const ROOM_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const ALARM_TOLERANCE_MS = 60 * 1000;
+// An action pushes back the time the room is forgotten, but only in steps of this size: a request
+// repeated over and over must not be a write every time.
+const EXPIRY_STEP_MS = 10 * 60 * 1000;
+// A time someone was last seen, or went away, is not written again for a change smaller than this.
+// Offline then comes at most this much early.
+const PRESENCE_TOLERANCE_MS = 60 * 1000;
 const MAX_BODY_BYTES = 4096;
 const TAKEOVER_MS = 2 * 60 * 1000;
 const APPROVALS_NEEDED = 2;
@@ -34,6 +41,10 @@ function roomCode() {
 function error(status, message) {
   return Response.json({ error: message }, { status });
 }
+
+// Thrown by save() when a room has used up its lobby changes; nothing has been stored by then.
+class BudgetError extends Error {}
+
 
 const tooLarge = () => error(413, "Request body too large");
 
@@ -336,9 +347,20 @@ export class Room {
     // Answered without waking the room.
     state.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
     this.helloTimers = new Map();
+    // The room as it was loaded, so that saving one that has not changed writes nothing.
+    this.loaded = new WeakMap();
   }
 
   async fetch(request) {
+    try {
+      return await this.dispatch(request);
+    } catch (cause) {
+      if (cause instanceof BudgetError) return error(429, "Too many changes in this room");
+      throw cause;
+    }
+  }
+
+  async dispatch(request) {
     const url = new URL(request.url);
     const route = url.pathname;
     if (request.method === "GET" && route === "/ws") return this.connect();
@@ -361,24 +383,29 @@ export class Room {
   }
 
   async load() {
-    return await this.storage.get("room");
+    const room = await this.storage.get("room");
+    if (room) this.loaded.set(room, JSON.stringify(room));
+    return room;
   }
 
   // Handles what has become due, stores the room, moves the alarm and tells every
   // connection. Only an action pushes back the time the room is forgotten.
-  // Without `before`, the room as it was loaded, it is stored even if unchanged.
+  // A room that has not changed since it was loaded (or since `before`) is not stored again.
   // Setting an alarm is billed as a write, so a small move is not worth one.
-  async save(room, { acted = true, before } = {}) {
+  // `budget` marks a lobby change: past the room's budget it is refused before anything is written.
+  async save(room, { acted = true, before = this.loaded.get(room), budget = false } = {}) {
     const now = Date.now();
     const expiry = Math.min(now + ROOM_IDLE_MS, room.createdAt + ROOM_MAX_AGE_MS);
     const far = (from, to) => from === undefined || Math.abs(to - from) >= ALARM_TOLERANCE_MS;
+    // Later in steps; earlier (the 24 hour cap) at once.
+    const pushed = (from, to) => from === undefined || to - from >= EXPIRY_STEP_MS || from - to >= ALARM_TOLERANCE_MS;
     const { live } = room;
     let alarm;
     if (!live) {
-      if (acted && far(room.alarmAt, expiry)) alarm = expiry;
+      if (acted && pushed(room.alarmAt, expiry)) alarm = expiry;
     } else {
       prune(live, now);
-      if (acted && far(live.expireAt, expiry)) live.expireAt = expiry;
+      if (acted && pushed(live.expireAt, expiry)) live.expireAt = expiry;
       // There is one alarm. While somebody is online it is for looking at the
       // room again, and `checking` says so; otherwise it is for deleting it.
       const check = nextCheck(room, settle(this.state, room, now), now);
@@ -386,14 +413,23 @@ export class Room {
         // One already due sooner is left to ring and work it out again.
         if (!live.checking || !(room.alarmAt > now && room.alarmAt <= check)) alarm = check;
         live.checking = true;
-      } else if (live.checking || far(room.alarmAt, live.expireAt)) {
+      } else if (live.checking ? !(room.alarmAt > now) : far(room.alarmAt, live.expireAt)) {
+        // A look-again alarm still ahead is left to ring: a connection that comes back before then
+        // finds it set, and one going up and down does not move the alarm each time.
         alarm = live.expireAt;
         live.checking = false;
       }
     }
     if (alarm !== undefined) room.alarmAt = alarm;
-    if (before === undefined || JSON.stringify(room) !== before) await this.storage.put("room", room);
+    const changed = before === undefined || JSON.stringify(room) !== before;
+    if (changed && budget) {
+      const left = budgetLeft(room.budget, now);
+      if (left < 1) throw new BudgetError();
+      room.budget = { left: left - 1, at: now };
+    }
+    if (changed) await this.storage.put("room", room);
     if (alarm !== undefined) await this.storage.setAlarm(alarm);
+    if (changed) this.loaded.set(room, JSON.stringify(room));
     this.broadcast(room);
   }
 
@@ -403,6 +439,8 @@ export class Room {
     dropEntry(room.live, "claims", player.id);
     const now = Date.now();
     if (!room.live || seatSockets(this.state, player.id).some((ws) => isFresh(this.state, ws, now))) return;
+    const at = room.live.away[player.id];
+    if (at && now - at < PRESENCE_TOLERANCE_MS) return;
     room.live.away[player.id] = now;
   }
 
@@ -480,11 +518,15 @@ export class Room {
     // A time of 0 means that the player pressed leave.
     if (!anyOnline(survey(this.state, room, now))) {
       for (const other of room.players) {
-        if (other !== player && room.live.away[other.id] !== 0) room.live.away[other.id] = now;
+        const at = room.live.away[other.id];
+        if (other !== player && at !== 0 && !(at && now - at < PRESENCE_TOLERANCE_MS)) room.live.away[other.id] = now;
       }
     }
-    delete room.live.away[player.id];
+    // Online is told by the connection itself; the time this seat went away is left as it was, so
+    // that a connection going up and down is not a write each time. Pressing leave is undone.
+    if (room.live.away[player.id] === 0) delete room.live.away[player.id];
     delete room.live.left?.[player.id];
+    if (room.live.left && !Object.keys(room.live.left).length) delete room.live.left;
     dropEntry(room.live, "claims", player.id);
     const others = seatSockets(this.state, player.id)
       .sort((a, b) => a.deserializeAttachment().helloAt - b.deserializeAttachment().helloAt);
@@ -518,7 +560,9 @@ export class Room {
     if (room.players.some((player) => player.id === playerId) && !seatSockets(this.state, playerId).length) {
       // A connection that had already gone silent was gone from then on.
       const now = Date.now();
-      room.live.away[playerId] = now - seenAt > SILENT_MS ? seenAt : now;
+      const at = now - seenAt > SILENT_MS ? seenAt : now;
+      const was = room.live.away[playerId];
+      if (!(was && Math.abs(at - was) < PRESENCE_TOLERANCE_MS)) room.live.away[playerId] = at;
     }
     await this.save(room, { acted: false, before });
   }
@@ -568,7 +612,7 @@ export class Room {
       room.players.push(newcomer);
     }
     if (room.live) room.live.away[id] = Date.now();
-    await this.save(room);
+    await this.save(room, { budget: true });
     return Response.json({ ...publicRoom(room), playerId: id, token }, { status: 201 });
   }
 
@@ -587,7 +631,7 @@ export class Room {
     }
     player.ready = body.ready;
     this.seen(room, player);
-    await this.save(room);
+    await this.save(room, { budget: true });
     return Response.json(publicRoom(room));
   }
 
@@ -638,7 +682,7 @@ export class Room {
       lancelot: body.lancelot,
     };
     this.seen(room, player);
-    await this.save(room);
+    await this.save(room, { budget: true });
     return Response.json(publicRoom(room));
   }
 
@@ -731,7 +775,7 @@ export class Room {
     const until = now + TAKEOVER_MS;
     room.live.transfers = { ...room.live.transfers, [player.id]: { code, until } };
     this.seen(room, player);
-    await this.save(room);
+    await this.save(room, { budget: true });
     return Response.json({ code, expiresAt: until });
   }
 
@@ -799,7 +843,7 @@ export class Room {
     }
     if (!found.claim.approvals.includes(player.id)) found.claim.approvals.push(player.id);
     this.seen(room, player);
-    await this.save(room);
+    await this.save(room, { budget: true });
     return Response.json(playerView(room, player));
   }
 
@@ -881,7 +925,7 @@ export class Room {
       addNotice(room, "left", player.name, now);
       if (heir) makeHost(room, room.players.indexOf(heir), now);
     }
-    await this.save(room);
+    await this.save(room, { budget: true });
     return Response.json({});
   }
 
@@ -903,7 +947,7 @@ export class Room {
     this.removePlayer(room, target);
     addNotice(room, "kicked", target.name, now);
     this.seen(room, player);
-    await this.save(room);
+    await this.save(room, { budget: true });
     return Response.json(playerView(room, player));
   }
 
@@ -937,7 +981,7 @@ export class Room {
       addNotice(room, "seats-changed", player.name, Date.now());
     }
     this.seen(room, player);
-    await this.save(room);
+    await this.save(room, { budget: true });
     return Response.json(playerView(room, player));
   }
 
@@ -957,7 +1001,7 @@ export class Room {
 }
 
 async function overLimit(limiter, request) {
-  const key = request.headers.get("CF-Connecting-IP") || "unknown";
+  const key = sourceKey(request.headers.get("CF-Connecting-IP"));
   const { success } = await limiter.limit({ key });
   return !success;
 }
@@ -1018,6 +1062,8 @@ async function route(request, env) {
     return stub.fetch(jsonRequest("/join", { name, id: crypto.randomUUID(), token: opaqueToken() }));
   }
   if (action === "ready" && request.method === "POST") {
+    // Ready can be sent again and again, so it is limited like joining.
+    if (await overLimit(env.JOIN_LIMITER, request)) return error(429, "Too many requests");
     const text = await readText(request);
     if (text === null) return tooLarge();
     let body;
@@ -1036,8 +1082,9 @@ async function route(request, env) {
   }
   if ((Object.hasOwn(ACTION_FIELDS, action ?? "") || ["leave", "kick", "seats", "rules", "transfer", "claim", "claim/approve"].includes(action))
     && request.method === "POST") {
-    // A claim needs no session, so it is limited like joining; so is moving everybody around.
-    if ((action === "claim" || action === "seats") && await overLimit(env.JOIN_LIMITER, request)) {
+    // A claim needs no session, so it is limited like joining; so is moving everybody around, and
+    // so are the lobby changes that can be sent again and again (rules, phone-change codes).
+    if (["claim", "seats", "rules", "transfer"].includes(action) && await overLimit(env.JOIN_LIMITER, request)) {
       return error(429, "Too many requests");
     }
     // The text goes on unparsed: the room answers 404 and 401 before it judges the content.

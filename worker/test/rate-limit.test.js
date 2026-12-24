@@ -68,7 +68,7 @@ describe("rate limiting", () => {
     for (let i = 1; i <= 9; i += 1) expect((await join(call, roomCode, `P${i}`)).status).toBe(201);
   });
 
-  it("does not limit preflight, state, ready, me or start", async () => {
+  it("does not limit preflight, state, me or start", async () => {
     const call = client();
     const host = await createRoom(call);
     const code = host.roomCode;
@@ -77,7 +77,6 @@ describe("rate limiting", () => {
     for (let i = 0; i < 70; i += 1) {
       expect((await call("/api/rooms", { method: "OPTIONS" })).status).toBe(204);
       expect((await call(`/api/rooms/${code}`)).status).toBe(200);
-      expect((await setReady(call, code, host)).status).toBe(200);
       expect((await call(`/api/rooms/${code}/me`, { headers: bearer(host) })).status).toBe(200);
       expect((await start(call, code, host)).status).toBe(409);
     }

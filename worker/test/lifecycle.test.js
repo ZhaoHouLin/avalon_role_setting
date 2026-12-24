@@ -7,7 +7,8 @@ import {
 } from "./helpers.js";
 
 const SECOND = 1000;
-const HOUR = 60 * 60 * SECOND;
+const MINUTE = 60 * SECOND;
+const HOUR = 60 * MINUTE;
 
 const roomStub = (room) => env.ROOMS.get(env.ROOMS.idFromName(room.code));
 const inRoom = (room, run) => runInDurableObject(roomStub(room), (_, state) => run(state.storage));
@@ -118,7 +119,7 @@ describe.each(["abort", "rematch"])("%s", (action) => {
     const dump = await storageOf(room);
     expect(Object.keys(dump)).toEqual(["room"]);
     expect(Object.keys(dump.room).sort())
-      .toEqual(["alarmAt", "createdAt", "nextStep", "phase", "players", "roomCode", "table"]);
+      .toEqual(["alarmAt", "budget", "createdAt", "nextStep", "phase", "players", "roomCode", "table"]);
     for (const player of dump.room.players) {
       expect(Object.keys(player).sort()).toEqual(["id", "isHost", "name", "ready", "token"]);
     }
@@ -237,15 +238,16 @@ describe("how long a room is kept", () => {
     expect(await alarmOf(room)).toBe(capped);
   });
 
-  it("is not rewritten by actions less than 60 seconds apart", async () => {
+  // A request sent over and over must not be a write each time.
+  it("is not rewritten by actions less than 10 minutes apart", async () => {
     const room = await lobby(1);
     const first = await alarmOf(room);
     expect((await join(room.call, room.code, "Second")).status).toBe(201);
     expect(await alarmOf(room)).toBe(first);
-    await age(room, 30 * SECOND);
+    await age(room, 9 * MINUTE);
     expect((await join(room.call, room.code, "Third")).status).toBe(201);
-    expect(await alarmOf(room)).toBe(first - 30 * SECOND);
-    await age(room, 90 * SECOND);
+    expect(await alarmOf(room)).toBe(first - 9 * MINUTE);
+    await age(room, 2 * MINUTE);
     expect((await join(room.call, room.code, "Fourth")).status).toBe(201);
     await expectAlarmIn(room, 6 * HOUR);
     const dump = await storageOf(room);

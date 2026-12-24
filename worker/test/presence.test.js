@@ -51,13 +51,15 @@ describe("presence", () => {
 
   it("stays online while one of two connections is open", async () => {
     const { room, connections } = await table(2);
+    const awayBefore = (await stored(room)).live.away[room.sessions[1].playerId];
     const second = await enter(room, room.sessions[1]);
     second.ws.close(1000);
     await connections[0].next();
     await connections[0].next();
     const { live } = await connections[0].next();
     expect(live.presence).toEqual(["online", "online"]);
-    expect((await stored(room)).live.away).not.toHaveProperty(room.sessions[1].playerId);
+    // Closing one of two connections does not mark the seat as gone.
+    expect((await stored(room)).live.away[room.sessions[1].playerId]).toBe(awayBefore);
   });
 
   it("notices a connection that went silent without closing", async () => {
@@ -200,6 +202,9 @@ describe("the alarm", () => {
   it("goes back to forgetting the room when nobody is online", async () => {
     const { room, connections } = await table(3);
     await close(room, connections, 1, 2, 3);
+    // The look-again alarm already set is left to ring (so that a connection going up and down
+    // does not move it each time); when it rings with nobody online, the room is set to be forgotten.
+    expect(await ring(room)).toBe(true);
     await expectAlarmIn(room, 6 * HOUR);
     for (const session of room.sessions) await backdate(room, session, 10 * MINUTE);
     // Nothing is handled while nobody is there to see it.

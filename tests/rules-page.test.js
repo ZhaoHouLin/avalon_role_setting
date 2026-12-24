@@ -87,3 +87,9 @@ test('the rules page reads no room, seat or role of anybody', () => {
   const config = readFileSync(resolve('nuxt.config.ts'), 'utf8')
   assert.match(config, /'\/rules'/, 'the rules page is built with the site')
 })
+
+test('the page says what a card played for an absent member is, with the open-plan Lancelot exception', () => {
+  const quest = RULES.flow.find((step) => step.title === '出任務').lines.join('\n')
+  assert.match(quest, /代出成功/)
+  assert.match(quest, /換邊時間先公開.*邪惡的藍斯洛特代出失敗/)
+})

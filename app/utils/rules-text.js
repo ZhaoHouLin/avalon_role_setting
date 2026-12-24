@@ -39,7 +39,8 @@ export const RULES = Object.freeze({
     ] },
     { title: '出任務', lines: [
       '隊伍裡的人各選一張任務牌；只公開成功和失敗各幾張，不公開是誰出的', // PlayGame.vue quest panel
-      '正義方只能出成功；邪惡方成功或失敗都可以出（規則書第 5 頁）' // PlayGame.vue note; research note
+      '正義方只能出成功；邪惡方成功或失敗都可以出（規則書第 5 頁）', // PlayGame.vue note; research note
+      '隊員離線滿 2 分鐘或被略過時，代出成功；玩法「換邊時間先公開」中，現在是邪惡的藍斯洛特代出失敗' // game-guide.js absentCard; worker mustFail
     ] },
     { title: '三勝', lines: [
       '三次任務失敗，邪惡方獲勝', // the end of a game (ending: quests)

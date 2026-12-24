@@ -173,8 +173,9 @@ describe("storage writes", () => {
       expect((await game()).ended).toMatchObject({ winner: "good", reason: "assassination" });
       const total = Object.values(rows).reduce((sum, count) => sum + count, 0);
       console.log(`storage writes for a full 10 player game: ${total} rows ${JSON.stringify(rows)}`);
-      // Fewer puts than actions would mean that the count missed the room.
-      expect(rows.put).toBeGreaterThan(190);
+      // Fewer puts than the 187 actions (create, 9 joins, rules, 10 ready, start, 13 teams, 130 votes,
+      // 21 quest cards, the assassination) would mean that the count missed the room.
+      expect(rows.put).toBeGreaterThanOrEqual(187);
       expect(total).toBeLessThanOrEqual(400);
     } finally {
       for (const spy of spies) spy.mockRestore();

@@ -136,7 +136,13 @@ A change of assassin is not announced: apart from `canAssassinate` for the two p
 
 Role assignments, the game and session tokens are stored only in the room Durable Object. Public state and the `start` response never include role or game data. Which player played which quest card is not kept after the quest settles.
 
-A room is deleted 6 hours after the last action (create, join, ready, start, leave, kick, a game action including skip, transfer, approve or a completed move), and at the latest 24 hours after it was created. Reading, connecting, disconnecting and pings do not count. The timer is only rewritten when it would move by 60 seconds or more. While somebody is online the room's single alarm is also used to notice absences.
+A room is deleted 6 hours after the last action (create, join, ready, start, leave, kick, a game action including skip, transfer, approve or a completed move), and at the latest 24 hours after it was created. Reading, connecting, disconnecting and pings do not count. The timer is only pushed later in steps of 10 minutes (so a room may go up to 10 minutes before the 6 hours), and moved earlier at once when the 24 hour cap brings it forward. While somebody is online the room's single alarm is also used to notice absences; when the last one disconnects, an alarm already set to look again is left to ring, and only then is the room set to be forgotten.
+
+Writes are kept down on purpose (each `put` and each `setAlarm` is a billed row):
+
+- A request that changes nothing (the same `ready`, the same `rules`) writes nothing.
+- The time a player was last seen or went away is not rewritten for a change under 60 seconds, so going offline can come up to 60 seconds early. Connecting does not clear it; online comes from the connection itself.
+- Lobby changes (`join`, `leave`, `ready`, `rules`, `seats`, `kick`, `transfer`, `claim/approve`) draw on a per-room budget of 120, refilled by one every 15 seconds. Past it they get `429` with `{"error":"Too many changes in this room"}` and nothing is written. Game actions are not counted: each one has to move the game on.
 
 Presence and notices are stored only once somebody has connected or asked for a transfer code. Codes and claims that have lapsed are dropped the next time the room is saved.
 
@@ -146,6 +152,6 @@ Frontend integration is not implemented yet.
 
 Room codes in URLs are case-insensitive; responses always use uppercase.
 
-Creating and joining rooms are rate limited per `CF-Connecting-IP` with Cloudflare Rate Limiting bindings: 10 creations, 60 joins (`claim` requests included) and, separately, 60 WebSocket connections per 60 seconds. Exceeding a limit returns `429` with `{"error":"Too many requests"}`. The counters are kept per Cloudflare location and are approximate, so treat them as abuse protection rather than an exact quota.
+Creating and joining rooms are rate limited per source with Cloudflare Rate Limiting bindings: 10 creations, 60 joins (`claim`, `seats`, `ready`, `rules` and `transfer` requests included) and, separately, 60 WebSocket connections per 60 seconds. The source is `CF-Connecting-IP`: an IPv4 address as it is, an IPv6 address by its /64. Exceeding a limit returns `429` with `{"error":"Too many requests"}`. The counters are kept per Cloudflare location and are approximate, so treat them as abuse protection rather than an exact quota.
 
 `ALLOWED_ORIGINS` in `wrangler.jsonc` is the deployed setting and lists only the production frontend. Set local origins in the `dev` script in `package.json`, not in `wrangler.jsonc`; keep origins exact and avoid wildcard origins.

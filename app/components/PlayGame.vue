@@ -1,5 +1,5 @@
 <script setup>
-import { guide, questTrack, historyRows, skipState, ending, candidates, mySeat, pickSeat, ladyChoices, lancelotState, ladySeen, SIDE_NAMES } from '~/utils/game-guide.js'
+import { guide, questTrack, historyRows, skipState, ending, candidates, mySeat, pickSeat, ladyChoices, lancelotState, ladySeen, SIDE_NAMES, skipDoes } from '~/utils/game-guide.js'
 import { tableMarks, noteOptions } from '~/utils/table-view.js'
 
 const props = defineProps({
@@ -12,13 +12,6 @@ const props = defineProps({
 })
 const emit = defineEmits(['act', 'note'])
 
-const SKIP_DOES = {
-  team: '換下一位當隊長，不算否決',
-  vote: '沒投的人不計票，直接開票',
-  quest: '沒出牌的隊員代出成功',
-  assassin: '刺客沒動作就照離線處理',
-  lady: '這次湖中女神不查，留在原來的人手上'
-}
 const TABS = [
   { id: 'table', label: '桌子' },
   { id: 'role', label: '我的角色' },
@@ -411,7 +404,7 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
         <template v-if="skip.can">
           <button v-if="asking !== 'skip'" class="play-button quiet" type="button" :disabled="!!busy" @click="asking = 'skip'">略過這一步</button>
           <template v-else>
-            <p class="play-meta">略過會{{ SKIP_DOES[game.stage] }}，全房都會看到是你按的</p>
+            <p class="play-meta">略過會{{ skipDoes(game) }}，全房都會看到是你按的</p>
             <div class="choice-row">
               <button class="play-button" type="button" :disabled="!!busy" @click="sendSimple('skip')">確定略過</button>
               <button class="play-button quiet" type="button" @click="asking = ''">取消</button>

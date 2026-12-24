@@ -43,6 +43,11 @@ const problem = ref(null)
 const copied = ref('')
 const showLink = ref(false)
 const transfer = ref(null)
+// Leaving a game asks once more first; while the leave is on its way, the room's closing of this
+// seat's connection is expected and not a problem to show.
+const confirmLeave = ref(false)
+const leavePanel = ref(null)
+let leaving = false
 const transferPanel = ref(null)
 const linkedRoom = ref(false)
 const form = reactive({ createName: '', createTable: 'round', joinCode: '', joinName: '' })
@@ -87,6 +92,7 @@ function onState(message) {
 }
 
 function onEnd(code) {
+  if (leaving) return
   closed.value = { code, ...explainClose(code) }
   if (code === 4001 || code === 4401 || code === 4404) {
     store.forget(roomCode.value)
@@ -112,6 +118,8 @@ function enterRoom(code, data) {
   conn.value = 'connecting'
   mode.value = 'room'
   room?.close()
+  leaving = false
+  confirmLeave.value = false
   room = connectRoom({
     baseUrl: apiBase, code, token: data.token, playerId: data.playerId,
     onState, onStatus: (status) => { conn.value = status }, onEnd,
@@ -292,6 +300,36 @@ function leave() {
     noteStore.clear(roomCode.value)
     toEntry('')
   })
+}
+
+// Leaving a game: the room counts the seat as offline at once and tells everybody. The seat stays on
+// this phone, so a mistaken press can come back with it (leaving the lobby forgets it).
+function leaveGame() {
+  return run('leave', 'leave', async () => {
+    leaving = true
+    try {
+      await api.leaveRoom(roomCode.value, seat.token)
+    } catch (error) {
+      leaving = false
+      throw error
+    }
+    room?.close()
+    room = null
+    confirmLeave.value = false
+    transfer.value = null
+    closed.value = { code: 'left', ...explainClose('left') }
+  })
+}
+
+async function askLeave() {
+  confirmLeave.value = true
+  // On a desktop the question sits at the end of the page; bring it into view.
+  await nextTick()
+  leavePanel.value?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+}
+
+function backToGame() {
+  if (seat) enterRoom(roomCode.value, seat)
 }
 
 function makeTransfer() {
@@ -607,6 +645,10 @@ onBeforeUnmount(() => {
           <p>{{ closed.next }}</p>
           <button v-if="closed.code === 4000 || closed.code === 'mismatch'" class="play-button" type="button" @click="resume">{{ closed.code === 4000 ? '在這裡繼續' : '再試一次' }}</button>
           <button v-else-if="closed.code === 4401" class="play-button" type="button" @click="rejoin">重新加入</button>
+          <template v-else-if="closed.code === 'left'">
+            <button class="play-button" type="button" @click="backToGame">回到這一局</button>
+            <NuxtLink class="text-button" to="/">回首頁</NuxtLink>
+          </template>
           <template v-else-if="closed.code === 4404">
             <button class="play-button" type="button" @click="toEntry('')">開新房間</button>
             <NuxtLink class="text-button" to="/">回首頁</NuxtLink>
@@ -704,6 +746,15 @@ onBeforeUnmount(() => {
             <a class="text-button" :href="`${baseURL}rules/`" target="_blank" rel="noopener">規則說明（開新分頁）</a>
             <button v-if="!transfer" class="text-button" type="button" :disabled="!!busy" @click="makeTransfer">換手機</button>
             <button v-if="inLobby" class="text-button" type="button" :disabled="!!busy" @click="leave">離開房間</button>
+            <button v-else-if="!confirmLeave" class="text-button" type="button" :disabled="!!busy" @click="askLeave">離開這局</button>
+          </div>
+          <div v-if="!inLobby && confirmLeave" ref="leavePanel" class="play-panel leave-confirm" role="alertdialog" aria-labelledby="leave-title">
+            <p id="leave-title" class="play-title small">要離開這一局嗎？</p>
+            <p class="play-hint">其他人會馬上看到你離開了，遊戲照離線處理：輪到你當隊長就換下一位，沒出的任務牌代出。之後用這支手機打開房間，還能回來。</p>
+            <div class="choice-row">
+              <button class="play-button danger" type="button" :disabled="!!busy" @click="leaveGame">確定離開</button>
+              <button class="play-button quiet" type="button" :disabled="!!busy" @click="confirmLeave = false">不離開</button>
+            </div>
           </div>
         </template>
       </template>

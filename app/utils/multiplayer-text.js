@@ -61,7 +61,9 @@ const CLOSES = {
   4000: { title: '這個座位在別的分頁或裝置開啟了', next: '要在這裡繼續，按「在這裡繼續」' },
   4001: { title: '這個座位已經換到另一支手機', next: '這支手機已登出；要回到座位請用新手機' },
   4401: { title: '你已經不在這個房間', next: '可以重新加入' },
-  4404: { title: '房間已經結束', next: '請回首頁重新開一間' }
+  4404: { title: '房間已經結束', next: '請回首頁重新開一間' },
+  // Not a close code: this phone left the game itself.
+  left: { title: '你離開了這一局', next: '其他人看得到你離開了，遊戲照離線處理。要回來，按「回到這一局」' }
 }
 
 export const explainClose = (code) => CLOSES[code] ?? GENERIC
