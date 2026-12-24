@@ -119,7 +119,7 @@ describe.each(["abort", "rematch"])("%s", (action) => {
     const dump = await storageOf(room);
     expect(Object.keys(dump)).toEqual(["room"]);
     expect(Object.keys(dump.room).sort())
-      .toEqual(["alarmAt", "budget", "createdAt", "nextStep", "phase", "players", "roomCode", "table"]);
+      .toEqual(["alarmAt", "budgets", "createdAt", "joins", "nextStep", "phase", "players", "roomCode", "table", "writes"]);
     for (const player of dump.room.players) {
       expect(Object.keys(player).sort()).toEqual(["id", "isHost", "name", "ready", "token"]);
     }

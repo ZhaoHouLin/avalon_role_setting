@@ -140,9 +140,11 @@ A room is deleted 6 hours after the last action (create, join, ready, start, lea
 
 Writes are kept down on purpose (each `put` and each `setAlarm` is a billed row):
 
-- A request that changes nothing (the same `ready`, the same `rules`) writes nothing.
-- The time a player was last seen or went away is not rewritten for a change under 60 seconds, so going offline can come up to 60 seconds early. Connecting does not clear it; online comes from the connection itself.
-- Lobby changes (`join`, `leave`, `ready`, `rules`, `seats`, `kick`, `transfer`, `claim/approve`) draw on a per-room budget of 120, refilled by one every 15 seconds. Past it they get `429` with `{"error":"Too many changes in this room"}` and nothing is written. Game actions are not counted: each one has to move the game on.
+- A request that changes nothing (the same `ready`, the same `rules`, leaving a game twice) writes nothing.
+- Offline is always 2 minutes after the last time a seat went away: every leaving is written. Connecting writes nothing for the seat itself (online comes from the connection). Each leaving uses up one of the seat's reconnections, 20 at once and then one a minute; past that, a hello is answered by closing with `4429` and the phone tries again by itself a little later.
+- Each seat has its own allowance of lobby changes (`ready`, `rules`, `seats`, `kick`, `transfer`): 60 at once, then one every 30 seconds. Past it they get `429` with `{"error":"Too many changes from this seat"}` and nothing is written; nobody else's changes are held up. Joining draws on the room's allowance of joins (30, then one a minute; `{"error":"Too many joins in this room"}`).
+- A room writes at most 10,000 times in its life (at most 24 hours). Past that every change, game actions included, gets `429` with `{"error":"This room has made all the changes it can"}`, and hellos are closed with `4429`.
+- Leaving, approving somebody's return and completing a phone change are never refused for an allowance. Leaving closes the seat's connections only once it is stored.
 
 Presence and notices are stored only once somebody has connected or asked for a transfer code. Codes and claims that have lapsed are dropped the next time the room is saved.
 

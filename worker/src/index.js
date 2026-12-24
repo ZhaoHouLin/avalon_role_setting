@@ -8,7 +8,7 @@ import {
   MAX_CONNECTIONS, MAX_SEAT_CONNECTIONS, MAX_WAITING_CONNECTIONS, moveOn, nextCheck, nextOnline, openSockets, parseHello, prune, seatSockets,
   settle, SILENT_MS, skipStep, skipTimes, survey,
 } from "./live.js";
-import { budgetLeft, sourceKey } from "./limits.js";
+import { allowanceLeft, JOINS, RECONNECTS, ROOM_WRITE_CAP, SEAT_CHANGES, sourceKey, useAllowance } from "./limits.js";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAX_PLAYERS = 10;
@@ -19,8 +19,8 @@ const ALARM_TOLERANCE_MS = 60 * 1000;
 // An action pushes back the time the room is forgotten, but only in steps of this size: a request
 // repeated over and over must not be a write every time.
 const EXPIRY_STEP_MS = 10 * 60 * 1000;
-// A time someone was last seen, or went away, is not written again for a change smaller than this.
-// Offline then comes at most this much early.
+// When nobody is online and one comes back, the others' leaving times are moved up to now (so
+// that the first one back does not find all of them timed out), unless they are this recent.
 const PRESENCE_TOLERANCE_MS = 60 * 1000;
 const MAX_BODY_BYTES = 4096;
 const TAKEOVER_MS = 2 * 60 * 1000;
@@ -42,7 +42,7 @@ function error(status, message) {
   return Response.json({ error: message }, { status });
 }
 
-// Thrown by save() when a room has used up its lobby changes; nothing has been stored by then.
+// Thrown by save() when a seat or a room has used up an allowance; nothing has been stored by then.
 class BudgetError extends Error {}
 
 
@@ -355,7 +355,7 @@ export class Room {
     try {
       return await this.dispatch(request);
     } catch (cause) {
-      if (cause instanceof BudgetError) return error(429, "Too many changes in this room");
+      if (cause instanceof BudgetError) return error(429, cause.message);
       throw cause;
     }
   }
@@ -392,8 +392,10 @@ export class Room {
   // connection. Only an action pushes back the time the room is forgotten.
   // A room that has not changed since it was loaded (or since `before`) is not stored again.
   // Setting an alarm is billed as a write, so a small move is not worth one.
-  // `budget` marks a lobby change: past the room's budget it is refused before anything is written.
-  async save(room, { acted = true, before = this.loaded.get(room), budget = false } = {}) {
+  // Allowances, checked only when something is to be written, and refused before anything is:
+  // `seat` is the id of the player whose own lobby changes this draws on, `join` draws on the
+  // room's joins, and `capped` counts against what the room may write in its life.
+  async save(room, { acted = true, before = this.loaded.get(room), seat = null, join = false, capped = acted } = {}) {
     const now = Date.now();
     const expiry = Math.min(now + ROOM_IDLE_MS, room.createdAt + ROOM_MAX_AGE_MS);
     const far = (from, to) => from === undefined || Math.abs(to - from) >= ALARM_TOLERANCE_MS;
@@ -422,12 +424,22 @@ export class Room {
     }
     if (alarm !== undefined) room.alarmAt = alarm;
     const changed = before === undefined || JSON.stringify(room) !== before;
-    if (changed && budget) {
-      const left = budgetLeft(room.budget, now);
-      if (left < 1) throw new BudgetError();
-      room.budget = { left: left - 1, at: now };
+    if (changed) {
+      if (capped && (room.writes ?? 0) >= ROOM_WRITE_CAP) throw new BudgetError("This room has made all the changes it can");
+      if (seat) {
+        const used = useAllowance(room.budgets?.[seat], SEAT_CHANGES, now);
+        if (!used) throw new BudgetError("Too many changes from this seat");
+        room.budgets = { ...room.budgets, [seat]: used };
+      }
+      if (join) {
+        const used = useAllowance(room.joins, JOINS, now);
+        if (!used) throw new BudgetError("Too many joins in this room");
+        room.joins = used;
+      }
+      // Rows this room has written: this put, and the alarm set with it.
+      room.writes = (room.writes ?? 0) + 1 + (alarm !== undefined ? 1 : 0);
+      await this.storage.put("room", room);
     }
-    if (changed) await this.storage.put("room", room);
     if (alarm !== undefined) await this.storage.setAlarm(alarm);
     if (changed) this.loaded.set(room, JSON.stringify(room));
     this.broadcast(room);
@@ -439,8 +451,6 @@ export class Room {
     dropEntry(room.live, "claims", player.id);
     const now = Date.now();
     if (!room.live || seatSockets(this.state, player.id).some((ws) => isFresh(this.state, ws, now))) return;
-    const at = room.live.away[player.id];
-    if (at && now - at < PRESENCE_TOLERANCE_MS) return;
     room.live.away[player.id] = now;
   }
 
@@ -508,9 +518,13 @@ export class Room {
     if (!room) return this.refuse(ws, 4404, "Room not found");
     const player = room.players.find((candidate) => candidate.token === hello.token);
     if (!player) return this.refuse(ws, 4401, "Invalid session");
+    const now = Date.now();
+    // Each time a seat goes away is a write, so a seat that keeps coming and going is turned away
+    // for a while (the phone tries again by itself); so is any seat once the room has written all it may.
+    if ((room.writes ?? 0) >= ROOM_WRITE_CAP) return this.refuse(ws, 4429, "Room limit reached");
+    if (allowanceLeft(room.live?.reconnects?.[player.id], RECONNECTS, now) < 1) return this.refuse(ws, 4429, "Too many reconnections");
 
     this.forgetTimer(ws);
-    const now = Date.now();
     const before = JSON.stringify(room);
     // Until now the alarm has only ever been for deleting the room.
     room.live ??= { away: {}, notices: [], expireAt: room.alarmAt };
@@ -522,8 +536,8 @@ export class Room {
         if (other !== player && at !== 0 && !(at && now - at < PRESENCE_TOLERANCE_MS)) room.live.away[other.id] = now;
       }
     }
-    // Online is told by the connection itself; the time this seat went away is left as it was, so
-    // that a connection going up and down is not a write each time. Pressing leave is undone.
+    // Online is told by the connection itself, so the time this seat last went away is not cleared
+    // here (no write); the next time it goes away, that time is written anew. Pressing leave is undone.
     if (room.live.away[player.id] === 0) delete room.live.away[player.id];
     delete room.live.left?.[player.id];
     if (room.live.left && !Object.keys(room.live.left).length) delete room.live.left;
@@ -558,11 +572,11 @@ export class Room {
     const before = JSON.stringify(room);
     const { playerId } = attachment;
     if (room.players.some((player) => player.id === playerId) && !seatSockets(this.state, playerId).length) {
-      // A connection that had already gone silent was gone from then on.
+      // A connection that had already gone silent was gone from then on. Offline is 2 minutes after
+      // this, the last leaving, so it is always written; it uses up one of the seat's reconnections.
       const now = Date.now();
-      const at = now - seenAt > SILENT_MS ? seenAt : now;
-      const was = room.live.away[playerId];
-      if (!(was && Math.abs(at - was) < PRESENCE_TOLERANCE_MS)) room.live.away[playerId] = at;
+      room.live.away[playerId] = now - seenAt > SILENT_MS ? seenAt : now;
+      room.live.reconnects = { ...room.live.reconnects, [playerId]: useAllowance(room.live.reconnects?.[playerId], RECONNECTS, now) ?? { left: 0, at: now } };
     }
     await this.save(room, { acted: false, before });
   }
@@ -612,7 +626,7 @@ export class Room {
       room.players.push(newcomer);
     }
     if (room.live) room.live.away[id] = Date.now();
-    await this.save(room, { budget: true });
+    await this.save(room, { join: true });
     return Response.json({ ...publicRoom(room), playerId: id, token }, { status: 201 });
   }
 
@@ -631,7 +645,7 @@ export class Room {
     }
     player.ready = body.ready;
     this.seen(room, player);
-    await this.save(room, { budget: true });
+    await this.save(room, { seat: player.id });
     return Response.json(publicRoom(room));
   }
 
@@ -682,7 +696,7 @@ export class Room {
       lancelot: body.lancelot,
     };
     this.seen(room, player);
-    await this.save(room, { budget: true });
+    await this.save(room, { seat: player.id });
     return Response.json(publicRoom(room));
   }
 
@@ -756,6 +770,8 @@ export class Room {
     delete room.live?.left?.[player.id];
     dropEntry(room.live, "transfers", player.id);
     dropEntry(room.live, "claims", player.id);
+    dropEntry(room.live, "reconnects", player.id);
+    if (room.budgets) delete room.budgets[player.id];
     for (const claim of Object.values(room.live?.claims ?? {})) {
       claim.approvals = claim.approvals.filter((id) => id !== player.id);
     }
@@ -775,7 +791,7 @@ export class Room {
     const until = now + TAKEOVER_MS;
     room.live.transfers = { ...room.live.transfers, [player.id]: { code, until } };
     this.seen(room, player);
-    await this.save(room, { budget: true });
+    await this.save(room, { seat: player.id });
     return Response.json({ code, expiresAt: until });
   }
 
@@ -814,7 +830,7 @@ export class Room {
       until: now + TAKEOVER_MS,
     };
     room.live.claims = { ...room.live.claims, [player.id]: claim };
-    await this.save(room, { acted: false, before });
+    await this.save(room, { acted: false, before, capped: true });
     return Response.json({
       claim: claim.id, key: claim.key, check: claim.check, approvals: 0, needed: APPROVALS_NEEDED,
       expiresAt: claim.until,
@@ -843,7 +859,7 @@ export class Room {
     }
     if (!found.claim.approvals.includes(player.id)) found.claim.approvals.push(player.id);
     this.seen(room, player);
-    await this.save(room, { budget: true });
+    await this.save(room, { capped: false });
     return Response.json(playerView(room, player));
   }
 
@@ -865,7 +881,7 @@ export class Room {
     if (survey(this.state, room, Date.now())[room.players.indexOf(player)].status === "online") {
       const before = JSON.stringify(room);
       dropEntry(room.live, "claims", player.id);
-      await this.save(room, { acted: false, before });
+      await this.save(room, { acted: false, before, capped: true });
       return refusal();
     }
     return this.handOver(room, player, approvers.map((approver) => approver.name));
@@ -893,7 +909,7 @@ export class Room {
     dropEntry(room.live, "transfers", player.id);
     dropEntry(room.live, "claims", player.id);
     addNotice(room, "seat-moved", player.name, now, { by });
-    await this.save(room);
+    await this.save(room, { capped: false });
     return Response.json({ ...playerView(room, player), token: player.token });
   }
 
@@ -903,7 +919,8 @@ export class Room {
     const { refusal, room, player } = await this.member(request);
     if (refusal) return refusal;
     const now = Date.now();
-    this.closeSeat(player);
+    // Leaving a game twice changes nothing more.
+    if (room.phase !== "lobby" && room.live?.away[player.id] === 0 && room.live.left?.[player.id]) return Response.json({});
     if (room.phase !== "lobby") {
       if (room.live) {
         dropEntry(room.live, "claims", player.id);
@@ -912,6 +929,7 @@ export class Room {
         addNotice(room, "left", player.name, now);
       }
     } else if (room.players.length === 1) {
+      this.closeSeat(player);
       await this.destroy();
       return Response.json({});
     } else {
@@ -925,7 +943,19 @@ export class Room {
       addNotice(room, "left", player.name, now);
       if (heir) makeHost(room, room.players.indexOf(heir), now);
     }
-    await this.save(room, { budget: true });
+    // Leaving is never refused for want of an allowance. The seat's connections no longer count
+    // while the leaving is worked out (so an offline leader is passed over at once), but they are
+    // closed only once it is stored: if storing fails, they are as they were.
+    const sockets = seatSockets(this.state, player.id);
+    const attachments = sockets.map((ws) => ws.deserializeAttachment());
+    for (const ws of sockets) ws.serializeAttachment({ closed: true });
+    try {
+      await this.save(room, { capped: false });
+    } catch (cause) {
+      sockets.forEach((ws, index) => ws.serializeAttachment(attachments[index]));
+      throw cause;
+    }
+    for (const ws of sockets) closeSocket(ws, 4000, "Left the room");
     return Response.json({});
   }
 
@@ -947,7 +977,7 @@ export class Room {
     this.removePlayer(room, target);
     addNotice(room, "kicked", target.name, now);
     this.seen(room, player);
-    await this.save(room, { budget: true });
+    await this.save(room, { seat: player.id });
     return Response.json(playerView(room, player));
   }
 
@@ -981,7 +1011,7 @@ export class Room {
       addNotice(room, "seats-changed", player.name, Date.now());
     }
     this.seen(room, player);
-    await this.save(room, { budget: true });
+    await this.save(room, { seat: player.id });
     return Response.json(playerView(room, player));
   }
 

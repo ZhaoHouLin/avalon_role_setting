@@ -300,3 +300,13 @@ test('an answer that comes back after close or retry changes nothing', async () 
   assert.deepEqual(events.ends, [])
   assert.equal(time.count(), 0)
 })
+
+test('a seat turned away for coming and going too often (4429) tries again by itself, without ending', () => {
+  const { sockets, events, time } = setup()
+  sockets[0].open()
+  sockets[0].drop(4429)
+  assert.deepEqual(events.ends, [])
+  assert.equal(events.statuses.at(-1), 'retrying')
+  time.fire()
+  assert.equal(sockets.length, 2)
+})

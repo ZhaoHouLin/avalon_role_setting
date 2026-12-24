@@ -1,15 +1,24 @@
-// Limits on what one source or one room can cost. Kept out of index.js: everything the worker's
-// entry module exports is taken by the runtime as a handler or a Durable Object class.
+// Limits on what one source, one seat or one room can cost in storage writes. Kept out of index.js:
+// everything the worker's entry module exports is taken by the runtime as a handler or a class.
 
-// Lobby changes (joining, leaving, ready, rules, seats, phone changes) a room takes: a burst of
-// WRITE_BURST, then one per WRITE_REFILL_MS. Game actions are not counted: each must move the game on.
-export const WRITE_BURST = 120;
-export const WRITE_REFILL_MS = 15 * 1000;
+// An allowance: up to `burst` at once, then one more every `refillMs`.
+export const SEAT_CHANGES = { burst: 60, refillMs: 30 * 1000 };
+export const JOINS = { burst: 30, refillMs: 60 * 1000 };
+export const RECONNECTS = { burst: 20, refillMs: 60 * 1000 };
+// The rows (puts and alarms) a room may write in its life (at most 24 hours), beyond which it takes
+// no more changes.
+export const ROOM_WRITE_CAP = 10_000;
 
-// The lobby changes a room has left now, from what it had left at `at`.
-export function budgetLeft(budget, now) {
-  if (!budget) return WRITE_BURST;
-  return Math.min(WRITE_BURST, budget.left + (now - budget.at) / WRITE_REFILL_MS);
+// What an allowance has left now, from what it had left at `at` (nothing used yet: all of it).
+export function allowanceLeft(pool, { burst, refillMs }, now) {
+  if (!pool) return burst;
+  return Math.min(burst, pool.left + (now - pool.at) / refillMs);
+}
+
+// The allowance with one used now, or null when there is none to use.
+export function useAllowance(pool, kind, now) {
+  const left = allowanceLeft(pool, kind, now);
+  return left < 1 ? null : { left: left - 1, at: now };
 }
 
 // The key a source is counted under: an IPv4 address as it is, an IPv6 address by its /64,
