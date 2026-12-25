@@ -1058,9 +1058,10 @@ async function sourceHash(request) {
   return Array.from(new Uint8Array(digest).slice(0, 8), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-// Asks the source's own Limiter whether this request is one too many. One more Durable Object
-// request for each limited request, and no storage write. If the limiter cannot be asked, the
-// request goes through: the rooms' own allowances still hold.
+// Asks the source's own Limiter whether this request is one too many: one more Durable Object
+// request for each limited request. If the limiter cannot be asked, joining and connecting go
+// through (each room's own allowances still hold them), but making a room does not: nothing else
+// limits that, so the answer is null and the caller refuses.
 async function overLimit(env, limit, request) {
   const key = sourceKey(request.headers.get("CF-Connecting-IP"));
   try {
@@ -1069,7 +1070,7 @@ async function overLimit(env, limit, request) {
     return success === false;
   } catch (cause) {
     console.error(cause);
-    return false;
+    return limit === "create" ? null : false;
   }
 }
 
@@ -1081,7 +1082,9 @@ async function route(request, env) {
   if (!url.pathname.startsWith("/api/rooms")) return error(404, "Not found");
 
   if (url.pathname === "/api/rooms" && request.method === "POST") {
-    if (await overLimit(env, "create", request)) return error(429, "Too many requests");
+    const over = await overLimit(env, "create", request);
+    if (over === null) return error(503, "Cannot make a room right now, try again shortly");
+    if (over) return error(429, "Too many requests");
     const text = await readText(request);
     if (text === null) return tooLarge();
     let body;

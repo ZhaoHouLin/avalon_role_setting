@@ -1,5 +1,6 @@
 // The per-source limits, kept by the worker itself in a Durable Object per source (the platform's
-// rate limiting binding is not enforced on the Free plan). The counts live in memory only.
+// rate limiting binding is not enforced on the Free plan). Rooms are counted exactly, through the
+// object being evicted; joining and connections are saved once every 10.
 import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
@@ -36,23 +37,62 @@ describe("per-source limits kept by the worker", () => {
     expect(out).toEqual([...Array(10).fill(201), 429]);
   });
 
-  it("lets the source in again once a minute has passed", async () => {
-    const address = `10.88.${(Math.random() * 255) | 0}.${(Math.random() * 255) | 0}`;
-    const call = client(address);
+  // The Limiter is evicted after a quiet spell and comes back with nothing in memory; what it
+  // saved to storage is still there.
+  const evict = (address) => runInDurableObject(limiterOf(address), (limiter) => {
+    limiter.counts.clear();
+    limiter.unsaved.clear();
+  });
+  // Everything the limiter remembers, in memory and in storage, is moved `ms` into the past.
+  const age = (address, ms) => runInDurableObject(limiterOf(address), async (limiter, state) => {
+    for (const times of limiter.counts.values()) times.forEach((_, i) => { times[i] -= ms; });
+    for (const [name, times] of await state.storage.list()) await state.storage.put(name, times.map((at) => at - ms));
+  });
+  const address = () => `10.${80 + ((Math.random() * 9) | 0)}.${(Math.random() * 255) | 0}.${(Math.random() * 255) | 0}`;
+
+  it("still refuses the 11th room after the limiter was evicted in between", async () => {
+    const ip = address();
+    const call = client(ip);
+    expect(await statuses(call, 10)).toEqual(Array(10).fill(201));
+    await evict(ip);
+    expect(await statuses(call, 1)).toEqual([429]);
+  });
+
+  it("lets the source in again once a minute has passed, evicted or not", async () => {
+    const ip = address();
+    const call = client(ip);
     expect((await statuses(call, 11)).at(-1)).toBe(429);
-    // Everything counted is now a minute old.
-    await runInDurableObject(limiterOf(address), (limiter) => {
-      for (const times of limiter.counts.values()) times.forEach((_, i) => { times[i] -= 60_000; });
-    });
+    await age(ip, 60_000);
+    await evict(ip);
     expect(await statuses(call, 1)).toEqual([201]);
   });
 
-  it("writes nothing to storage", async () => {
-    const address = `10.89.${(Math.random() * 255) | 0}.${(Math.random() * 255) | 0}`;
-    await statuses(client(address), 3);
-    await runInDurableObject(limiterOf(address), async (_, state) => {
-      expect((await state.storage.list()).size).toBe(0);
+  it("writes one row for each room let through, and none for a refused one", async () => {
+    const ip = address();
+    await statuses(client(ip), 12);
+    await runInDurableObject(limiterOf(ip), async (_, state) => {
+      expect([...(await state.storage.list()).keys()]).toEqual(["create"]);
+      expect((await state.storage.get("create")).length).toBe(10);
     });
+  });
+
+  it("keeps joining within its limit plus at most 9 after an eviction, saving once every 10", async () => {
+    const ip = address();
+    const call = client(ip);
+    const host = await createRoom(client());
+    const tryJoin = (i) => call(`/api/rooms/${host.roomCode}/join`, { method: "POST", body: JSON.stringify({ name: `P${i}` }) });
+    // Requests the limit counts, whatever the room answers (it fills up at 10 players).
+    let let_through = 0;
+    // Only the per-source limit answers "Too many requests"; the room's own refusals say otherwise.
+    const passed = async (i) => (await (await tryJoin(i)).json()).error !== "Too many requests";
+    for (let i = 0; i < 25; i += 1) if (await passed(i)) let_through += 1;
+    await runInDurableObject(limiterOf(ip), async (_, state) => {
+      expect((await state.storage.get("join")).length).toBe(20);
+    });
+    await evict(ip);
+    for (let i = 25; i < 100; i += 1) if (await passed(i)) let_through += 1;
+    expect(let_through).toBeGreaterThanOrEqual(60);
+    expect(let_through).toBeLessThanOrEqual(69);
   });
 
   it("keeps the three limits apart: rooms, joining and connections", async () => {

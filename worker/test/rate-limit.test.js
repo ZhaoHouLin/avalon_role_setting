@@ -103,15 +103,23 @@ describe("rate limiting", () => {
 });
 
 describe("when the limiter cannot be asked", () => {
-  it("lets the request through rather than refusing everybody", async () => {
-    const env = {
-      ALLOWED_ORIGINS: origin,
-      LIMITER: { idFromName: (name) => name, get: () => ({ fetch: async () => { throw new Error("limiter down"); } }) },
-      ROOMS: { idFromName: (name) => name, get: () => ({ fetch: async () => Response.json({ roomCode: "ABCDEFGH" }, { status: 201 }) }) },
-    };
-    const response = await worker.fetch(new Request("https://avalon.test/api/rooms", {
-      method: "POST", headers: { Origin: origin, "CF-Connecting-IP": newIp() }, body: JSON.stringify({ hostName: "ZZ" }),
-    }), env);
+  const down = (roomAnswer) => ({
+    ALLOWED_ORIGINS: origin,
+    LIMITER: { idFromName: (name) => name, get: () => ({ fetch: async () => { throw new Error("limiter down"); } }) },
+    ROOMS: { idFromName: (name) => name, get: () => ({ fetch: async () => roomAnswer() }) },
+  });
+  const post = (path, env) => worker.fetch(new Request(`https://avalon.test${path}`, {
+    method: "POST", headers: { Origin: origin, "CF-Connecting-IP": newIp() }, body: JSON.stringify({ hostName: "ZZ", name: "ZZ" }),
+  }), env);
+
+  it("refuses to make a room, as nothing else limits that", async () => {
+    const response = await post("/api/rooms", down(() => Response.json({ roomCode: "ABCDEFGH" }, { status: 201 })));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "Cannot make a room right now, try again shortly" });
+  });
+
+  it("lets joining through, which the room's own allowances still hold", async () => {
+    const response = await post("/api/rooms/ABCDEFGH/join", down(() => Response.json({}, { status: 201 })));
     expect(response.status).toBe(201);
   });
 });

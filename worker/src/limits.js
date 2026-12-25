@@ -1,11 +1,12 @@
 // Limits on what one source, one seat or one room can cost in storage writes. Kept out of index.js:
 // everything the worker's entry module exports is taken by the runtime as a handler or a class.
 
-// Requests one source may send in any `periodMs`, kept by the Limiter Durable Object.
+// Requests one source may send in any `periodMs`, kept by the Limiter Durable Object, which
+// saves what it has counted after every `saveEvery` let through.
 export const SOURCE_LIMITS = {
-  create: { limit: 10, periodMs: 60 * 1000 },
-  join: { limit: 60, periodMs: 60 * 1000 },
-  ws: { limit: 60, periodMs: 60 * 1000 },
+  create: { limit: 10, periodMs: 60 * 1000, saveEvery: 1 },
+  join: { limit: 60, periodMs: 60 * 1000, saveEvery: 10 },
+  ws: { limit: 60, periodMs: 60 * 1000, saveEvery: 10 },
 };
 
 // An allowance: up to `burst` at once, then one more every `refillMs`.
