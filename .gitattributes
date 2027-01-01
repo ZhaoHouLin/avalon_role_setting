@@ -1,0 +1,14 @@
+# 換行一律 LF（老闆 20270101 定，12 月回顧第 3 條）；批次檔要 CRLF，cmd 才讀得懂
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.docx binary
+*.xlsx binary
